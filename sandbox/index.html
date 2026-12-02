@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sandbox · eventos de combate</title>
+<link rel="stylesheet" href="css/sandbox.css">
+</head>
+<body>
+<header><b>Sandbox</b> <span class="mu">ambiente fechado · placeholders · nada daqui toca o jogo</span>
+  <span class="mu" style="margin-left:auto">WASD anda · clique no inimigo mira · 1–4 habilidades · Espaço alterna auto-ataque · Tab troca de alvo</span></header>
+<main>
+  <section id="esq">
+    <div id="hud"></div>
+    <canvas id="tela" width="760" height="500"></canvas>
+    <div id="barra"></div>
+  </section>
+  <section id="dir">
+    <nav id="abas"></nav>
+    <div id="painel"></div>
+    <div class="log-topo"><b>Eventos</b>
+      <input id="filtro" placeholder="filtrar (ex.: dano, maestria)"><button id="pausa">Pausar</button><button id="limpa">Limpar</button></div>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script src="js/bus.js"></script>
+<script src="js/config.js"></script>
+<script src="js/estado.js"></script>
+<script src="js/mods.js"></script>
+<script src="js/combate.js"></script>
+<script src="js/habilidades.js"></script>
+<script src="js/maestria.js"></script>
+<script src="js/classes.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
