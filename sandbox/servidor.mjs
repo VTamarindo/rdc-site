@@ -1,10 +1,11 @@
 // Sandbox · servidor local sem dependências. Uso: node servidor.mjs [porta]   (padrão 8090)
-// Serve esta pasta, sem cache, e recarrega a página sozinha quando você salva qualquer arquivo (SSE em /__reload).
+// Serve esta pasta na rede local (o celular acessa pelo IP do computador), sem cache, e recarrega a página sozinha quando você salva qualquer arquivo (SSE em /__reload).
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { networkInterfaces } from 'node:os';
 
 const raiz = dirname(fileURLToPath(import.meta.url));
 const porta = +process.argv[2] || 8090;
@@ -36,4 +37,9 @@ createServer(async (req, res) => {
     if (extname(arq) === '.html') { corpo = corpo.toString('utf8').replace('</body>', RELOAD + '</body>'); }
     res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'no-store' }).end(corpo);
   } catch { res.writeHead(404).end('não achei ' + url); }
-}).listen(porta, '127.0.0.1', () => console.log(`Sandbox no ar: http://localhost:${porta}/   (Ctrl+C para parar)`));
+}).listen(porta, '0.0.0.0', () => {
+  console.log(`Sandbox no ar (Ctrl+C para parar)\n  neste computador: http://localhost:${porta}/`);
+  const ips = Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  for (const ip of ips) { console.log(`  no celular (mesmo Wi-Fi): http://${ip}:${porta}/`); }
+  if (!ips.length) { console.log('  (nenhuma rede encontrada: conecte o computador ao Wi-Fi para testar no celular)'); }
+});

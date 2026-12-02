@@ -13,7 +13,7 @@
     var h = '';
     for (var i = 0; i < 4; i++) {
       var id = E.slots[i], n = id && C.arvore.nos[id], cd = id ? Math.max(0, (rt.cds[id] || 0) - rt.t) : 0;
-      h += '<div class="slot' + (id ? '' : ' vazio') + '"><b>' + (i + 1) + '</b> ' + (id ? esc(n.nome) + '<br><small class="mu">' + n.ativa.tipo + ' · ' + n.ativa.custo + ' fôlego' + (cd > 0 ? ' · ' + cd.toFixed(1) + 's' : '') + '</small><div class="cd" style="width:' + (cd > 0 ? cd / n.ativa.cd * 100 : 0) + '%"></div>' : '<small class="mu">vazio</small>') + '</div>';
+      h += '<div class="slot' + (id ? '' : ' vazio') + '" data-i="' + i + '"><b>' + (i + 1) + '</b> ' + (id ? esc(n.nome) + '<br><small class="mu">' + n.ativa.tipo + ' · ' + n.ativa.custo + ' fôlego' + (cd > 0 ? ' · ' + cd.toFixed(1) + 's' : '') + '</small><div class="cd" style="width:' + (cd > 0 ? cd / n.ativa.cd * 100 : 0) + '%"></div>' : '<small class="mu">vazio</small>') + '</div>';
     }
     $('barra').innerHTML = h;
   };
@@ -94,5 +94,8 @@
   $('filtro').oninput = function () { filtro = this.value.toLowerCase(); };
   $('pausa').onclick = function () { pausado = !pausado; this.textContent = pausado ? 'Continuar' : 'Pausar'; };
   $('limpa').onclick = function () { linhas = []; log.innerHTML = ''; };
+  $('barra').addEventListener('pointerdown', function (e) { var s = e.target.closest('[data-i]'); if (s) { e.preventDefault(); SB.usa(+s.dataset.i); } });
+  $('btn-alvo').onclick = function () { SB.alvoProximo(); };
+  $('btn-auto').onclick = function () { rt.p.auto = !rt.p.auto; bus.emit('auto', { ligado: rt.p.auto }); };
   SB.painel = painel;
 })();

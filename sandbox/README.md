@@ -7,6 +7,11 @@ Nada aqui toca o jogo (`netzach/`) nem os saves. Os números são de mentira (`j
 - Windows: dê dois cliques em `iniciar.bat`. Qualquer sistema: `node servidor.mjs` (precisa do Node 18+) e abra http://localhost:8090/
 - O servidor **recarrega a página sozinho** quando você salva qualquer arquivo desta pasta.
 
+## No celular
+Computador e celular no mesmo Wi-Fi. Ao iniciar, o servidor mostra uma linha `no celular (mesmo Wi-Fi): http://192.168.x.x:8090/`; abra esse endereço no navegador do celular.
+Se não abrir, libere o Node no firewall do Windows (pergunta na primeira vez; marque "redes privadas"). A recarga automática funciona no celular também.
+Toque: arraste num ponto vazio da arena = joystick · toque num inimigo = mira · toque nos quadros 1–4 = habilidades · botões Próximo alvo e Auto-ataque.
+
 ## Controles
 WASD anda · clique num inimigo mira · Tab troca de alvo · 1–4 habilidades · Espaço liga/desliga o auto-ataque.
 A aba **Debug** dá XP, nível, pontos, spawn de inimigos, troca de arma, tempo ×0,25 a ×4 e apaga o progresso.

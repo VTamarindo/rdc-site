@@ -9,14 +9,28 @@
     if (k === ' ') { e.preventDefault(); rt.p.auto = !rt.p.auto; SB.bus.emit('auto', { ligado: rt.p.auto }); }
   });
   window.addEventListener('keyup', function (e) { teclas[e.key.toLowerCase()] = false; });
-  cv.addEventListener('mousedown', function (e) {
-    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height, ach = null;
-    rt.inimigos.forEach(function (n) { if (n.vivo && Math.hypot(n.x - x, n.y - y) <= C.inimigos[n.tipo].r + 6) { ach = n; } });
-    if (ach) { rt.p.alvo = ach; SB.bus.emit('alvo', { quem: ach.tipo + '#' + ach.id }); } else { rt.p.alvo = null; }
+  // toque/mouse: tocar num inimigo mira; arrastar em qualquer outro ponto vira joystick (o ponto do dedo é o centro)
+  var joy = null;
+  function ponto(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+  cv.addEventListener('pointerdown', function (e) {
+    var q = ponto(e), ach = null; cv.setPointerCapture(e.pointerId);
+    rt.inimigos.forEach(function (n) { if (n.vivo && Math.hypot(n.x - q.x, n.y - q.y) <= C.inimigos[n.tipo].r + 14) { ach = n; } });
+    if (ach) { rt.p.alvo = ach; SB.bus.emit('alvo', { quem: ach.tipo + '#' + ach.id }); return; }
+    joy = { id: e.pointerId, ox: q.x, oy: q.y, dx: 0, dy: 0 };
   });
+  cv.addEventListener('pointermove', function (e) {
+    if (!joy || joy.id !== e.pointerId) { return; }
+    var q = ponto(e), dx = q.x - joy.ox, dy = q.y - joy.oy, l = Math.hypot(dx, dy), max = 50;
+    if (l > max) { joy.ox = q.x - dx / l * max; joy.oy = q.y - dy / l * max; dx = dx / l * max; dy = dy / l * max; l = max; }
+    joy.dx = l > 8 ? dx / max : 0; joy.dy = l > 8 ? dy / max : 0; joy.px = q.x; joy.py = q.y;
+  });
+  function solta(e) { if (joy && joy.id === e.pointerId) { joy = null; } }
+  cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   SB.moveJogador = function (dt) {
     var p = rt.p, dx = (teclas.d || teclas.arrowright ? 1 : 0) - (teclas.a || teclas.arrowleft ? 1 : 0), dy = (teclas.s || teclas.arrowdown ? 1 : 0) - (teclas.w || teclas.arrowup ? 1 : 0);
-    if (dx || dy) { var l = Math.hypot(dx, dy); p.x = Math.max(12, Math.min(C.arena.w - 12, p.x + dx / l * C.jogador.vel * dt)); p.y = Math.max(12, Math.min(C.arena.h - 12, p.y + dy / l * C.jogador.vel * dt)); p.face = Math.atan2(dy, dx); }
+    if (joy && (joy.dx || joy.dy)) { dx = joy.dx; dy = joy.dy; }
+    if (dx || dy) { var l = Math.max(1, Math.hypot(dx, dy)); p.x = Math.max(12, Math.min(C.arena.w - 12, p.x + dx / l * C.jogador.vel * dt)); p.y = Math.max(12, Math.min(C.arena.h - 12, p.y + dy / l * C.jogador.vel * dt)); p.face = Math.atan2(dy, dx); }
   };
   function barra(x, y, w, f, cor) { cx.fillStyle = '#000a'; cx.fillRect(x, y, w, 4); cx.fillStyle = cor; cx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 4); }
   SB.desenha = function () {
@@ -43,6 +57,7 @@
       else if (f.anel) { cx.strokeStyle = '#d9a441'; cx.beginPath(); cx.arc(f.x, f.y, f.r * (0.6 + k * 0.4), 0, 7); cx.stroke(); }
       cx.globalAlpha = 1;
     });
+    if (joy) { cx.strokeStyle = '#ffffff55'; cx.beginPath(); cx.arc(joy.ox, joy.oy, 50, 0, 7); cx.stroke(); cx.fillStyle = '#ffffff33'; cx.beginPath(); cx.arc(joy.ox + joy.dx * 50, joy.oy + joy.dy * 50, 18, 0, 7); cx.fill(); }
     if (!SB.estado.classe) { cx.fillStyle = '#000a'; cx.fillRect(0, 0, cv.width, cv.height); cx.fillStyle = '#eadfc8'; cx.font = '18px sans-serif'; cx.textAlign = 'center'; cx.fillText('Escolha uma classe na aba Classe →', cv.width / 2, cv.height / 2); }
   };
 })();
