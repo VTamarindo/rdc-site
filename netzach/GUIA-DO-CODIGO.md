@@ -66,7 +66,6 @@ Supabase (painel → Table Editor → erros), com versão, aparelho e onde foi. 
 | `art/` | Imagens que o jogo carrega: `sprites.png` (figuras), `walls.png` (texturas), `atlas.json` (onde cada figura está e as animações), montadas por `tools/montar_atlas.py`. Fontes: `art/fonte/*.aseprite` (desenho à mão) e `art/gerado/` (arte provisória feita por código). Ver "Arte". |
 | `tools/` | Ferramentas: `gerar_arte.py` (desenha a arte provisória), `montar_atlas.py` (monta o atlas com a arte do Aseprite; `aseprite/` tem o script do Aseprite que ele usa), `verificar_trilhas.py` (confere os caminhos dos moradores), `gerar_icones.py` (ícones do app), `gerar_grao.mjs` (o grão do papel, `css/grao.png`), `servidor.ps1` (servidor de teste), `versao.ps1` (troca a versão em todos os lugares), `publicar.ps1` (junta o `dev` na `main`). |
 | `js/erros.js` | Registro de erros dos jogadores (ver "Testar no seu computador"). Carrega antes de todos. |
-| `lab/` | **Laboratório** (ambiente de teste, `http://localhost:8080/netzach/lab/`): monta um personagem (nível, atributos, equipamento, maestria, árvore) e simula duelos com as contas reais do jogo (`NZ.calc.stats`, `Sim.strike`, `data/game.json`). Abas: Combate, Árvore, Maestria, Classes. Rascunhos em `lab/data/arvore.json` e `lab/data/classes.json` (o jogo ainda não lê). Não mexe em saves. |
 | `testes/` | Testes automáticos dos dados e da simulação (abra pelo servidor de teste). |
 | `PENDENCIAS.md` | O que falta fazer. |
 | `PLANO.md` | O plano para frente: mundo grande, arte animada, eventos, regiões, raid e boas práticas. |
