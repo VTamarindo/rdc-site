@@ -1,0 +1,33 @@
+{
+  "_nota": "RASCUNHO das classes (só do laboratório). attr = peso de cada atributo na distribuição dos pontos do nível (a soma é normalizada); arma/equip = peças de game.json; arvore = ordem em que os pontos da árvore são gastos (cada id repetido = mais um nível); postura = ofensiva ou defensiva.",
+  "classes": {
+    "guerreiro": {
+      "nome": "Guerreiro", "sobre": "Espada e escudo de couro: equilibrado.",
+      "attr": { "forca": 4, "constituicao": 3, "velocidade": 2, "destreza": 1 },
+      "equip": { "arma": "espada_aco", "peito": "gambeson", "cabeca": "coifa_couro", "luvas": "luvas_couro", "calcas": "perneiras_couro", "botas": "sapatos_couro" },
+      "arvore": ["lam_golpe", "lam_golpe", "lam_firme", "lam_golpe", "lam_ritmo", "lam_ritmo", "lam_fraco", "lam_golpe", "lam_fraco", "lam_fraco", "lam_ritmo", "lam_estocada", "lam_estocada", "lam_fraco", "lam_ritmo", "lam_mestre"],
+      "postura": "ofensiva"
+    },
+    "barbaro": {
+      "nome": "Bárbaro", "sobre": "Machado: lento, pesado e resistente.",
+      "attr": { "forca": 5, "constituicao": 4, "velocidade": 1 },
+      "equip": { "arma": "machado_guerra", "peito": "tunica_couro", "botas": "botas_cano_alto" },
+      "arvore": ["fur_braco", "fur_casca", "fur_braco", "fur_casca", "fur_casca", "fur_pele", "fur_braco", "fur_devasta", "fur_devasta", "fur_pele", "fur_final", "fur_sede", "fur_sede", "fur_braco", "fur_recuo", "fur_recuo"],
+      "postura": "ofensiva"
+    },
+    "cacador": {
+      "nome": "Caçador", "sobre": "Arco: dano à distância e crítico.",
+      "attr": { "destreza": 5, "velocidade": 3, "constituicao": 2 },
+      "equip": { "arma": "arco_longo", "municao": "flecha", "peito": "gambeson", "cabeca": "capuz_la" },
+      "arvore": ["cac_mira", "cac_mira", "cac_dedos", "cac_olho", "cac_olho", "cac_olho", "cac_dedos", "cac_tiro", "cac_tiro", "cac_mira", "cac_dedos", "cac_dedos", "cac_olho", "cac_mira", "cac_elite"],
+      "postura": "ofensiva"
+    },
+    "sentinela": {
+      "nome": "Sentinela", "sobre": "Espada, postura defensiva e muita armadura.",
+      "attr": { "constituicao": 5, "forca": 3, "velocidade": 1 },
+      "equip": { "arma": "espada_ferro", "peito": "tunica_couro", "cabeca": "coifa_couro", "luvas": "luvas_couro", "calcas": "perneiras_couro", "botas": "botas_cano_alto" },
+      "arvore": ["vig_folego", "vig_couro", "vig_folego", "vig_couro", "vig_recupera", "vig_folego", "vig_couro", "vig_folego", "lam_golpe", "lam_firme", "vig_ervas", "vig_ervas", "vig_recupera", "lam_golpe", "vig_folego"],
+      "postura": "defensiva"
+    }
+  }
+}

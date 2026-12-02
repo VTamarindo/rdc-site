@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Netzach · Laboratório</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<!-- Netzach · Laboratório: ambiente de teste para planejar combate, árvore de habilidades, maestria e classes.
+     Usa as contas REAIS do jogo (js/sim.js + data/game.json), mas não mexe em saves nem no jogo.
+     Abra pelo servidor de teste: http://localhost:8080/netzach/lab/ -->
+<header class="topo">
+  <h1>Netzach · Laboratório</h1>
+  <span class="tag">teste · não altera o jogo nem os saves</span>
+  <nav id="abas">
+    <button data-aba="combate" class="on">Combate</button>
+    <button data-aba="arvore">Árvore</button>
+    <button data-aba="maestria">Maestria</button>
+    <button data-aba="classes">Classes</button>
+  </nav>
+</header>
+<main>
+  <aside id="build" class="painel">
+    <h2>Personagem</h2>
+    <div class="linha"><label>Nível <input id="b-lv" type="number" min="1" max="40" value="10"></label>
+      <label>Postura <select id="b-stance"></select></label></div>
+    <div id="b-attrs"></div>
+    <p id="b-pontos" class="nota"></p>
+    <h3>Equipamento</h3>
+    <div id="b-equip"></div>
+    <h3>Maestria da arma (nível)</h3>
+    <label class="linha"><input id="b-mae" type="range" min="1" max="15" value="1"><b id="b-mae-v">1</b></label>
+    <h3>Pontos da árvore</h3>
+    <p id="b-arv" class="nota"></p>
+    <h3>Ficha calculada</h3>
+    <table id="b-ficha" class="tab"></table>
+    <div class="linha">
+      <button id="b-exp">Exportar build</button>
+      <button id="b-imp">Importar</button>
+      <button id="b-zera">Zerar</button>
+    </div>
+    <textarea id="b-json" hidden rows="6" spellcheck="false"></textarea>
+  </aside>
+  <section id="conteudo">
+    <div id="aba-combate" class="aba"></div>
+    <div id="aba-arvore" class="aba" hidden></div>
+    <div id="aba-maestria" class="aba" hidden></div>
+    <div id="aba-classes" class="aba" hidden></div>
+  </section>
+</main>
+<script src="../js/sim.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "_nota": "RASCUNHO da árvore de habilidades (só do laboratório; o jogo ainda não lê este arquivo). Edite aqui ou na aba Árvore do laboratório e copie de volta. Cada nó: nome, ramo, col/row (posição na grade do ramo), max (níveis), req ({ nó: níveis mínimos }), ef (efeito POR nível, com as mesmas chaves de game.json → attributes: melee, ranged, crit, critMult, hp, regen, move, haste, def, xp, potion). Todos os números são provisórios.",
+  "pontosPorNivel": 1,
+  "ramos": {
+    "lamina": { "nome": "Lâmina", "sobre": "Espada: ritmo e precisão." },
+    "furia": { "nome": "Fúria", "sobre": "Machado: peso, vida e golpes devastadores." },
+    "cacador": { "nome": "Caçador", "sobre": "Arco: mira, ritmo e mobilidade." },
+    "vigor": { "nome": "Vigor", "sobre": "Geral: vida, recuperação e aprendizado." }
+  },
+  "nos": {
+    "lam_golpe": { "nome": "Golpe limpo", "ramo": "lamina", "col": 0, "row": 0, "max": 5, "ef": { "melee": 0.03 }, "desc": "+3% de dano corpo a corpo por nível." },
+    "lam_ritmo": { "nome": "Ritmo de esgrima", "ramo": "lamina", "col": 1, "row": 1, "max": 4, "req": { "lam_golpe": 2 }, "ef": { "haste": 0.03 }, "desc": "+3% de velocidade de ataque por nível." },
+    "lam_firme": { "nome": "Guarda firme", "ramo": "lamina", "col": 0, "row": 1, "max": 3, "req": { "lam_golpe": 1 }, "ef": { "def": 1 }, "desc": "+1 de defesa por nível." },
+    "lam_fraco": { "nome": "Ponto fraco", "ramo": "lamina", "col": 1, "row": 2, "max": 5, "req": { "lam_ritmo": 1 }, "ef": { "crit": 0.02 }, "desc": "+2% de crítico por nível." },
+    "lam_estocada": { "nome": "Estocada", "ramo": "lamina", "col": 1, "row": 3, "max": 3, "req": { "lam_fraco": 3 }, "ef": { "critMult": 0.1 }, "desc": "+0,1 no multiplicador de crítico por nível." },
+    "lam_mestre": { "nome": "Mestre de armas", "ramo": "lamina", "col": 0, "row": 4, "max": 1, "req": { "lam_estocada": 2, "lam_ritmo": 4 }, "ef": { "melee": 0.05, "haste": 0.03 }, "desc": "+5% de dano e +3% de velocidade." },
+
+    "fur_braco": { "nome": "Braço pesado", "ramo": "furia", "col": 0, "row": 0, "max": 5, "ef": { "melee": 0.05 }, "desc": "+5% de dano corpo a corpo por nível." },
+    "fur_casca": { "nome": "Casca grossa", "ramo": "furia", "col": 1, "row": 0, "max": 5, "ef": { "hp": 4 }, "desc": "+4 de vida por nível." },
+    "fur_sede": { "nome": "Sede de sangue", "ramo": "furia", "col": 0, "row": 1, "max": 4, "req": { "fur_braco": 2 }, "ef": { "crit": 0.015 }, "desc": "+1,5% de crítico por nível." },
+    "fur_pele": { "nome": "Pele de ferro", "ramo": "furia", "col": 1, "row": 1, "max": 4, "req": { "fur_casca": 3 }, "ef": { "def": 1 }, "desc": "+1 de defesa por nível." },
+    "fur_devasta": { "nome": "Golpe devastador", "ramo": "furia", "col": 0, "row": 2, "max": 4, "req": { "fur_braco": 3 }, "ef": { "critMult": 0.15 }, "desc": "+0,15 no multiplicador de crítico por nível." },
+    "fur_recuo": { "nome": "Sem recuo", "ramo": "furia", "col": 1, "row": 2, "max": 3, "req": { "fur_casca": 2 }, "ef": { "regen": 0.1 }, "desc": "+10% de recuperação por nível." },
+    "fur_final": { "nome": "Fúria final", "ramo": "furia", "col": 0, "row": 3, "max": 1, "req": { "fur_devasta": 2, "fur_pele": 2 }, "ef": { "melee": 0.1 }, "desc": "+10% de dano corpo a corpo." },
+
+    "cac_mira": { "nome": "Mira firme", "ramo": "cacador", "col": 0, "row": 0, "max": 5, "ef": { "ranged": 0.05 }, "desc": "+5% de dano com arco por nível." },
+    "cac_olho": { "nome": "Olho de falcão", "ramo": "cacador", "col": 0, "row": 1, "max": 5, "req": { "cac_mira": 2 }, "ef": { "crit": 0.02 }, "desc": "+2% de crítico por nível." },
+    "cac_dedos": { "nome": "Dedos rápidos", "ramo": "cacador", "col": 1, "row": 1, "max": 4, "req": { "cac_mira": 1 }, "ef": { "haste": 0.04 }, "desc": "+4% de velocidade de ataque por nível." },
+    "cac_passo": { "nome": "Passo de caça", "ramo": "cacador", "col": 1, "row": 0, "max": 3, "ef": { "move": 0.03 }, "desc": "+3% de velocidade de passo por nível." },
+    "cac_tiro": { "nome": "Tiro certeiro", "ramo": "cacador", "col": 0, "row": 2, "max": 3, "req": { "cac_olho": 3 }, "ef": { "critMult": 0.15 }, "desc": "+0,15 no multiplicador de crítico por nível." },
+    "cac_elite": { "nome": "Atirador de elite", "ramo": "cacador", "col": 1, "row": 3, "max": 1, "req": { "cac_tiro": 2, "cac_dedos": 3 }, "ef": { "ranged": 0.08 }, "desc": "+8% de dano com arco." },
+
+    "vig_folego": { "nome": "Fôlego", "ramo": "vigor", "col": 0, "row": 0, "max": 5, "ef": { "hp": 5 }, "desc": "+5 de vida por nível." },
+    "vig_recupera": { "nome": "Recuperação", "ramo": "vigor", "col": 0, "row": 1, "max": 4, "req": { "vig_folego": 1 }, "ef": { "regen": 0.1 }, "desc": "+10% de recuperação por nível." },
+    "vig_couro": { "nome": "Couro curtido", "ramo": "vigor", "col": 1, "row": 0, "max": 4, "ef": { "def": 1 }, "desc": "+1 de defesa por nível." },
+    "vig_ervas": { "nome": "Ervas e unguentos", "ramo": "vigor", "col": 1, "row": 1, "max": 4, "req": { "vig_couro": 1 }, "ef": { "potion": 0.08 }, "desc": "+8% de cura das poções por nível." },
+    "vig_aprendiz": { "nome": "Aprendiz dedicado", "ramo": "vigor", "col": 0, "row": 2, "max": 3, "req": { "vig_recupera": 1 }, "ef": { "xp": 0.04 }, "desc": "+4% de experiência por nível." },
+    "vig_leve": { "nome": "Passo leve", "ramo": "vigor", "col": 1, "row": 2, "max": 3, "req": { "vig_ervas": 1 }, "ef": { "move": 0.02 }, "desc": "+2% de velocidade de passo por nível." }
+  }
+}
