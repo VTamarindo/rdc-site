@@ -421,7 +421,7 @@
       player: {
         name: '', x: sp.x, z: sp.z, yaw: Math.PI, hp: G.player.hpBase, lv: 1, xp: 0, rep: 0,
         inv: JSON.parse(JSON.stringify(G.player.startItems)), stance: 'ofensiva',
-        equip: newEquip(G, G.player.startEquip), attr: newAttr(G), pts: 0, maestria: {}, prof: {}, mana: null, magCd: {}, afiada: null, // prof: tentativas por magia; mana null = cheia; afiada: a pedra de amolar na arma da mão { arma, n golpes, mult } // pts: pontos de atributo ainda por gastar
+        equip: newEquip(G, G.player.startEquip), attr: newAttr(G), pts: 0, lin: {}, linExtra: 0, maestria: {}, prof: {}, mana: null, magCd: {}, afiada: null, // prof: tentativas por magia; mana null = cheia; afiada: a pedra de amolar na arma da mão { arma, n golpes, mult } // pts: pontos de atributo ainda por gastar
         potCd: 0, atkCd: 0, combatT: 99, action: null, goto: null,
         mode: 'manual', mapNav: 'caminhada', // mapNav: o que o clique no mapa faz por padrão ('caminhada' ou 'macro')
         macro: { area: null, on: false, phase: 'idle', stop: '', path: null, goal: null, repath: 0 }
@@ -459,6 +459,7 @@
     var G = w.game, P = G.player, I = G.items, A = G.attributes, b = {}, gby = {}, k, id;
     function add(key, v) { b[key] = (b[key] || 0) + v; }
     keys(A).forEach(function (a) { var n = (p.attr && p.attr[a]) || 0; for (var e in A[a].per) { add(e, n * A[a].per[e]); } });
+    var lb = linBonus(w, p); for (var le in lb) { add(le, lb[le]); } // linhagem
     for (var s in p.equip) {
       var it = p.equip[s] && I[p.equip[s]]; if (!it || it.quebrada) { continue; } // quebrada: vestida, mas não protege nem dá bônus
       if (it.def) { add('def', it.def); }
@@ -491,6 +492,52 @@
   }
   // fração da armadura: def / (def + armorK); nunca chega a 100%
   function armorCut(w, def) { return def > 0 ? def / (def + w.game.combat.armorK) : 0; }
+  // ---------- linhagem (a árvore de habilidades, game.json → destino.linhagem; ainda em teste) ----------
+  // p.lin = { nó: pontos pagos }. Sem classe: o primeiro nó comprado é um ponto inicial (grátis) e os outros precisam encostar
+  // num nó já comprado. O custo de cada nó cresce com quantos já foram comprados. Os efeitos somam em stats() como os do equipamento.
+  function linD(w) { var D = w.game.destino; return D && D.linhagem && D.linhagem.nos ? D.linhagem : null; }
+  function linViz(w) { // vizinhos de cada nó (montado uma vez)
+    if (w._linViz) { return w._linViz; }
+    var L = linD(w), v = {}; if (!L) { return (w._linViz = {}); }
+    L.liga.forEach(function (e) { (v[e[0]] = v[e[0]] || []).push(e[1]); (v[e[1]] = v[e[1]] || []).push(e[0]); });
+    return (w._linViz = v);
+  }
+  function linPontos(w, p) {
+    var L = linD(w), tot = L ? L.pontosBase + L.pontosPorNivel * (p.lv - 1) + (p.linExtra || 0) : 0, gasto = 0;
+    for (var k in (p.lin || {})) { gasto += p.lin[k]; }
+    return { total: tot, gasto: gasto, livre: tot - gasto };
+  }
+  function linComprados(w, p) { var n = 0, L = linD(w); for (var k in (p.lin || {})) { if (L.nos[k] && L.nos[k].t !== 's') { n++; } } return n; }
+  function linCusto(w, p, id) { var L = linD(w); if (!L || !L.nos[id] || L.nos[id].t === 's') { return 0; } return Math.ceil(L.custo.base * (1 + L.custo.cresce * linComprados(w, p)) - 1e-9); }
+  function linInicio(w, p) { var L = linD(w); for (var k in (p.lin || {})) { if (L.nos[k] && L.nos[k].t === 's') { return k; } } return null; }
+  // '' se dá para comprar; senão o motivo
+  function linPode(w, p, id) {
+    var L = linD(w); p.lin = p.lin || {};
+    if (!L || !L.nos[id]) { return 'Nó desconhecido.'; }
+    if (p.lin[id] !== undefined) { return 'Já comprado.'; }
+    if (!Object.keys(p.lin).length) { if (L.nos[id].t !== 's') { return 'Escolha primeiro um ponto inicial.'; } return ''; }
+    if (L.nos[id].t === 's') { return 'Você já tem um ponto inicial (devolva tudo para trocar).'; }
+    if (!(linViz(w)[id] || []).some(function (o) { return p.lin[o] !== undefined; })) { return 'Precisa encostar num nó comprado.'; }
+    if (linPontos(w, p).livre < linCusto(w, p, id)) { return 'Faltam pontos (custa ' + linCusto(w, p, id) + ').'; }
+    return '';
+  }
+  function linCompra(w, p, id) { if (linPode(w, p, id)) { return false; } p.lin[id] = linCusto(w, p, id); return true; }
+  // devolver: só o que não desliga o resto do ponto inicial
+  function linPodeDevolver(w, p, id) {
+    if (!p.lin || p.lin[id] === undefined) { return false; }
+    var rest = Object.keys(p.lin).filter(function (k) { return k !== id; }); if (!rest.length) { return true; }
+    var ini = linInicio(w, p); if (id === ini) { return false; }
+    var vis = {}, fila = [ini]; vis[ini] = 1;
+    while (fila.length) { var a = fila.pop(); (linViz(w)[a] || []).forEach(function (o) { if (o !== id && p.lin[o] !== undefined && !vis[o]) { vis[o] = 1; fila.push(o); } }); }
+    return rest.every(function (k) { return vis[k]; });
+  }
+  function linDevolve(w, p, id) { if (!linPodeDevolver(w, p, id)) { return false; } delete p.lin[id]; return true; }
+  function linZera(p) { for (var k in (p.lin || {})) { delete p.lin[k]; } }
+  function linBonus(w, p) {
+    var L = linD(w), b = {}; if (!L) { return b; }
+    for (var k in (p.lin || {})) { var n = L.nos[k]; if (n) { for (var e in (n.ef || {})) { b[e] = (b[e] || 0) + n.ef[e]; } } }
+    return b;
+  }
   // algum bicho bravo (monsters → aggro) persegue o jogador agora? Coelho e veado não contam
   function perseguido(w, st) { return st.mobs.some(function (m) { return m.alive && m.fight && w.game.monsters[m.kind].aggro > 0; }); }
   function maxHp(w, p) { return stats(w, p).hp; }
@@ -1811,6 +1858,8 @@
     st.quests = st.quests || {}; st.qkills = st.qkills || {}; st.flags = st.flags || {};
     st.daily = st.daily || { day: '', q: {} };
     st.farm = st.farm || {};
+    if (!st.player.lin || typeof st.player.lin !== 'object') { st.player.lin = {}; }
+    if (typeof st.player.linExtra !== 'number') { st.player.linExtra = 0; }
     if (typeof st.player.rep !== 'number') { st.player.rep = 0; }
     if (typeof st.player.name !== 'string') { st.player.name = ''; }
     if (st.player.goto === undefined) { st.player.goto = null; }
@@ -1918,5 +1967,6 @@
   NZ.newState = newState;
   NZ.calc = { maxHp: maxHp, stats: stats, mobStats: mobStats, armorCut: armorCut, bagCount: bagCount, bagCap: bagCap, buyPrice: buyPrice, sellPrice: sellPrice,
     perseguido: perseguido, potionHeal: potionHeal, gatherSec: gatherSec, ehPeca: ehPeca, variante: variante, varId: varId, registraVariantes: registraVariantes,
-    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft };
+    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
+    linhagem: { pontos: linPontos, custo: linCusto, pode: linPode, compra: linCompra, podeDevolver: linPodeDevolver, devolve: linDevolve, zera: linZera, bonus: linBonus, inicio: linInicio } };
 })(window.NZ = window.NZ || {});

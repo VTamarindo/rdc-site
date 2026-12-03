@@ -613,19 +613,27 @@ body.touch #missao-nova b { font-size: 18px; }
 .mst-card li { padding: 2px 0; border-top: 1px dotted rgba(90, 61, 26, .35); }
 .mst-dots { margin-top: 6px; letter-spacing: 4px; color: #8a7248; }
 .mst-dots b { color: #a8332a; }
-.lin-sol { display: block; width: 100%; max-width: 240px; margin: 0 auto; height: auto; }
-.lin-sol .raio { cursor: pointer; outline: none; }
-.lin-sol .raio polygon { fill: #c9a24a; stroke: #5a3d1a; stroke-width: 1.5; transition: fill .15s; }
-.lin-sol .raio:hover polygon, .lin-sol .raio:focus polygon, .lin-sol .raio.sel polygon { fill: #a8332a; }
-.lin-sol text { font-size: 11px; fill: #3b2a18; text-anchor: middle; pointer-events: none; font-variant: small-caps; }
-.lin-sol .sol { fill: #e0b94d; stroke: #5a3d1a; stroke-width: 2; }
-#lin-carta { display: flex; justify-content: center; min-height: 238px; margin-top: 6px; }
-.carta { width: 150px; padding: 8px 8px 10px; text-align: center; border: 3px double #5a3d1a; border-radius: 8px;
+.lin-topo { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.lin-btns { display: flex; gap: 4px; flex-wrap: wrap; } .lin-btns button { padding: 4px 9px; }
+.lin-grafo { display: block; width: 100%; height: 340px; touch-action: none; cursor: grab; border: 1px solid var(--line, #9a7d4c); border-radius: 4px;
+  background: radial-gradient(circle at center, #3a2c1f, #1d150e); user-select: none; }
+.lin-grafo:active { cursor: grabbing; }
+.lin-lig line { stroke: #6b5a44; stroke-width: 2.4; } .lin-lig line.on { stroke: #e6c26a; stroke-width: 3.4; }
+.lin-nos .no { cursor: pointer; } .lin-nos .hit { fill: transparent; }
+.lin-nos .dot { fill: #2b2118; stroke: #6b5a44; stroke-width: 2; }
+.lin-nos .no.avail .dot { stroke: var(--c); stroke-width: 3; }
+.lin-nos .no.on .dot { fill: var(--c); stroke: #f1dd9a; stroke-width: 2.5; }
+.lin-nos .no.s .dot { stroke: var(--c); stroke-width: 3.5; }
+.lin-nos .anel { fill: none; stroke: #8a7248; stroke-width: 1.5; } .lin-nos .no.on .anel { stroke: #f1dd9a; }
+.lin-nos .no.sel .dot { stroke: #fff; stroke-width: 4; }
+#lin-info { margin-top: 8px; }
+.lin-card { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line, #9a7d4c); border-radius: 4px; background: var(--grain), linear-gradient(#ead9ae, #dcc690); }
+.lin-txt { flex: 1 1 180px; min-width: 0; } .lin-txt small { display: block; color: var(--dim); } .lin-txt .pop-lines { margin: 4px 0; padding-left: 16px; }
+.lin-soma { font-size: 13px; }
+.carta { width: 120px; flex: none; padding: 6px 6px 8px; text-align: center; border: 3px double #5a3d1a; border-radius: 8px;
   background: var(--grain), linear-gradient(#f1e3bd, #dcc388); box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
 .carta .num { font-variant: small-caps; color: #741711; letter-spacing: .1em; }
-.carta .arte { font-size: 56px; line-height: 1.5; border: 1px solid #5a3d1a; border-radius: 4px; margin: 4px 0; background: rgba(255, 245, 220, .45); color: #3b2a18; }
-.carta b { display: block; font-size: 15px; }
-.carta small { display: block; font-style: italic; color: var(--dim); font-size: 12px; }
+.carta .arte { font-size: 40px; line-height: 1.5; border: 1px solid #5a3d1a; border-radius: 4px; margin: 4px 0; background: rgba(255, 245, 220, .45); color: #3b2a18; }
+.carta b { display: block; font-size: 14px; } .carta small { display: block; font-style: italic; color: var(--dim); font-size: 11.5px; }
 .carta .zona { margin-top: 4px; font-variant: small-caps; letter-spacing: .06em; font-size: 12px; color: #741711; }
-.lin-nos { margin-top: 8px; padding: 8px 10px; border: 1px dashed #8a7248; border-radius: 4px; text-align: center; }
 @media (max-width: 480px) { .eq-corpo { grid-template-columns: 58px minmax(0, 1fr); } }
