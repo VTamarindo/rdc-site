@@ -253,6 +253,32 @@
     "critico": 0.07,
     "criticoMacro": 0.04
   },
+  "destino": {
+    "_nota": "Aba Destino da janela Personagem (js/ui.js, renderDestino). categorias = o carrossel da Maestria, em ordem; as que têm breve:true ainda não existem no jogo e aparecem com '?'. familia = o agrupamento (a osmose entre categorias da mesma família ainda não foi feita). linhagem = a árvore: zonas no sol de 5 raios, cada uma com a sua carta (nomes PROVISÓRIOS, a lore ainda vai decidir). Sem nós por enquanto: só a estrutura.",
+    "categorias": [
+      { "id": "espada", "nome": "Espada", "familia": "Lâminas" },
+      { "id": "machado", "nome": "Machado", "familia": "Lâminas" },
+      { "id": "espada2", "nome": "Espada de duas mãos", "familia": "Lâminas", "breve": true },
+      { "id": "martelo", "nome": "Martelo", "familia": "Concussão", "breve": true },
+      { "id": "massa", "nome": "Massa", "familia": "Concussão", "breve": true },
+      { "id": "cetro", "nome": "Cetro", "familia": "Concussão", "breve": true },
+      { "id": "arco", "nome": "Arco", "familia": "Longa distância" },
+      { "id": "besta", "nome": "Besta", "familia": "Longa distância", "breve": true },
+      { "id": "magia_branca", "nome": "Magia branca", "familia": "Magia branca", "breve": true },
+      { "id": "magia_escura", "nome": "Magia escura", "familia": "Magia escura", "breve": true },
+      { "id": "fe", "nome": "Fé (milagres)", "familia": "Fé", "breve": true }
+    ],
+    "linhagem": {
+      "nome": "Linhagem",
+      "zonas": [
+        { "id": "guerreiro", "nome": "Guerreiro", "carta": { "num": "I", "nome": "O Baluarte", "lema": "Quem fica de pé", "simbolo": "\u2694" } },
+        { "id": "arqueiro", "nome": "Arqueiro", "carta": { "num": "II", "nome": "O Caminhante", "lema": "O olho que vê longe", "simbolo": "\u27b9" } },
+        { "id": "mago", "nome": "Mago", "carta": { "num": "III", "nome": "A Chama Velada", "lema": "O saber que queima", "simbolo": "\u2726" } },
+        { "id": "battlemage", "nome": "Battle Mage", "carta": { "num": "IV", "nome": "O Fio e a Chama", "lema": "Aço e saber, na mesma mão", "simbolo": "\u2727" } },
+        { "id": "monge", "nome": "Monge", "carta": { "num": "V", "nome": "O Pastor", "lema": "A fé que sustenta", "simbolo": "\u2720" } }
+      ]
+    }
+  },
   "magias": {
     "_nota": "Magias de teste (só no modo desenvolvedor, st.magias.on). Números provisórios. limite (do save, st.magias.limite): 'mana', 'espera' ou 'ambos'. acerto: chance de sair inteira, fraca (fraco x o efeito) ou falhar, do nível 1 ao último de proficiência. Cada tentativa com alvo válido gasta e treina, mesmo falhando.",
     "mana": { "base": 20, "porNivel": 2, "porSeg": 0.4 },

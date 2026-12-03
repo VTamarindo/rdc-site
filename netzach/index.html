@@ -125,11 +125,18 @@
     <div class="tabs" role="tablist" aria-label="Personagem">
       <button type="button" role="tab" id="tab-equip" data-tab="equip" aria-controls="pn-equip" aria-selected="true">Equipamento <span class="key only-pc">I</span></button>
       <button type="button" role="tab" id="tab-bag" data-tab="bag" aria-controls="pn-bag" aria-selected="false">Bolsa <span class="key only-pc">B</span></button>
-      <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Atributos <b id="tab-pts" hidden></b></button>
+      <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Destino <b id="tab-pts" hidden></b></button>
     </div>
     <div id="pn-equip" role="tabpanel" aria-labelledby="tab-equip">
       <div class="ch-equip">
-        <div id="eq-grid" class="eq-grid"></div>
+        <div class="eq-corpo">
+          <!-- placeholder: boneco de palito. Um dia o equipamento se encaixa nele (aparece no hub e nas zonas de PvP) -->
+          <div id="eq-figura" class="eq-figura" role="img" aria-label="Seu personagem (provisório)">
+            <svg viewBox="0 0 60 140" aria-hidden="true" focusable="false"><g fill="none" stroke="#3b2a18" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="18" r="11" fill="#e8d3a6"/><path d="M30 29v50M30 40L10 62M30 40l20 22M30 79L14 120M30 79l16 41"/></g></svg>
+            <small>provisório</small>
+          </div>
+          <div id="eq-grid" class="eq-grid"></div>
+        </div>
         <dl id="eq-stats" class="sheet stats"></dl>
       </div>
       <dl class="sheet">
@@ -146,6 +153,12 @@
       </dl>
     </div>
     <div id="pn-bag" role="tabpanel" aria-labelledby="tab-bag" hidden>
+      <div class="subtabs" id="bg-subs" role="group" aria-label="Tipo de item">
+        <button type="button" data-bsub="equip" aria-pressed="true">Equipamento</button>
+        <button type="button" data-bsub="itens" aria-pressed="false">Itens</button>
+        <button type="button" data-bsub="chave" aria-pressed="false">Itens-chave</button>
+        <button type="button" id="bg-ordena" class="ordena">Ordenar</button>
+      </div>
       <p class="row"><span id="bg-cap"></span><span id="bg-coins"></span></p>
       <div class="bar cap"><i id="bg-bar"></i></div>
       <div id="bg-board" class="sell-board"></div>
@@ -153,9 +166,18 @@
       <p id="bg-empty" class="hint" hidden>A bolsa está vazia. Corte árvores, minere veios, cace, colha as plantações e tire leite e lã para enchê-la.</p>
     </div>
     <div id="pn-attr" role="tabpanel" aria-labelledby="tab-attr" hidden>
-      <p id="at-pts" class="at-pts"></p>
-      <ul id="at-list" class="at-list"></ul>
-      <div class="at-ok"><button type="button" id="at-undo">Desfazer</button><button type="button" id="at-confirm" class="main">Confirmar</button></div>
+      <div class="subtabs" id="dt-subs" role="group" aria-label="Destino">
+        <button type="button" data-dsub="maestria" aria-pressed="true">Maestria</button>
+        <button type="button" data-dsub="attr" aria-pressed="false">Atributos</button>
+        <button type="button" data-dsub="linhagem" aria-pressed="false">Linhagem</button>
+      </div>
+      <div id="dt-maestria"></div>
+      <div id="dt-attr" hidden>
+        <p id="at-pts" class="at-pts"></p>
+        <ul id="at-list" class="at-list"></ul>
+        <div class="at-ok"><button type="button" id="at-undo">Desfazer</button><button type="button" id="at-confirm" class="main">Confirmar</button></div>
+      </div>
+      <div id="dt-linhagem" hidden></div>
     </div>
   </section>
 
@@ -280,7 +302,7 @@
           <p><b>Mapa:</b> clique no mapa pequeno, no canto, ou aperte M. Clique num ponto: o personagem anda até lá sozinho. Andar com o teclado interrompe. A barra de zoom aproxima e afasta o mapa grande, e arrastar com o mouse move o mapa.<span class="macro-ui"> A opção Padrão, nos botões Macro e Caminhada, escolhe o que o clique no mapa faz.</span></p>
           <p class="macro-ui"><b>Macro:</b> aperte G: o mapa abre pronto, e o próximo clique marca a área onde ele trabalha sozinho. Com a macro trabalhando, G pausa, assim como andar com o teclado ou clicar numa árvore, veio ou animal. No botão Macro do mapa ficam Escolher área, Usar a área anterior e Regras. Com a macro como padrão, o clique no mapa já marca a área, e um clique com ela trabalhando muda a área; para só andar, use Caminhada e depois Caminhar.</p>
           <p class="macro-ui"><b>Regras:</b> aperte R. A primeira regra ligada que for verdadeira decide o que ele faz. Como vêm de início, ele bebe poção e descansa na praça quando a vida baixa, e volta à praça e para quando a bolsa enche.</p>
-          <p><b>Personagem:</b> I abre no equipamento e B na bolsa; o botão fica na parte de baixo da tela. No Equipamento você veste e tira armas e roupas, troca a postura (T) e bebe poção (F). Em Atributos, cada nível dá pontos para distribuir.</p>
+          <p><b>Personagem:</b> I abre no equipamento e B na bolsa; o botão fica na parte de baixo da tela. No Equipamento você veste e tira armas e roupas, troca a postura (T) e bebe poção (F). No Destino ficam a maestria, os atributos (cada nível dá pontos para distribuir) e a linhagem.</p>
         </div>
         <div class="only-pad">
           <p><b>Andar e olhar:</b> analógico esquerdo anda, inclusive para os lados, e analógico direito olha.</p>
@@ -296,7 +318,7 @@
           <p><b>Mapa:</b> toque no mapa pequeno, no canto, para abrir o mapa grande. Use a barra de zoom para aproximar e afastar, e arraste com o dedo para mover o mapa. Toque num ponto: o personagem anda até lá sozinho. Andar por conta própria interrompe.<span class="macro-ui"> A opção Padrão, nos botões Macro e Caminhada, escolhe o que o toque no mapa faz.</span></p>
           <p class="macro-ui"><b>Macro:</b> no mapa grande, toque em Macro e depois em Escolher área: o próximo toque marca onde ele trabalha sozinho. Usar a área anterior retoma o último lugar, e Pausar macro para o trabalho, assim como andar por conta própria ou tocar numa árvore, veio ou animal. Com a macro como padrão, o toque no mapa já marca a área, e um toque com ela trabalhando muda a área; para só andar, use Caminhada e depois Caminhar.</p>
           <p class="macro-ui"><b>Regras:</b> ficam no botão Macro do mapa. A primeira regra ligada que for verdadeira decide o que ele faz. Como vêm de início, ele bebe poção e descansa na praça quando a vida baixa, e volta à praça e para quando a bolsa enche.</p>
-          <p><b>Personagem:</b> o botão com o rosto, na parte de baixo da tela, abre o equipamento, a bolsa e os atributos. Lá você veste e tira armas e roupas, troca a postura, bebe poção e distribui os pontos de cada nível.</p>
+          <p><b>Personagem:</b> o botão com o rosto, na parte de baixo da tela, abre o equipamento, a bolsa e o destino (maestria, atributos e linhagem). Lá você veste e tira armas e roupas, troca a postura, bebe poção e distribui os pontos de cada nível.</p>
         </div>
         <p><b>Combate:</b> a barra abaixo da mira começa vazia e enche até o próximo ataque; vermelha, o ataque sai assim que o alvo estiver ao alcance. Os bichos zanzam em volta enquanto esperam a vez deles, vêm correndo, atacam e recuam. Lobo, serpente, escorpião e troll param e se abaixam antes do golpe: saia do alcance nessa hora e você escapa.</p>
         <p><b>Maestria:</b> cada ataque treina a classe da arma, do nível 1 ao 15; na macro, vale metade. O arco erra ou raspa muito até você treinar.</p>
