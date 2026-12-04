@@ -1613,14 +1613,21 @@
     });
     renderChar();
   }
+  // LB e RB (controle): a divisão de dentro da aba aberta, em volta
+  function trocaDivisao(d) {
+    if (charTab === 'bag') { var B = ['equip', 'itens', 'chave']; bagSub = B[(B.indexOf(bagSub) + d + 3) % 3]; }
+    else if (charTab === 'attr') { var D = ['maestria', 'attr', 'linhagem']; destSub = D[(D.indexOf(destSub) + d + 3) % 3]; }
+    else { var eb = document.querySelector('#pn-equip .eq-subs'); if (!eb || !eb.offsetParent) { return false; } var num = !$('pn-equip').classList.contains('ver-num'); document.querySelector('[data-esub="' + (num ? 'num' : 'pecas') + '"]').click(); return true; }
+    charSig = ''; renderChar(); return true;
+  }
+  function mestVisivel() { return openWin === 'w-char' && charTab === 'attr' && destSub === 'maestria'; }
   function attrSpent() { var n = 0; for (var k in attrAdd) { n += attrAdd[k]; } return n; }
   // o jogo segue rodando com a janela aberta: as barras andam sempre, e o resto só se refaz quando algo muda,
   // senão o foco do teclado e do controle se perderia a cada 150 ms
   function renderChar() {
     var p = st.player, s = calc.stats(world, p), need = p.lv * G.player.xpPerLevel;
     $('ch-name').textContent = p.name || 'Personagem';
-    $('ch-hp-bar').style.width = Math.max(0, p.hp / s.hp * 100) + '%';
-    $('ch-hp').textContent = Math.ceil(Math.max(0, p.hp)) + ' / ' + s.hp;
+    $('ch-xp-bar').style.width = Math.min(100, p.xp / need * 100) + '%';
     $('ch-lv').textContent = 'Nível ' + p.lv + ' · ' + p.xp + '/' + need + ' XP · ' + p.rep + ' rp';
     $('tab-pts').hidden = !p.pts; $('tab-pts').textContent = p.pts;
     var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests, bagSub, destSub, mestIdx, linSel, p.maestria, p.lin, p.linExtra, st.magias && st.magias.barra]);
@@ -1701,7 +1708,7 @@
     $('bg-empty').hidden = !!total || false;
     Array.prototype.forEach.call(document.querySelectorAll('[data-bsub]'), function (b) {
       var id = b.dataset.bsub; b.setAttribute('aria-pressed', id === bagSub ? 'true' : 'false');
-      b.textContent = (id === 'equip' ? 'Equipamento' : id === 'itens' ? 'Itens' : 'Itens-chave') + ' (' + cont[id] + ')';
+      b.firstElementChild.textContent = (id === 'equip' ? 'Equipamento' : id === 'itens' ? 'Itens' : 'Itens-chave') + ' (' + cont[id] + ')';
     });
     $('bg-cap').textContent = 'Ocupado: ' + used + ' de ' + cap;
     $('bg-coins').textContent = 'Moedas: ' + (p.inv.moeda || 0);
@@ -1720,7 +1727,7 @@
     Array.prototype.slice.call(b.querySelectorAll('.sell-cell.empty')).forEach(function (e) { b.removeChild(e); });
     var outros = 0;
     Array.prototype.forEach.call(pn.children, function (c) { if (c !== b && !c.hidden) { var cs = getComputedStyle(c); outros += c.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); } });
-    var N = Math.max(bagN, SELL_ROWS * SELL_COLS), H = pn.clientHeight - outros - 16, W = pn.clientWidth - 8, best = -1, bc = SELL_COLS;
+    var ps = getComputedStyle(pn), N = Math.max(bagN, SELL_ROWS * SELL_COLS), H = pn.clientHeight - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom) - outros - 16, W = pn.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight) - 8, best = -1, bc = SELL_COLS;
     for (var c = SELL_COLS; c <= Math.max(SELL_COLS, N); c++) {
       var r = Math.ceil(N / c), cel = Math.min(84, (W - c - 1) / c, (H - r - 1) / r);
       if (cel > best + 0.5) { best = cel; bc = c; }
@@ -1800,10 +1807,8 @@
     });
     return T;
   }
-  function renderMaestria() {
-    var p = st.player, T = mestTelas(), n = T.length, M = G.maestria;
-    mestIdx = ((mestIdx % n) + n) % n;
-    var tela = T[mestIdx], c = tela.c, prev = T[(mestIdx + n - 1) % n], next = T[(mestIdx + 1) % n], body;
+  function mestCorpo(tela) {
+    var p = st.player, M = G.maestria, c = tela.c, body;
     if (c.magias) { // magias: a proficiência é de cada magia (p.prof), com a mesma escada da maestria
       body = c.magias.filter(function (id) { return G.magias.lista[id]; }).map(function (id) {
         var m = calc.nivelMagia(world, p, id), ch = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
@@ -1836,12 +1841,32 @@
         '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' ataques para o próximo nível' : 'Maestria completa') + '</p>' +
         '<ul>' + L.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     }
-    var dots = T.map(function (x, i) { return i === mestIdx ? '<b>●</b>' : '○'; }).join('');
-    $('dt-maestria').innerHTML = '<div class="mst"><div class="mst-nav">' +
-      '<button type="button" data-mest="-1" data-k="mest:-1" aria-label="Anterior: ' + esc(prev.nome) + '">‹</button>' +
-      '<div class="mst-card"><h3>' + esc(tela.nome) + '</h3><div class="fam">' + (tela.mil ? 'Milagre · ' + esc(c.familia) : 'Família: ' + esc(c.familia)) + '</div>' + body + '</div>' +
-      '<button type="button" data-mest="1" data-k="mest:1" aria-label="Próxima: ' + esc(next.nome) + '">›</button></div>' +
-      '<div class="mst-dots" aria-hidden="true">' + dots + '</div></div>';
+    return '<h3>' + esc(tela.nome) + '</h3><div class="fam">' + (tela.mil ? 'Milagre · ' + esc(c.familia) : 'Família: ' + esc(c.familia)) + '</div>' + body;
+  }
+  // as cartas: a do meio inteira; as vizinhas menores dos dois lados, e as mais distantes agrupadas nas pontas.
+  // A carta de fora mostra o conteúdo mas não se mexe nele (inert): tocar nela traz a carta para o meio
+  var MST_POS = [[0, 1], [27, 0.8], [39, 0.64], [45, 0.52]];
+  function renderMaestria() {
+    var T = mestTelas(), n = T.length;
+    mestIdx = ((mestIdx % n) + n) % n;
+    var box = $('dt-maestria'), palco = box.querySelector('.mst-palco');
+    if (!palco || palco.children.length !== n) {
+      box.innerHTML = '<div class="mst"><div class="mst-palco"></div><div class="mst-dots"></div></div>';
+      palco = box.querySelector('.mst-palco');
+      palco.innerHTML = T.map(function () { return '<div class="mst-card"><div class="mst-in"></div></div>'; }).join('');
+    }
+    T.forEach(function (tela, i) {
+      var d = i - mestIdx; if (d > n / 2) { d -= n; } else if (d < -n / 2) { d += n; } // o caminho mais curto: o carrossel não tem fim
+      var a = Math.abs(d), q = MST_POS[Math.min(a, 3)], x = q[0] + Math.max(0, a - 3) * 1.6, sc = q[1] - Math.max(0, a - 3) * 0.03;
+      var card = palco.children[i], inn = card.firstElementChild;
+      card.style.setProperty('--x', (d < 0 ? -x : x)); card.style.setProperty('--s', sc); card.style.zIndex = 20 - a;
+      card.classList.toggle('atual', !d); card.classList.toggle('longe', a > 5);
+      if (d) { card.dataset.mest = d; card.setAttribute('aria-hidden', 'true'); inn.setAttribute('inert', ''); } else { delete card.dataset.mest; card.removeAttribute('aria-hidden'); inn.removeAttribute('inert'); }
+      inn.innerHTML = mestCorpo(tela);
+    });
+    box.querySelector('.mst-dots').innerHTML = T.map(function (x, i) {
+      return '<button type="button" class="mst-dot' + (i === mestIdx ? ' on' : '') + '" data-mest="' + (i - mestIdx) + '" aria-label="' + esc(x.nome) + '"' + (i === mestIdx ? ' aria-current="true"' : '') + '></button>';
+    }).join('');
   }
   // ---------- Linhagem: grafo de nós estilo Path of Exile (teste). Arraste para andar, pinça ou roda para o zoom, toque num nó para ver e comprar ----------
   var LIN_COR = ['#b9472f', '#4f8a4a', '#4a6fb0', '#8a4aa0', '#c9a24a'], linVis = null, linPtrs = {}, linMoved = false;
@@ -2952,6 +2977,7 @@
       if (openWin === 'w-report' && (e.code === 'Enter' || e.code === 'Space')) { hide(); e.preventDefault(); return; }
       var map = { KeyM: 'map', KeyR: 'rules', KeyT: 'stance', KeyF: 'potion', KeyG: 'macro', KeyI: 'inv', KeyB: 'bag' };
       if (map[e.code] && !e.repeat) { cmd(map[e.code]); e.preventDefault(); return; }
+      if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && mestVisivel()) { mestIdx += e.code === 'ArrowLeft' ? -1 : 1; charSig = ''; renderChar(); e.preventDefault(); return; }
       if (openWin && openWin !== 'w-report') { return; }
       if (/^Digit[1-9]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMagia(+e.code.slice(5) - 1); e.preventDefault(); return; }
       if (e.code === 'KeyE' && !e.repeat) { interactFront(); e.preventDefault(); return; }
@@ -3101,12 +3127,15 @@
     ['pointerdown', 'focusin', 'mouseover'].forEach(function (ev) { $('at-list').addEventListener(ev, function (e) { var li = e.target.closest('[data-at]'); if (li && li.dataset.at !== atSel) { atSel = li.dataset.at; atDesc(); } }); });
     $('bg-ordena').addEventListener('click', ordenaBolsa);
     Array.prototype.forEach.call(document.querySelectorAll('[data-dsub]'), function (b) { b.addEventListener('click', function () { destSub = b.dataset.dsub; charSig = ''; renderChar(); }); });
-    var dm = $('dt-maestria'), swX = null;
-    dm.addEventListener('click', function (e) { var b = e.target.closest('[data-mest]'); if (b) { mestIdx += +b.dataset.mest; charSig = ''; renderChar(); } });
+    var dm = $('dt-maestria'), swX = null, swFim = 0;
+    dm.addEventListener('click', function (e) {
+      if (performance.now() - swFim < 400) { return; } // o clique que vem no fim de um arrasto não passa outra carta
+      var b = e.target.closest('[data-mest]'); if (b) { mestIdx += +b.dataset.mest; charSig = ''; renderChar(); }
+    });
     dm.addEventListener('pointerdown', function (e) { swX = e.clientX; });
-    dm.addEventListener('pointerup', function (e) { // arrastar para o lado também passa o carrossel
-      if (swX !== null && Math.abs(e.clientX - swX) > 50) { mestIdx += e.clientX < swX ? 1 : -1; charSig = ''; renderChar(); }
-      swX = null;
+    dm.addEventListener('pointerup', function (e) { // puxar para o lado passa o carrossel: quanto mais longe o arrasto, mais cartas
+      var dx = swX === null ? 0 : e.clientX - swX; swX = null;
+      if (Math.abs(dx) > 50) { mestIdx += (dx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dx) / 160)); swFim = performance.now(); charSig = ''; renderChar(); }
     });
     bindLinhagem();
     $('w-char').addEventListener('mouseover', function (e) { // dica do item com o mouse (no toque, o clique abre a janelinha de sempre)
@@ -3187,7 +3216,10 @@
       hide: function () { hide(); }, cmd: cmd, interact: interactFront, quests: toggleQuests, toast: function (t, sec) { toast(t, sec || 3); },
       move: function (f, s) { pad.gf = f; pad.gs = s; },
       look: function (x, y) { view.yaw -= x; view.pitch = Math.max(-1.1, Math.min(0.9, view.pitch - y)); lookHold = 2.5; },
-      modo: function () { if (openWin === 'w-map') { mapUi(); } } // o texto do mapa muda entre clique e botão A
+      modo: function () { if (openWin === 'w-map') { mapUi(); } }, // o texto do mapa muda entre clique e botão A
+      aba: function (d) { if (openWin !== 'w-char') { return false; } var A = ['equip', 'bag', 'attr']; setTab(A[(A.indexOf(charTab) + d + 3) % 3]); return true; },
+      divisao: function (d) { return openWin === 'w-char' && trocaDivisao(d); },
+      carrossel: function (d) { if (!mestVisivel()) { return false; } mestIdx += d; charSig = ''; renderChar(); return true; }
     };
   }
   // analógico: o dedo fica preso a ele, então o arrasto de câmera (no #view) nunca recebe esse toque, e vice-versa

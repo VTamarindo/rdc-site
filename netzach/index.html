@@ -118,21 +118,27 @@
 
   <!-- personagem: equipamento, bolsa e atributos numa janela só (I abre no equipamento, B na bolsa) -->
   <section id="w-char" class="win principal" hidden aria-label="Personagem">
-    <header><h2 id="ch-name">Personagem</h2><button type="button" class="x" data-close>Fechar</button></header>
-    <div class="ch-top">
-      <div class="bar hp"><i id="ch-hp-bar"></i><span id="ch-hp"></span></div>
+    <!-- topo: só a experiência, com os números no canto direito, e o Fechar (o celular precisa dele). O nome fica só para leitores de tela -->
+    <header class="ch-head"><h2 id="ch-name" class="sr">Personagem</h2>
+      <div class="bar xp ch-xp" aria-hidden="true"><i id="ch-xp-bar"></i></div>
       <span id="ch-lv" class="hint"></span>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Personagem">
+      <button type="button" class="x" data-close>Fechar</button>
+    </header>
+    <!-- abas em pasta; LT e RT (e LB e RB nas divisões) só aparecem com o controle ligado (body.pad) -->
+    <div class="tabs pasta" role="tablist" aria-label="Personagem">
+      <span class="pad-dica" aria-hidden="true">LT</span>
       <button type="button" role="tab" id="tab-equip" data-tab="equip" aria-controls="pn-equip" aria-selected="true">Equipamento <span class="key only-pc">I</span></button>
       <button type="button" role="tab" id="tab-bag" data-tab="bag" aria-controls="pn-bag" aria-selected="false">Bolsa <span class="key only-pc">B</span></button>
       <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Destino <b id="tab-pts" hidden></b></button>
+      <span class="pad-dica" aria-hidden="true">RT</span>
     </div>
     <div id="pn-equip" role="tabpanel" aria-labelledby="tab-equip">
       <!-- só na tela baixa (celular deitado): as peças e os números não cabem juntos, então troca de menu -->
-      <div class="subtabs eq-subs" role="group" aria-label="Equipamento">
-        <button type="button" data-esub="pecas" aria-pressed="true">Peças</button>
-        <button type="button" data-esub="num" aria-pressed="false">Números</button>
+      <div class="subtabs divs eq-subs" role="group" aria-label="Equipamento">
+        <span class="pad-dica" aria-hidden="true">LB</span>
+        <button type="button" data-esub="pecas" aria-pressed="true"><span>Peças</span></button>
+        <button type="button" data-esub="num" aria-pressed="false"><span>Números</span></button>
+        <span class="pad-dica" aria-hidden="true">RB</span>
       </div>
       <div class="ch-equip">
         <div class="eq-corpo">
@@ -159,10 +165,12 @@
       </dl>
     </div>
     <div id="pn-bag" role="tabpanel" aria-labelledby="tab-bag" hidden>
-      <div class="subtabs" id="bg-subs" role="group" aria-label="Tipo de item">
-        <button type="button" data-bsub="equip" aria-pressed="true">Equipamento</button>
-        <button type="button" data-bsub="itens" aria-pressed="false">Itens</button>
-        <button type="button" data-bsub="chave" aria-pressed="false">Itens-chave</button>
+      <div class="subtabs divs" id="bg-subs" role="group" aria-label="Tipo de item">
+        <span class="pad-dica" aria-hidden="true">LB</span>
+        <button type="button" data-bsub="equip" aria-pressed="true"><span>Equipamento</span></button>
+        <button type="button" data-bsub="itens" aria-pressed="false"><span>Itens</span></button>
+        <button type="button" data-bsub="chave" aria-pressed="false"><span>Itens-chave</span></button>
+        <span class="pad-dica" aria-hidden="true">RB</span>
         <button type="button" id="bg-ordena" class="ordena">Ordenar</button>
       </div>
       <p class="row"><span id="bg-cap"></span><span id="bg-coins"></span></p>
@@ -172,10 +180,12 @@
       <p id="bg-empty" class="hint" hidden>A bolsa está vazia. Corte árvores, minere veios, cace, colha as plantações e tire leite e lã para enchê-la.</p>
     </div>
     <div id="pn-attr" role="tabpanel" aria-labelledby="tab-attr" hidden>
-      <div class="subtabs" id="dt-subs" role="group" aria-label="Destino">
-        <button type="button" data-dsub="maestria" aria-pressed="true">Maestria</button>
-        <button type="button" data-dsub="attr" aria-pressed="false">Atributos</button>
-        <button type="button" data-dsub="linhagem" aria-pressed="false">Linhagem</button>
+      <div class="subtabs divs" id="dt-subs" role="group" aria-label="Destino">
+        <span class="pad-dica" aria-hidden="true">LB</span>
+        <button type="button" data-dsub="maestria" aria-pressed="true"><span>Maestria</span></button>
+        <button type="button" data-dsub="attr" aria-pressed="false"><span>Atributos</span></button>
+        <button type="button" data-dsub="linhagem" aria-pressed="false"><span>Linhagem</span></button>
+        <span class="pad-dica" aria-hidden="true">RB</span>
       </div>
       <div id="dt-maestria"></div>
       <div id="dt-attr" hidden>

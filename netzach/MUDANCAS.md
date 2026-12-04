@@ -10,5 +10,8 @@ desta lista, montada com `node netzach/tools/montar_noticias.mjs`, a lista é ze
 - **Janela do personagem sem rolagem:** Equipamento, Bolsa, Maestria, Atributos e Linhagem cabem inteiros na tela, distribuídos na horizontal. Na Linhagem, o grafo ocupa a altura toda e a ficha do nó fica ao lado. No celular deitado, as abas ficam numa coluna à esquerda; o Equipamento troca entre Peças e Números, e a descrição do atributo tocado aparece numa linha embaixo.
 - **Uma tela para cada milagre:** no carrossel da Maestria, Apagar e Bênção divina têm cada um a sua tela.
 - **Janela aberta, tela limpa:** ao abrir o personagem, o mapa, o menu, a conversa com um morador (e a loja dele), as regras da macro ou o saque da macro, o resto da interface some (barras, mapa pequeno, registro, botões) e o jogo fica escurecido atrás, rodando normalmente.
+- **Janela do personagem de cara nova:** no topo fica só a barra de experiência, com nível, XP e reputação no canto direito. As abas Equipamento, Bolsa e Destino têm formato de pasta. As divisões de dentro (Maestria, Atributos e Linhagem; Equipamento, Itens e Itens-chave) ficam separadas por divisórias, e a escolhida ganha destaque. Com o controle, LT e RT trocam a aba e LB e RB a divisão, e as dicas desses botões só aparecem com ele ligado.
+- **Maestria em cartas:** a carta escolhida fica no meio, e as vizinhas aparecem menores dos lados, mais agrupadas quanto mais longe. Para trocar de carta, puxe com o dedo, use as setas do teclado ou do controle, clique numa carta do lado ou nas bolinhas embaixo.
+- **Linhagem:** os pontos e os botões de zoom ficam no canto de cima do mapa de nós.
 
 ## Por dentro
