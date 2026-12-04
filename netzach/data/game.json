@@ -274,7 +274,7 @@
       "_nota": "Linhagem estilo Path of Exile, SÓ PARA TESTE: o jogador começa no centro (eu, o ponto do personagem, que ele já tem) e compra para fora, por 4 anéis de 20 nós até as 5 pedras-chave da borda. Todos os números e nomes são placeholders. t: s = o ponto do personagem, p = pequeno, n = notável, k = pedra-chave; z = zona, que é também a tag de linhagem do nó (0 a 4, na ordem de zonas); ef = efeito (chaves de attributes: melee, ranged, crit, hp, regen, move, haste, xp, potion, def...); liga = pares ligados. Pontos: pontosBase + pontosPorNivel por nível acima do 1. Custo de cada nó = arredondado para cima de custo.base x (1 + custo.cresce x nós já comprados). Afinidade: com afinidade.nos nós comprados a linhagem aparece; é a zona com mais nós, se tiver ao menos afinidade.minimo deles e não empatar; senão é o bobo.",
       "nome": "Linhagem",
       "pontosBase": 6, "pontosPorNivel": 9, "custo": { "base": 1, "cresce": 0.2 },
-      "afinidade": { "nos": 20, "minimo": 0.25 },
+      "afinidade": { "nos": 5, "minimo": 0.25 },
       "bobo": {"id": "bobo", "nome": "Bobo", "carta": {"num": "0", "nome": "O Bobo", "lema": "Tentando ser tudo ao mesmo tempo", "simbolo": "✺", "arte": "art/cartas/bobo.png"}},
       "zonas": [
         {"id": "guerreiro", "nome": "Guerreiro", "carta": {"num": "I", "nome": "O Soldado", "lema": "Quem fica de pé", "simbolo": "⚔", "arte": "art/cartas/guerreiro.png"}},

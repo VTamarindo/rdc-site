@@ -1919,7 +1919,7 @@
   function linInfo() {
     var L = linL(), p = st.player, box = $('lin-info'); if (!box) { return; }
     var af = calc.linhagem.afinidade(world, p), def = af.zona === null ? null : af.zona < 0 ? L.bobo : linZona(af.zona);
-    var A = L.afinidade || { nos: 20 };
+    var A = L.afinidade || { nos: 5 };
     var nome = '<p class="lin-nome">Linhagem: <b>' + (def ? esc(def.nome) : 'indefinida') + '</b>' +
       (af.falta ? '<small>' + af.nos + ' de ' + A.nos + ' nós: ela aparece com ' + A.nos + '</small>' : '') + '</p>';
     var desc, acao = '';

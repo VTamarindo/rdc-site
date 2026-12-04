@@ -533,7 +533,7 @@
     var L = linD(w), conta = {}, n = 0; if (!L) { return { nos: 0, falta: 0, conta: conta, zona: null }; }
     linLimpa(w, p);
     for (var k in (p.lin || {})) { var no = L.nos[k]; if (no && no.t !== 's') { n++; if (no.z !== undefined) { conta[no.z] = (conta[no.z] || 0) + 1; } } }
-    var A = L.afinidade || { nos: 20, minimo: 0.25 }, falta = Math.max(0, A.nos - n);
+    var A = L.afinidade || { nos: 5, minimo: 0.25 }, falta = Math.max(0, A.nos - n);
     if (falta) { return { nos: n, falta: falta, conta: conta, zona: null }; }
     var zs = Object.keys(conta).sort(function (a, b) { return conta[b] - conta[a]; }), top = +zs[0];
     var empate = zs.length > 1 && conta[zs[1]] === conta[zs[0]];
