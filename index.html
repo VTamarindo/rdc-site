@@ -2,7 +2,7 @@
 <!-- Ao mudar portal.css, noticia.css, portal.js, feedback.js, noticia.js ou config.js, troque o ?v= deles aqui, em projetos.html,
      quem-somos.html e feedback.html (senão o navegador pode usar a cópia velha) e rode  node netzach/tools/montar_noticias.mjs ,
      que lê daqui as versões usadas nas páginas de notícia: feedback.js?v=20261123-1 noticia.js?v=20261123-1
-     e nas do projeto Netzach (projetos/): projeto.css?v=20261123-8 treino.js?v=20261123-10 loja.js?v=20261123-9 -->
+     e nas do projeto Netzach (projetos/): projeto.css?v=20261123-8 treino.js?v=20261123-10 loja.js?v=20261204-1 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -63,6 +63,7 @@
 
 <script src="config.js?v=20261110-4"></script>
 <script src="noticias.js?v=20261123-11"></script>
+<script src="postagens.js?v=20261204-1"></script>
 <script src="netzach/js/conta.js?v=20261110-2"></script>
 <script src="portal.js?v=20261123-1"></script>
 <script>
@@ -72,9 +73,14 @@
   if (H) { location.replace(H); }
 })();
 
-// carrossel de notícias
+// carrossel de notícias: as fixas (noticias.js) mais as postagens do painel (postagens.js); se o banco demorar, só as fixas
 (function () {
-  var lista = (window.NOTICIAS || []).slice(0, 8);
+  var fixas = window.NOTICIAS || [], feito = false;
+  function vez(l) { if (!feito) { feito = true; monta(l); } }
+  if (window.POSTAGENS_JUNTA) { window.POSTAGENS_JUNTA(fixas).then(vez, function () { vez(fixas); }); setTimeout(function () { vez(fixas); }, 2500); } else { vez(fixas); }
+})();
+function monta(todas) {
+  var lista = todas.slice(0, 8);
   var sec = document.getElementById('noticias'), trilho = document.getElementById('trilho'), pontos = document.getElementById('pontos');
   if (!lista.length) { sec.hidden = true; return; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -143,7 +149,7 @@
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { clearInterval(timer); } else { reinicia(); } });
   vai(0); reinicia();
-})();
+}
 </script>
 </body>
 </html>

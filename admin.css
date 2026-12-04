@@ -1,0 +1,23 @@
+/* Romance de Cavalaria · painel do dono (admin.html) */
+.adm { max-width: 900px; }
+#adm-entrar { max-width: 360px; }
+.adm-abas { display: flex; gap: 6px; margin: 8px 0 16px; border-bottom: 1px solid var(--line); }
+.adm-abas button { font: inherit; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--mute); cursor: pointer; }
+.adm-abas button[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); }
+.adm-barra { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.adm-lista { display: flex; flex-direction: column; gap: 8px; }
+.adm-item { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.adm-item .txt { flex: 1; min-width: 0; }
+.adm-item b { display: block; color: #f3eedf; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-item small { color: var(--mute); }
+.adm-item button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--txt); cursor: pointer; }
+.adm-item button.perigo { color: #e08a7a; border-color: #6b3a33; }
+.adm-selo { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); white-space: nowrap; }
+.adm-selo.on { color: var(--gold); border-color: var(--gold); }
+.adm-form { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.adm-form h2 { margin: 0; font-weight: normal; color: var(--gold); }
+.adm-form input, .adm-form select, .adm-form textarea { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: #0f1117; color: var(--txt); }
+.adm-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.adm-check { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.adm-aviso { color: var(--mute); font-size: 14px; }
+.adm-vazio { color: var(--mute); font-style: italic; }

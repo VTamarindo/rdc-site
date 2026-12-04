@@ -1,7 +1,7 @@
 // Romance de Cavalaria · monta as páginas de notícia do site a partir de noticias/fonte.mjs
 // Uso (na pasta do site):  node netzach/tools/montar_noticias.mjs
 // Grava noticias/<slug>.html (uma por notícia), noticias/index.html (a lista) e noticias.js (o carrossel da página inicial).
-// Apaga a página de notícia que saiu da fonte. As versões (?v=) do css e dos scripts vêm do index.html do site.
+// Apaga a página de notícia que saiu da fonte (menos noticias/ver.html, a página das postagens do painel, feita à mão). As versões (?v=) do css e dos scripts vêm do index.html do site.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -179,10 +179,10 @@ function indice() {
   return cabeca('Novidades', 'Todas as atualizações dos jogos do Romance de Cavalaria.', true) + `<main class="wrap nt-lista">
 <h1 class="titulo">Novidades</h1><p class="intro">Cada atualização, com tudo o que mudou, os pontos em aberto e um lugar para você dizer o que achou.</p>
 <div class="nt-grade">${lista.map((n) => `<a class="nt-item tom-${n.tom}" href="${n.slug}.html"><div class="nt-mini">${cena(n)}</div><div class="body"><p class="meta"><span class="tag on">${esc(n.jogo)}</span> <time datetime="${n.data}">${data(n.data)}</time></p><h2>${esc(n.titulo)}</h2><p>${esc(n.resumo)}</p></div></a>`).join('\n')}</div>
-</main>` + pe();
+</main>` + pe(`<script src="../${ver('postagens.js')}"></script>\n`);
 }
 
-fs.readdirSync(DIR).filter((f) => f.endsWith('.html')).forEach((f) => { if (f !== 'index.html' && !vistos.has(f.slice(0, -5))) { fs.unlinkSync(path.join(DIR, f)); console.log('Saiu: noticias/' + f); } });
+fs.readdirSync(DIR).filter((f) => f.endsWith('.html')).forEach((f) => { if (f !== 'index.html' && f !== 'ver.html' && !vistos.has(f.slice(0, -5))) { fs.unlinkSync(path.join(DIR, f)); console.log('Saiu: noticias/' + f); } });
 lista.forEach((n, i) => fs.writeFileSync(path.join(DIR, n.slug + '.html'), pagina(n, i)));
 fs.writeFileSync(path.join(DIR, 'index.html'), indice());
 const carrossel = lista.map((n) => ({ jogo: n.jogo, data: n.data, titulo: n.titulo, texto: n.resumo, simbolo: n.simbolo, tom: n.tom, imagem: n.imagem || '', cena: (n.cena || []).slice(0, 5), link: 'noticias/' + n.slug + '.html', botao: 'Ler a notícia' }));

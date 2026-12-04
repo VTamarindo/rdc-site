@@ -253,6 +253,7 @@
     entrar: entrar, criar: criar, sair: sair, esqueci: esqueci, novaSenha: novaSenha,
     saves: { listar: listar, gravar: gravar },
     sessao: sessao,
+    cliente: function () { return sb; },              // o cliente do Supabase (null até carregar); usado por admin.js
     painel: painel
   };
 })();

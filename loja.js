@@ -1,5 +1,5 @@
 // Romance de Cavalaria · a loja do Netzach (projetos/loja.html). Por enquanto só o ambiente: nada é vendido e nenhum
-// pagamento existe. Para pôr um produto, acrescente em LOJA.itens; para vender de verdade, ligue um gateway em LOJA.pagar e
+// pagamento existe. Para pôr um produto, cadastre no painel do dono (admin.html) ou acrescente em LOJA.itens; para vender de verdade, ligue um gateway em LOJA.pagar e
 // LOJA.aberta = true. Este arquivo é público: nenhuma chave secreta aqui, e quem confirma o pagamento é sempre o servidor.
 (function () {
   'use strict';
@@ -30,4 +30,16 @@
   };
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-compra]'); if (b) { LOJA.comprar(b.getAttribute('data-compra')); } });
   LOJA.mostra();
+  // os itens cadastrados no painel do dono (admin.html, tabela public.loja_itens) entram junto com os de LOJA.itens
+  var S = window.SITE || {};
+  if (S.supabaseUrl && S.supabaseKey && window.fetch) {
+    fetch(S.supabaseUrl + '/rest/v1/loja_itens?select=id,categoria,nome,texto,preco,imagem,estado&order=ordem,criado_em', { headers: { apikey: S.supabaseKey, Authorization: 'Bearer ' + S.supabaseKey } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (l) {
+        if (!Array.isArray(l) || !l.length) { return; }
+        var ja = {}; LOJA.itens.forEach(function (i) { ja[i.id] = 1; });
+        LOJA.itens = LOJA.itens.concat(l.filter(function (i) { return !ja[i.id] && i.estado !== 'oculto'; }));
+        LOJA.mostra();
+      }, function () { /* sem internet: fica o que já está */ });
+  }
 })();
