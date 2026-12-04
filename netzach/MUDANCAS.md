@@ -7,5 +7,7 @@ desta lista, montada com `node netzach/tools/montar_noticias.mjs`, a lista é ze
 ## Para o jogador
 - **Personagens em vez de saves:** o menu inicial mostra a lista dos seus personagens (nome, nível e quando jogou), com até 10 por conta. Dá para criar um personagem novo, entrar com qualquer um e apagar (com confirmação); cada um tem o seu progresso. Os saves que você já tinha viraram personagens, sem perder nada. Sem conta, os personagens ficam neste navegador.
 - **Menu inicial mais rápido:** a tela inicial aparece logo, sem o segundo de tela preta ao abrir o jogo; o mundo 3D termina de montar enquanto você escolhe o personagem.
+- **Janela do personagem sem rolagem:** Equipamento, Bolsa, Maestria, Atributos e Linhagem cabem inteiros na tela, distribuídos na horizontal. Na Linhagem, o grafo ocupa a altura toda e a ficha do nó fica ao lado. No celular deitado, as abas ficam numa coluna à esquerda; o Equipamento troca entre Peças e Números, e a descrição do atributo tocado aparece numa linha embaixo.
+- **Uma tela para cada milagre:** no carrossel da Maestria, Apagar e Bênção divina têm cada um a sua tela.
 
 ## Por dentro

@@ -129,6 +129,11 @@
       <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Destino <b id="tab-pts" hidden></b></button>
     </div>
     <div id="pn-equip" role="tabpanel" aria-labelledby="tab-equip">
+      <!-- só na tela baixa (celular deitado): as peças e os números não cabem juntos, então troca de menu -->
+      <div class="subtabs eq-subs" role="group" aria-label="Equipamento">
+        <button type="button" data-esub="pecas" aria-pressed="true">Peças</button>
+        <button type="button" data-esub="num" aria-pressed="false">Números</button>
+      </div>
       <div class="ch-equip">
         <div class="eq-corpo">
           <!-- placeholder: boneco de palito. Um dia o equipamento se encaixa nele (aparece no hub e nas zonas de PvP) -->
@@ -176,6 +181,7 @@
       <div id="dt-attr" hidden>
         <p id="at-pts" class="at-pts"></p>
         <ul id="at-list" class="at-list"></ul>
+        <p id="at-desc" class="hint at-desc" aria-live="polite"></p>
         <div class="at-ok"><button type="button" id="at-undo">Desfazer</button><button type="button" id="at-confirm" class="main">Confirmar</button></div>
       </div>
       <div id="dt-linhagem" hidden></div>

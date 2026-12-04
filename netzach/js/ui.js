@@ -1628,7 +1628,7 @@
     charSig = sig;
     var w = $('w-char'), at = document.activeElement, key = at && w.contains(at) && at.dataset.k; // devolve o foco a quem estava nele
     escondeTip();
-    if (charTab === 'equip') { renderEquip(s); } else if (charTab === 'bag') { renderBagTab(s); } else { renderDestino(); }
+    if (charTab === 'equip') { renderEquip(s); } else if (charTab === 'bag') { renderBagTab(s); fitBag(); } else { renderDestino(); }
     if (key && !w.contains(document.activeElement)) { var el = w.querySelector('[data-k="' + key + '"]'); if (el && !el.disabled) { el.focus(); } }
   }
   function slotIcon(sl) {
@@ -1696,9 +1696,7 @@
       cells.push('<button type="button" class="sell-cell' + (corRar(k) ? ' rar' : '') + (it.quebrada ? ' quebrada' : '') + '"' + rarStyle(k, '--rar') + ' data-item="' + k + '" data-k="bag:' + k + '" title="' + esc(it.name) + '" aria-label="' + esc(it.name + ': ' + p.inv[k] + (res ? ', ' + res + ' para missão' : '')) + '">' +
         itemIcon(k) + '<span class="n">' + p.inv[k] + '</span>' + (res ? '<i class="res" aria-hidden="true"></i>' : '') + '</button>');
     }
-    var all = Math.max(SELL_ROWS, Math.ceil(n / SELL_COLS)) * SELL_COLS;
-    for (var i = n; i < all; i++) { cells.push('<span class="sell-cell empty"></span>'); }
-    $('bg-board').innerHTML = cells.join('');
+    $('bg-board').innerHTML = cells.join(''); bagN = n;
     var total = cont.equip + cont.itens + cont.chave;
     $('bg-empty').hidden = !!total || false;
     Array.prototype.forEach.call(document.querySelectorAll('[data-bsub]'), function (b) {
@@ -1715,13 +1713,29 @@
     if (total && !n) { ex.unshift(bagSub === 'chave' ? 'Nenhum item-chave ainda' : 'Nada nesta divisão'); }
     $('bg-extra').textContent = ex.join(' · ') + '. Toque ou clique num item para ver, equipar ou soltar.'.replace('Toque ou clique', isTouch ? 'Toque' : 'Clique');
   }
+  // a bolsa não rola: escolhe quantas colunas fazem todas as casas caberem na altura que sobra, com a maior casa possível
+  var bagN = 0;
+  function fitBag() {
+    var pn = $('pn-bag'), b = $('bg-board'); if (pn.hidden || !pn.clientHeight) { return; }
+    Array.prototype.slice.call(b.querySelectorAll('.sell-cell.empty')).forEach(function (e) { b.removeChild(e); });
+    var outros = 0;
+    Array.prototype.forEach.call(pn.children, function (c) { if (c !== b && !c.hidden) { var cs = getComputedStyle(c); outros += c.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); } });
+    var N = Math.max(bagN, SELL_ROWS * SELL_COLS), H = pn.clientHeight - outros - 16, W = pn.clientWidth - 8, best = -1, bc = SELL_COLS;
+    for (var c = SELL_COLS; c <= Math.max(SELL_COLS, N); c++) {
+      var r = Math.ceil(N / c), cel = Math.min(84, (W - c - 1) / c, (H - r - 1) / r);
+      if (cel > best + 0.5) { best = cel; bc = c; }
+    }
+    for (var i = bagN; i < Math.ceil(N / bc) * bc; i++) { var e = document.createElement('span'); e.className = 'sell-cell empty'; b.appendChild(e); }
+    b.style.setProperty('--bcols', bc); b.style.setProperty('--bcel', Math.max(24, Math.floor(best)) + 'px');
+  }
   function renderAttr() {
     var p = st.player, spent = attrSpent(), left = p.pts - spent, ppl = G.player.pointsPerLevel;
     $('at-pts').innerHTML = left ? '<b>' + left + '</b> ponto' + (left === 1 ? '' : 's') + ' para distribuir. Escolha com + e −, e confirme.'
       : p.pts ? 'Todos os pontos escolhidos: confirme para valer.' : 'Sem pontos para distribuir. Cada nível dá ' + ppl + '.';
+    if (!G.attributes[atSel]) { atSel = calc.keys(G.attributes)[0]; }
     $('at-list').innerHTML = calc.keys(G.attributes).map(function (id) {
       var A = G.attributes[id], v = p.attr[id] || 0, add = attrAdd[id] || 0;
-      return '<li><div class="at-head"><b>' + esc(A.name) + '</b><span class="at-v">' + v + (add ? ' <i>+' + add + '</i>' : '') + '</span>' +
+      return '<li data-at="' + id + '"' + (id === atSel ? ' class="sel"' : '') + '><div class="at-head"><b>' + esc(A.name) + '</b><span class="at-v">' + v + (add ? ' <i>+' + add + '</i>' : '') + '</span>' +
         '<button type="button" data-sub="' + id + '" data-k="sub:' + id + '" aria-label="Tirar um ponto de ' + esc(A.name) + '"' + (add ? '' : ' disabled') + '>−</button>' +
         '<button type="button" data-add="' + id + '" data-k="add:' + id + '" aria-label="Pôr um ponto em ' + esc(A.name) + '"' + (left ? '' : ' disabled') + '>+</button></div>' +
         '<p class="hint">' + esc(A.desc) + '</p>' +
@@ -1729,6 +1743,14 @@
     }).join('');
     $('at-undo').disabled = $('at-confirm').disabled = !spent;
     $('at-undo').parentNode.hidden = !p.pts;
+    atDesc();
+  }
+  // tela baixa: a descrição e o efeito ficam numa linha só, a do atributo tocado ou com o foco (o CSS esconde as de cada um)
+  var atSel = '';
+  function atDesc() {
+    var p = st.player, A = G.attributes[atSel], v = p.attr[atSel] || 0, add = attrAdd[atSel] || 0; if (!A) { return; }
+    $('at-desc').innerHTML = '<b>' + esc(A.name) + ':</b> ' + esc(A.desc) + ' ' + (v ? 'Agora: ' + esc(attrText(atSel, v)) : 'Agora: nenhum efeito') + (add ? ' · Depois: ' + esc(attrText(atSel, v + add)) : '');
+    Array.prototype.forEach.call($('at-list').children, function (li) { li.classList.toggle('sel', li.dataset.at === atSel); });
   }
 
   // ---------- bolsa: tipo, ordenar e a dica que aparece com o mouse ----------
@@ -1769,11 +1791,19 @@
     $('dt-maestria').hidden = destSub !== 'maestria'; $('dt-attr').hidden = destSub !== 'attr'; $('dt-linhagem').hidden = destSub !== 'linhagem';
     if (destSub === 'maestria') { renderMaestria(); } else if (destSub === 'attr') { renderAttr(); } else { renderLinhagem(); }
   }
-  // carrossel infinito: depois da última categoria volta à primeira
+  // carrossel infinito: depois da última tela volta à primeira. Cada milagre tem a sua tela (mil); as outras categorias, uma tela cada
+  function mestTelas() {
+    var T = [];
+    G.destino.categorias.forEach(function (c) {
+      var mils = c.milagres ? c.milagres.filter(function (id) { return G.milagres.lista[id]; }) : [];
+      if (mils.length) { mils.forEach(function (id) { T.push({ c: c, mil: id, nome: G.milagres.lista[id].name }); }); } else { T.push({ c: c, nome: c.nome }); }
+    });
+    return T;
+  }
   function renderMaestria() {
-    var p = st.player, C = G.destino.categorias, n = C.length, M = G.maestria;
+    var p = st.player, T = mestTelas(), n = T.length, M = G.maestria;
     mestIdx = ((mestIdx % n) + n) % n;
-    var c = C[mestIdx], prev = C[(mestIdx + n - 1) % n], next = C[(mestIdx + 1) % n], body;
+    var tela = T[mestIdx], c = tela.c, prev = T[(mestIdx + n - 1) % n], next = T[(mestIdx + 1) % n], body;
     if (c.magias) { // magias: a proficiência é de cada magia (p.prof), com a mesma escada da maestria
       body = c.magias.filter(function (id) { return G.magias.lista[id]; }).map(function (id) {
         var m = calc.nivelMagia(world, p, id), ch = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
@@ -1783,12 +1813,12 @@
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + (st.magias.barra.indexOf(id) >= 0) + '">' + (st.magias.barra.indexOf(id) >= 0 ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
           '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
-    } else if (c.milagres) { // milagres: sem maestria, só a Fé decide
+    } else if (tela.mil) { // milagre: sem maestria, só a Fé decide
       var chm = calc.chanceMilagre(world, p);
-      body = c.milagres.filter(function (id) { return G.milagres.lista[id]; }).map(function (id) {
+      body = [tela.mil].map(function (id) {
         var d = G.milagres.lista[id];
         var naBarra = st.magias.barra.indexOf(id) >= 0;
-        return '<div class="mst-mag"><h4>' + esc(d.name) + '</h4><p class="hint">' + esc(d.desc) + '</p>' +
+        return '<div class="mst-mag"><p class="hint">' + esc(d.desc) + '</p>' +
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + naBarra + '">' + (naBarra ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
           '<ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo' + (d.tipo === 'apagar' ? ', vezes o multiplicador da criatura e dividido pelo nível dela:' : '')) + '</li>' +
           (d.tipo === 'apagar' ? chancesMilagre(p) : '') + '<li>' + esc('Cada tentativa esgota: espera de ' + d.espera + ' s') + '</li></ul></div>';
@@ -1806,10 +1836,10 @@
         '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' ataques para o próximo nível' : 'Maestria completa') + '</p>' +
         '<ul>' + L.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     }
-    var dots = C.map(function (x, i) { return i === mestIdx ? '<b>●</b>' : '○'; }).join('');
+    var dots = T.map(function (x, i) { return i === mestIdx ? '<b>●</b>' : '○'; }).join('');
     $('dt-maestria').innerHTML = '<div class="mst"><div class="mst-nav">' +
       '<button type="button" data-mest="-1" data-k="mest:-1" aria-label="Anterior: ' + esc(prev.nome) + '">‹</button>' +
-      '<div class="mst-card"><h3>' + esc(c.nome) + '</h3><div class="fam">Família: ' + esc(c.familia) + '</div>' + body + '</div>' +
+      '<div class="mst-card"><h3>' + esc(tela.nome) + '</h3><div class="fam">' + (tela.mil ? 'Milagre · ' + esc(c.familia) : 'Família: ' + esc(c.familia)) + '</div>' + body + '</div>' +
       '<button type="button" data-mest="1" data-k="mest:1" aria-label="Próxima: ' + esc(next.nome) + '">›</button></div>' +
       '<div class="mst-dots" aria-hidden="true">' + dots + '</div></div>';
   }
@@ -3064,6 +3094,11 @@
       if (b.dataset.add) { attrStep(b.dataset.add, 1); } else if (b.dataset.sub) { attrStep(b.dataset.sub, -1); }
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-bsub]'), function (b) { b.addEventListener('click', function () { bagSub = b.dataset.bsub; charSig = ''; renderChar(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-esub]'), function (b) { b.addEventListener('click', function () {
+      $('pn-equip').classList.toggle('ver-num', b.dataset.esub === 'num');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-esub]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    }); });
+    ['pointerdown', 'focusin', 'mouseover'].forEach(function (ev) { $('at-list').addEventListener(ev, function (e) { var li = e.target.closest('[data-at]'); if (li && li.dataset.at !== atSel) { atSel = li.dataset.at; atDesc(); } }); });
     $('bg-ordena').addEventListener('click', ordenaBolsa);
     Array.prototype.forEach.call(document.querySelectorAll('[data-dsub]'), function (b) { b.addEventListener('click', function () { destSub = b.dataset.dsub; charSig = ''; renderChar(); }); });
     var dm = $('dt-maestria'), swX = null;
@@ -3203,5 +3238,6 @@
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
     view.resize(w, h, G.settings.pixelScale * Math.min(1.5, dpr));
+    if (openWin === 'w-char') { if (charTab === 'bag') { fitBag(); } else if (charTab === 'attr' && destSub === 'linhagem') { linAplicaVB(); } }
   }
 })(window.NZ = window.NZ || {});

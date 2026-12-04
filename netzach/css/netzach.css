@@ -284,6 +284,85 @@ body.touch .only-pc { display: none; }
 .tabs button:last-child { border-radius: 0 3px 3px 0; }
 .tabs button + button { margin-left: -1px; }
 @media (max-width: 480px) { .tabs button { font-size: 13.5px; padding: 7px 2px; } #w-char { padding: 10px 10px 14px; } }
+/* sem rolagem vertical (a interface também é para controle): a janela tem a altura da tela e o conteúdo se espalha na horizontal.
+   Só rolam textos de descrição (a ficha do nó da linhagem, as linhas da maestria) */
+#w-char { width: min(1080px, 96vw); height: min(92vh, 760px); max-height: none; overflow: hidden; display: flex; flex-direction: column; padding: 8px 16px 12px; }
+#w-char > header { flex: none; padding-bottom: 4px; margin-bottom: 4px; }
+#w-char > header h2 { font-size: 20px; }
+#w-char > .ch-top { flex: none; }
+#w-char > .tabs { flex: none; margin: 6px 0 8px; }
+#w-char > [role=tabpanel] { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+#w-char > [role=tabpanel][hidden] { display: none; }
+/* equipamento: boneco | números | postura e poções, lado a lado */
+#pn-equip:not([hidden]) { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.15fr) minmax(190px, 230px); gap: 14px; align-items: start; }
+#w-char .ch-equip { display: contents; }
+#pn-equip > .sheet { margin: 0; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+#pn-equip > .sheet dd { margin: 0 0 10px; }
+#pn-equip .seg { display: flex; } #pn-equip .seg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
+#pn-equip #iv-drink { margin: 4px 0 0; }
+#w-char .eq-cell { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 4px 3px; }
+#w-char .eq-cell .eq-t { align-items: center; }
+/* bolsa: o tabuleiro ocupa a altura que sobra; o número de colunas sai do js (fitBag) */
+#pn-bag:not([hidden]) { display: flex; flex-direction: column; }
+#pn-bag > * { flex: none; }
+#pn-bag .subtabs { margin-bottom: 4px; }
+#bg-board { flex: 0 1 auto; margin-top: 6px; align-self: center; grid-template-columns: repeat(var(--bcols, 5), var(--bcel, 1fr)); }
+/* destino: as sub-abas em cima, a parte escolhida com o resto da altura */
+#pn-attr:not([hidden]) { display: flex; flex-direction: column; }
+#pn-attr > .subtabs { flex: none; margin-bottom: 6px; }
+#pn-attr > div:not(.subtabs) { flex: 1 1 auto; min-height: 0; }
+#pn-attr > div[hidden] { display: none; }
+#dt-maestria .mst { height: 100%; display: flex; flex-direction: column; }
+#dt-maestria .mst-nav { flex: 1 1 auto; min-height: 0; }
+#dt-maestria .mst-card { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+#dt-maestria .mst-card ul { columns: 2 260px; column-gap: 22px; }
+#dt-maestria .mst-card li { break-inside: avoid; }
+#dt-maestria .mst-dots { flex: none; margin-top: 4px; }
+#dt-attr:not([hidden]) { display: flex; flex-direction: column; }
+#dt-attr .at-list { flex: 0 1 auto; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+#dt-attr .at-ok { flex: none; }
+/* linhagem: o grafo com toda a altura à esquerda; pontos, botões e a ficha do nó numa coluna à direita */
+#dt-linhagem:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 30%, 300px); grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; }
+#dt-linhagem .lin-grafo { grid-column: 1; grid-row: 1 / -1; height: 100%; min-height: 0; }
+#dt-linhagem .lin-topo { grid-column: 2; grid-row: 1; margin: 0; }
+#dt-linhagem #lin-info { grid-column: 2; grid-row: 2; margin: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+#dt-linhagem .lin-card { flex-direction: column; }
+#pn-equip .eq-subs, #dt-attr .at-desc { display: none; }
+/* tela baixa (celular deitado): nome, vida e abas numa coluna à esquerda; o conteúdo com a altura toda à direita.
+   O que ainda não cabe troca de menu: Peças ou Números no equipamento, e a descrição dos atributos numa linha só */
+@media (max-height: 520px) {
+  #w-char { display: grid; grid-template-columns: 136px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 12px; width: 97vw; height: 96vh; padding: 6px 10px 8px; }
+  #w-char > header { grid-column: 1; grid-row: 1; flex-direction: column; align-items: stretch; gap: 4px; border-bottom: 0; margin: 0; padding: 0; }
+  #w-char > header h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #w-char > .ch-top { grid-column: 1; grid-row: 2; flex-direction: column; align-items: stretch; gap: 2px; margin-top: 6px; }
+  #w-char > .ch-top .bar { flex: none; }
+  #w-char > .ch-top .hint { font-size: 12.5px; line-height: 1.3; }
+  #w-char > .tabs { grid-column: 1; grid-row: 3; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; margin: 8px 0 0; }
+  #w-char > .tabs button { border-radius: 3px; margin-left: 0; }
+  #w-char > [role=tabpanel] { grid-column: 2; grid-row: 1 / -1; }
+  #pn-equip .eq-subs { display: flex; grid-column: 1 / -1; margin: 0; }
+  #pn-equip:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(140px, 180px); grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 6px 12px; }
+  #pn-equip .eq-figura { display: none; }
+  #pn-equip .eq-corpo { grid-template-columns: minmax(0, 1fr); align-self: stretch; min-height: 0; }
+  #pn-equip .eq-grid { height: 100%; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  #w-char .eq-cell { padding: 2px 3px; gap: 0; }
+  #w-char .eq-cell .ic { width: 30px; height: 30px; }
+  #pn-equip #eq-stats { display: none; grid-column: 1 / -1; }
+  #pn-equip.ver-num #eq-stats { display: grid; gap: 2px 10px; line-height: 1.3; }
+  #pn-equip.ver-num .eq-corpo, #pn-equip.ver-num > .sheet { display: none; }
+  #dt-attr .at-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  #dt-attr .at-list .hint, #dt-attr .at-list .at-eff { display: none; }
+  #dt-attr .at-list li { padding: 3px 0; }
+  #dt-attr .at-list li.sel .at-head b { text-decoration: underline; text-underline-offset: 3px; }
+  #dt-attr .at-head { gap: 4px; }
+  #dt-attr .at-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #dt-attr .at-v { min-width: 1.6em; }
+  #dt-attr .at-head button { width: 30px; }
+  #dt-attr .at-desc { display: block; margin: 6px 0 0; line-height: 1.35; }
+  #dt-attr .at-pts { margin: 0 0 2px; }
+  #dt-maestria .mst-card { padding: 6px 8px; }
+  #dt-maestria .mst-card .lv { margin: 2px 0; }
+}
 .tabs button[aria-selected="true"] { color: #f8ead0; border-color: #3a0d08; background: var(--grain), linear-gradient(#a8332a, #741711); box-shadow: inset 0 0 0 2px rgba(232, 190, 100, .7), inset 0 0 0 3px rgba(58, 13, 8, .6); }
 .tabs button[aria-selected="true"] .key { color: #f3e6c8; border-color: rgba(243, 230, 200, .6); }
 #tab-pts { display: inline-block; min-width: 1.5em; margin-left: 2px; padding: 0 4px; border-radius: 9px; font-size: 12px; line-height: 1.5; background: #d9a62e; color: #2b1709; }
