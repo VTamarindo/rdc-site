@@ -275,13 +275,13 @@
       "nome": "Linhagem",
       "pontosBase": 6, "pontosPorNivel": 9, "custo": { "base": 1, "cresce": 0.2 },
       "afinidade": { "nos": 20, "minimo": 0.25 },
-      "bobo": {"id": "bobo", "nome": "Bobo", "carta": {"num": "0", "nome": "O Bobo", "lema": "Tentando ser tudo ao mesmo tempo", "simbolo": "✺"}},
+      "bobo": {"id": "bobo", "nome": "Bobo", "carta": {"num": "0", "nome": "O Bobo", "lema": "Tentando ser tudo ao mesmo tempo", "simbolo": "✺", "arte": "art/cartas/bobo.png"}},
       "zonas": [
-        {"id": "guerreiro", "nome": "Guerreiro", "carta": {"num": "I", "nome": "O Soldado", "lema": "Quem fica de pé", "simbolo": "⚔"}},
-        {"id": "arqueiro", "nome": "Arqueiro", "carta": {"num": "II", "nome": "O Caçador", "lema": "O olho que vê longe", "simbolo": "➹"}},
-        {"id": "mago", "nome": "Mago", "carta": {"num": "III", "nome": "O Mago", "lema": "O saber que queima", "simbolo": "✦"}},
-        {"id": "battlemage", "nome": "Battle Mage", "carta": {"num": "IV", "nome": "A Carruagem", "lema": "Aço e saber, na mesma mão", "simbolo": "✧"}},
-        {"id": "monge", "nome": "Monge", "carta": {"num": "V", "nome": "O Eremita", "lema": "A fé que sustenta", "simbolo": "✠"}}
+        {"id": "guerreiro", "nome": "Guerreiro", "carta": {"num": "I", "nome": "O Soldado", "lema": "Quem fica de pé", "simbolo": "⚔", "arte": "art/cartas/guerreiro.png"}},
+        {"id": "arqueiro", "nome": "Arqueiro", "carta": {"num": "II", "nome": "O Caçador", "lema": "O olho que vê longe", "simbolo": "➹", "arte": "art/cartas/arqueiro.png"}},
+        {"id": "mago", "nome": "Mago", "carta": {"num": "III", "nome": "O Mago", "lema": "O saber que queima", "simbolo": "✦", "arte": "art/cartas/mago.png"}},
+        {"id": "battlemage", "nome": "Battle Mage", "carta": {"num": "IV", "nome": "A Carruagem", "lema": "Aço e saber, na mesma mão", "simbolo": "✧", "arte": "art/cartas/battlemage.png"}},
+        {"id": "monge", "nome": "Monge", "carta": {"num": "V", "nome": "O Eremita", "lema": "A fé que sustenta", "simbolo": "✠", "arte": "art/cartas/monge.png"}}
       ],
       "nos": {
         "eu": {"t": "s", "x": 0.0, "y": 0.0, "n": "Você"},

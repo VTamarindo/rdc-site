@@ -366,10 +366,10 @@ body.pad .pad-dica { display: inline-block; }
 /* coluna da direita: a carta da linhagem (arte que se desfaz nas bordas, mais embaixo), o nome da linhagem e a ficha do nó (só ela rola, é texto) */
 #dt-linhagem #lin-info { display: flex; flex-direction: column; overflow: hidden; }
 .lin-carta { flex: 0 1 50%; min-height: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px 2px; }
-.lin-carta .arte { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges;
+.lin-carta .arte { flex: 1 1 auto; min-height: 0; width: auto; max-width: 100%; aspect-ratio: 76 / 123; align-self: center; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges;
   -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%), linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
   -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 45%, transparent 100%), linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); mask-composite: intersect; }
-.lin-carta .arte.simb { display: grid; place-items: center; font-size: 64px; line-height: 1; color: #3b2a18; min-height: 70px;
+.lin-carta .arte.simb { width: 100%; aspect-ratio: auto; display: grid; place-items: center; font-size: 64px; line-height: 1; color: #3b2a18; min-height: 70px;
   background: radial-gradient(ellipse 55% 60% at 50% 45%, rgba(90, 50, 15, .32), rgba(90, 50, 15, .12) 55%, transparent 75%); -webkit-mask-image: none; mask-image: none; }
 .lin-carta .num { margin-top: -6px; font-variant: small-caps; color: #741711; letter-spacing: .1em; font-size: 13px; }
 .lin-carta b { display: block; font-size: 16px; font-weight: normal; font-variant: small-caps; letter-spacing: .05em; color: var(--wax); }
@@ -397,7 +397,7 @@ body.pad .pad-dica { display: inline-block; }
   #dt-linhagem:not([hidden]) { grid-template-columns: minmax(0, 1fr) 190px; gap: 6px 8px; }
   #dt-linhagem .lin-topo { margin: 4px; padding: 3px 5px; gap: 3px 4px; font-size: 13px; }
   #dt-linhagem .lin-btns button { padding: 2px 7px; font-size: 13px; }
-  .lin-carta { flex-basis: 42%; } .lin-carta .arte.simb { font-size: 40px; min-height: 44px; } .lin-carta small { display: none; } .lin-nome { margin: 2px 0; font-size: 14px; }
+  .lin-carta { flex: 0 0 46%; } .lin-carta .num { display: none; } .lin-carta b { font-size: 14px; } .lin-carta .arte.simb { font-size: 40px; min-height: 44px; } .lin-carta small { display: none; } .lin-nome { margin: 2px 0; font-size: 14px; }
   #pn-equip .eq-subs { display: flex; grid-column: 1 / -1; margin: 0; }
   #pn-equip:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(140px, 180px); grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 6px 12px; }
   #pn-equip .eq-figura { display: none; }
