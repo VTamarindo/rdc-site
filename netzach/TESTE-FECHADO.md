@@ -61,7 +61,9 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** As magias gastam **só mana**; o tempo de espera fica só para os milagres.
 - **[decidido]** **Magia**: cada ponto dá +4% no dano das magias **sobre o valor atual** (acumula: 1,04 elevado aos pontos) e +0,3% na
   recuperação de mana. (A leitura "+4% sobre o atual" é de Claude, a partir de "relativos ao atual e não ao total".)
-- **[decidido]** **Fé**: os milagres começam com 5% de chance e cada ponto soma 10% desses 5%, ou seja, +0,5% do total.
+- **[decidido]** **Fé**: os milagres começam com 5% de chance e cada ponto soma **5% da chance atual** (não do total): o primeiro
+  ponto leva de 5% a 5,25%; quando estiver em 7%, o próximo soma 0,35%; em 10%, 0,5%. Acumula como a Magia. (Mudado em 4/12/2026:
+  antes cada ponto somava 0,5% do total, rápido demais.)
 - **[decidido]** Dois milagres: **Apagar** (extingue um inimigo da existência) e **Bênção divina** (cura qualquer alteração de estado,
   hoje só o veneno, e devolve a vida inteira). Sem meio-termo: ou acontece ou não.
 - **[decidido]** Falhar um milagre não tem efeito ruim: não conta como ataque, e o inimigo nem percebe.

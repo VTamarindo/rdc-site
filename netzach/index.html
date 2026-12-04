@@ -47,6 +47,7 @@
     <div id="seta-obj" hidden aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 L35 30 L20 23 L5 30 Z"/></svg><small></small></div>
 
     <nav id="magias" aria-label="Magias" hidden></nav>
+    <div id="magia-cfg" class="popmenu" role="menu" aria-label="Configurar a barra rápida" hidden></div>
     <nav id="bar" aria-label="Ações">
       <button type="button" class="icon" data-cmd="char" aria-label="Personagem" title="Personagem (I equipamento · B bolsa)">
         <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -82,7 +83,7 @@
   </div>
 
   <!-- janelas -->
-  <section id="w-map" class="win" hidden aria-label="Mapa">
+  <section id="w-map" class="win principal" hidden aria-label="Mapa">
     <header><h2>Mapa da vila</h2><button type="button" class="x" data-close>Fechar</button></header>
     <div class="mapbox">
       <canvas id="bigmap" width="560" height="560"></canvas>
@@ -116,18 +117,29 @@
   </section>
 
   <!-- personagem: equipamento, bolsa e atributos numa janela só (I abre no equipamento, B na bolsa) -->
-  <section id="w-char" class="win" hidden aria-label="Personagem">
-    <header><h2 id="ch-name">Personagem</h2><button type="button" class="x" data-close>Fechar</button></header>
-    <div class="ch-top">
-      <div class="bar hp"><i id="ch-hp-bar"></i><span id="ch-hp"></span></div>
+  <section id="w-char" class="win principal" hidden aria-label="Personagem">
+    <!-- topo: só a experiência, com os números no canto direito, e o Fechar (o celular precisa dele). O nome fica só para leitores de tela -->
+    <header class="ch-head"><h2 id="ch-name" class="sr">Personagem</h2>
+      <div class="bar xp ch-xp" aria-hidden="true"><i id="ch-xp-bar"></i></div>
       <span id="ch-lv" class="hint"></span>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Personagem">
+      <button type="button" class="x" data-close>Fechar</button>
+    </header>
+    <!-- abas em pasta; LT e RT (e LB e RB nas divisões) só aparecem com o controle ligado (body.pad) -->
+    <div class="tabs pasta" role="tablist" aria-label="Personagem">
+      <span class="pad-dica" aria-hidden="true">LT</span>
       <button type="button" role="tab" id="tab-equip" data-tab="equip" aria-controls="pn-equip" aria-selected="true">Equipamento <span class="key only-pc">I</span></button>
       <button type="button" role="tab" id="tab-bag" data-tab="bag" aria-controls="pn-bag" aria-selected="false">Bolsa <span class="key only-pc">B</span></button>
       <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Destino <b id="tab-pts" hidden></b></button>
+      <span class="pad-dica" aria-hidden="true">RT</span>
     </div>
     <div id="pn-equip" role="tabpanel" aria-labelledby="tab-equip">
+      <!-- só na tela baixa (celular deitado): as peças e os números não cabem juntos, então troca de menu -->
+      <div class="subtabs divs eq-subs" role="group" aria-label="Equipamento">
+        <span class="pad-dica" aria-hidden="true">LB</span>
+        <button type="button" data-esub="pecas" aria-pressed="true"><span>Peças</span></button>
+        <button type="button" data-esub="num" aria-pressed="false"><span>Números</span></button>
+        <span class="pad-dica" aria-hidden="true">RB</span>
+      </div>
       <div class="ch-equip">
         <div class="eq-corpo">
           <!-- placeholder: boneco de palito. Um dia o equipamento se encaixa nele (aparece no hub e nas zonas de PvP) -->
@@ -153,10 +165,12 @@
       </dl>
     </div>
     <div id="pn-bag" role="tabpanel" aria-labelledby="tab-bag" hidden>
-      <div class="subtabs" id="bg-subs" role="group" aria-label="Tipo de item">
-        <button type="button" data-bsub="equip" aria-pressed="true">Equipamento</button>
-        <button type="button" data-bsub="itens" aria-pressed="false">Itens</button>
-        <button type="button" data-bsub="chave" aria-pressed="false">Itens-chave</button>
+      <div class="subtabs divs" id="bg-subs" role="group" aria-label="Tipo de item">
+        <span class="pad-dica" aria-hidden="true">LB</span>
+        <button type="button" data-bsub="equip" aria-pressed="true"><span>Equipamento</span></button>
+        <button type="button" data-bsub="itens" aria-pressed="false"><span>Itens</span></button>
+        <button type="button" data-bsub="chave" aria-pressed="false"><span>Itens-chave</span></button>
+        <span class="pad-dica" aria-hidden="true">RB</span>
         <button type="button" id="bg-ordena" class="ordena">Ordenar</button>
       </div>
       <p class="row"><span id="bg-cap"></span><span id="bg-coins"></span></p>
@@ -166,22 +180,25 @@
       <p id="bg-empty" class="hint" hidden>A bolsa está vazia. Corte árvores, minere veios, cace, colha as plantações e tire leite e lã para enchê-la.</p>
     </div>
     <div id="pn-attr" role="tabpanel" aria-labelledby="tab-attr" hidden>
-      <div class="subtabs" id="dt-subs" role="group" aria-label="Destino">
-        <button type="button" data-dsub="maestria" aria-pressed="true">Maestria</button>
-        <button type="button" data-dsub="attr" aria-pressed="false">Atributos</button>
-        <button type="button" data-dsub="linhagem" aria-pressed="false">Linhagem</button>
+      <div class="subtabs divs" id="dt-subs" role="group" aria-label="Destino">
+        <span class="pad-dica" aria-hidden="true">LB</span>
+        <button type="button" data-dsub="maestria" aria-pressed="true"><span>Maestria</span></button>
+        <button type="button" data-dsub="attr" aria-pressed="false"><span>Atributos</span></button>
+        <button type="button" data-dsub="linhagem" aria-pressed="false"><span>Linhagem</span></button>
+        <span class="pad-dica" aria-hidden="true">RB</span>
       </div>
       <div id="dt-maestria"></div>
       <div id="dt-attr" hidden>
         <p id="at-pts" class="at-pts"></p>
         <ul id="at-list" class="at-list"></ul>
+        <p id="at-desc" class="hint at-desc" aria-live="polite"></p>
         <div class="at-ok"><button type="button" id="at-undo">Desfazer</button><button type="button" id="at-confirm" class="main">Confirmar</button></div>
       </div>
       <div id="dt-linhagem" hidden></div>
     </div>
   </section>
 
-  <section id="w-rules" class="win" hidden aria-label="Regras da macro">
+  <section id="w-rules" class="win principal" hidden aria-label="Regras da macro">
     <header><h2>Regras da macro</h2><button type="button" class="x" data-close>Fechar</button></header>
     <p class="hint">De cima para baixo: a primeira regra ligada que for verdadeira decide o que o personagem faz. Se nenhuma for, ele espera no centro da área.</p>
     <ol id="rules"></ol>
@@ -195,13 +212,13 @@
     <div class="row"><button type="button" id="saque-tudo" class="main">Pegar tudo</button></div>
   </section>
   <!-- o que a macro pega sozinha (botão Saque no menu da macro) -->
-  <section id="w-saque-cfg" class="win small" hidden aria-label="Saque da macro">
+  <section id="w-saque-cfg" class="win small principal" hidden aria-label="Saque da macro">
     <header><h2>Saque da macro</h2><button type="button" class="x" data-close>Fechar</button></header>
     <p class="hint">O que a macro pega sozinha quando abate um animal manso. O que estiver marcado como Deixar fica no chão, e você pode pegar depois.</p>
     <ul id="saque-cfg" class="saque-lista"></ul>
   </section>
 
-  <section id="w-npc" class="win small" hidden aria-label="Conversa">
+  <section id="w-npc" class="win small principal" hidden aria-label="Conversa">
     <header><img id="npc-rosto" class="rosto" alt="" hidden><h2 id="npc-name"></h2><button type="button" class="x" data-close>Fechar</button></header>
     <p id="npc-text"></p>
     <p id="npc-prog" class="hint" hidden></p>
@@ -283,7 +300,7 @@
     </section>
   </div>
 
-  <section id="w-report" class="win small" hidden aria-label="Enquanto você estava fora">
+  <section id="w-report" class="win small principal" hidden aria-label="Enquanto você estava fora">
     <header><h2>Enquanto você estava fora</h2></header>
     <p id="rep-time"></p>
     <ul id="rep-list"></ul>
@@ -291,13 +308,79 @@
     <button type="button" data-close class="main">Continuar</button>
   </section>
 
-  <section id="w-menu" class="win" hidden aria-label="Menu">
-    <header><h2><span id="dev-tap">Netzach</span> · em estágio inicial de desenvolvimento</h2><button type="button" class="x" data-close>Fechar</button></header>
-    <div class="cols">
-      <div>
-        <h3>Como jogar</h3>
+  <!-- menu do jogo (Esc): páginas trocadas por data-mpag; Esc e o B do controle voltam uma página -->
+  <section id="w-menu" class="win principal" hidden aria-label="Menu" data-pag="main">
+    <header><h2><span id="dev-tap">Netzach</span> · em estágio inicial de desenvolvimento</h2></header>
+    <div class="menu-pag" data-p="main">
+      <div class="col menu-lista">
+        <button type="button" class="main" data-close>Continuar</button>
+        <button type="button" data-mpag="cfg">Configurações</button>
+        <button type="button" data-cmd="title">Voltar ao menu inicial</button>
+        <button type="button" id="menu-sair">Fechar</button>
+      </div>
+      <p class="hint">Progresso salvo <span id="save-onde">neste navegador</span>. Versão <span id="ver"></span>.</p>
+    </div>
+    <div class="menu-pag" data-p="cfg" hidden>
+      <h3>Configurações</h3>
+      <div class="col menu-lista">
+        <button type="button" id="btn-full" data-cmd="fullscreen">Tela cheia</button>
+        <button type="button" data-mpag="som">Som</button>
+        <button type="button" data-mpag="ajuda">Como jogar</button>
+        <button type="button" data-mpag="atalhos" class="only-pc">Atalhos</button>
+      </div>
+      <div id="menu-ctrl" hidden>
+        <span id="ctrl-t">Controles</span>
+        <div class="seg" role="group" aria-labelledby="ctrl-t">
+          <button type="button" data-ctrl="analogico" aria-pressed="true">Analógico</button>
+          <button type="button" data-ctrl="botoes" aria-pressed="false">Botões</button>
+        </div>
+      </div>
+      <div id="menu-pad" class="only-pad">
+        <span id="cam-t">Câmera do controle</span>
+        <div class="col" role="group" aria-labelledby="cam-t">
+          <button type="button" data-inv="x" aria-pressed="false">Inverter horizontal</button>
+          <button type="button" data-inv="y" aria-pressed="false">Inverter vertical</button>
+        </div>
+        <p id="pad-info" class="hint"></p>
+      </div>
+      <div id="dev-opts" hidden>
+        <h3>Testes</h3>
+        <div class="col">
+          <button type="button" data-dbg="away30">Simular 30 min fora</button>
+          <button type="button" data-dbg="away240">Simular 4 h fora</button>
+          <button type="button" data-dbg="away600">Simular 10 h fora (teto de 4 h)</button>
+          <button type="button" data-dbg="hurt">Perder 15 de vida</button>
+          <button type="button" data-dbg="coins">Ganhar 50 moedas</button>
+          <button type="button" data-dbg="linpts">Ganhar 10 pontos de linhagem</button>
+          <button type="button" data-dbg="nivel1">Subir 1 nível</button>
+          <button type="button" data-dbg="nivel10">Subir 10 níveis</button>
+          <button type="button" data-dbg="nivel20">Subir 20 níveis</button>
+          <button type="button" data-dbg="magias">Magias de teste: desligadas</button>
+          <button type="button" data-dbg="limite">Magia limitada por: mana</button>
+          <button type="button" data-dbg="maestria">Subir 1 nível de maestria (arma da mão)</button>
+          <button type="button" data-dbg="prof">Subir 1 nível nas duas magias</button>
+          <button type="button" data-dbg="reset" class="danger">Recomeçar do zero</button>
+        </div>
+      </div>
+      <button type="button" class="menu-volta" data-mpag="main">Voltar</button>
+    </div>
+    <!-- som: a mesma configuração da tela inicial (js/som.js) -->
+    <div class="menu-pag" data-p="som" hidden>
+      <h3>Som</h3>
+      <div class="col menu-som">
+        <button type="button" id="mcfg-som" aria-pressed="true">Som: ligado</button>
+        <label for="mcfg-musica">Música <output id="mcfg-musica-v"></output></label>
+        <input id="mcfg-musica" type="range" min="0" max="100" step="5">
+        <label for="mcfg-efeitos">Efeitos <output id="mcfg-efeitos-v"></output></label>
+        <input id="mcfg-efeitos" type="range" min="0" max="100" step="5">
+      </div>
+      <button type="button" class="menu-volta" data-mpag="cfg">Voltar</button>
+    </div>
+    <div class="menu-pag menu-ajuda" data-p="ajuda" hidden>
+      <h3>Como jogar</h3>
+      <div class="menu-ajuda-txt">
         <div class="only-pc">
-          <p><b>Andar:</b> W e S, frente e trás · A e D, para os lados · ← e →, girar. Arraste o mouse sobre a tela para olhar.</p>
+          <p><b>Andar:</b> W e S, frente e trás · A e D, para os lados · ← e →, girar. Segure o botão direito do mouse e arraste para olhar; o esquerdo só interage.</p>
           <p><b>Interagir:</b> clique numa pessoa, árvore, veio, animal, plantação, vaca ou ovelha, no quadro de avisos ou no baú, ou aperte E para o que estiver à sua frente. É preciso estar perto. O combate é automático quando o alvo está ao alcance.</p>
           <p><b>Mapa:</b> clique no mapa pequeno, no canto, ou aperte M. Clique num ponto: o personagem anda até lá sozinho. Andar com o teclado interrompe. A barra de zoom aproxima e afasta o mapa grande, e arrastar com o mouse move o mapa.<span class="macro-ui"> A opção Padrão, nos botões Macro e Caminhada, escolhe o que o clique no mapa faz.</span></p>
           <p class="macro-ui"><b>Macro:</b> aperte G: o mapa abre pronto, e o próximo clique marca a área onde ele trabalha sozinho. Com a macro trabalhando, G pausa, assim como andar com o teclado ou clicar numa árvore, veio ou animal. No botão Macro do mapa ficam Escolher área, Usar a área anterior e Regras. Com a macro como padrão, o clique no mapa já marca a área, e um clique com ela trabalhando muda a área; para só andar, use Caminhada e depois Caminhar.</p>
@@ -330,44 +413,14 @@
         <p><b>Tempo fora:</b> o jogo calcula o que aconteceu enquanto você não olhava, até 4 horas.</p>
         <p class="small only-pc">M mapa · <span class="macro-ui">G macro · R regras · </span>I equipamento · B bolsa · T postura · F poção · E interagir · Esc fecha janelas ou abre o menu</p>
       </div>
-      <div class="menu-side">
-        <h3>Tela</h3>
-        <div class="col"><button type="button" id="btn-full" data-cmd="fullscreen">Tela cheia</button></div>
-        <h3>Jogo</h3>
-        <div class="col"><button type="button" data-cmd="title">Voltar ao menu inicial</button></div>
-        <div id="menu-ctrl" hidden>
-          <span id="ctrl-t">Controles</span>
-          <div class="seg" role="group" aria-labelledby="ctrl-t">
-            <button type="button" data-ctrl="analogico" aria-pressed="true">Analógico</button>
-            <button type="button" data-ctrl="botoes" aria-pressed="false">Botões</button>
-          </div>
-        </div>
-        <div id="menu-pad" class="only-pad">
-          <span id="cam-t">Câmera do controle</span>
-          <div class="col" role="group" aria-labelledby="cam-t">
-            <button type="button" data-inv="x" aria-pressed="false">Inverter horizontal</button>
-            <button type="button" data-inv="y" aria-pressed="false">Inverter vertical</button>
-          </div>
-          <p id="pad-info" class="hint"></p>
-        </div>
-        <div id="dev-opts" hidden>
-          <h3>Testes</h3>
-          <div class="col">
-            <button type="button" data-dbg="away30">Simular 30 min fora</button>
-            <button type="button" data-dbg="away240">Simular 4 h fora</button>
-            <button type="button" data-dbg="away600">Simular 10 h fora (teto de 4 h)</button>
-            <button type="button" data-dbg="hurt">Perder 15 de vida</button>
-            <button type="button" data-dbg="coins">Ganhar 50 moedas</button>
-            <button type="button" data-dbg="linpts">Ganhar 10 pontos de linhagem</button>
-            <button type="button" data-dbg="magias">Magias de teste: desligadas</button>
-            <button type="button" data-dbg="limite">Magia limitada por: mana</button>
-            <button type="button" data-dbg="maestria">Subir 1 nível de maestria (arma da mão)</button>
-            <button type="button" data-dbg="prof">Subir 1 nível nas duas magias</button>
-            <button type="button" data-dbg="reset" class="danger">Recomeçar do zero</button>
-          </div>
-        </div>
-        <p class="hint">Progresso salvo <span id="save-onde">neste navegador</span>. Versão <span id="ver"></span>.</p>
-      </div>
+      <button type="button" class="menu-volta" data-mpag="cfg">Voltar</button>
+    </div>
+    <!-- atalhos do teclado: cada ação com até duas teclas, guardados neste navegador (js/ui.js, ATALHOS) -->
+    <div class="menu-pag" data-p="atalhos" hidden>
+      <h3>Atalhos</h3>
+      <p class="hint">Clique numa tecla e aperte a nova. Delete apaga a tecla; Esc cancela. O Esc sempre abre e fecha o menu.</p>
+      <div id="atalhos" class="atalhos"></div>
+      <div class="menu-acoes"><button type="button" id="atalhos-padrao">Restaurar o padrão</button><button type="button" class="menu-volta" data-mpag="cfg">Voltar</button></div>
     </div>
   </section>
 </div>

@@ -181,6 +181,10 @@
         if (sell) { api.closeSell(); } else if (box) { api.mapBoxClose(); } else { api.hide(); }
         return;
       }
+      // janela do personagem: LT e RT trocam a aba, LB e RB a divisão de dentro dela
+      if (!sell && !box && win === 'w-char') {
+        if ((press(LT) && api.aba(-1)) || (press(RT) && api.aba(1)) || (press(LB) && api.divisao(-1)) || (press(RB) && api.divisao(1))) { return; }
+      }
       if (win === 'w-map' && !sell) { raizAntes = null; noMapa(g, b, press, l, r, dt); return; }
       cursor.hidden = true; px = null; arrasta = null;
       if (raiz !== raizAntes) { raizAntes = raiz; indice = 0; } // outra janela ou submenu: a posição da lista anterior não vale aqui
@@ -189,6 +193,7 @@
       if (!foco) { poe(escolhe(lista)); }
       indice = Math.max(0, lista.indexOf(foco));
       var d = direcao(b, l, dt);
+      if ((d === 'e' || d === 'd') && !sell && api.carrossel(d === 'e' ? -1 : 1)) { d = null; } // maestria: esquerda e direita trocam de carta
       if (d) { anda(lista, d); }
       if (press(A) && foco) { aperta(foco); return; }
       if (r[1]) {

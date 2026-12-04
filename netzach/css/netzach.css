@@ -90,6 +90,14 @@ button.main { width: 100%; margin-top: 8px; padding: 10px; font-size: 17px; }
 #magias button b { display: block; font-size: 18px; }
 #magias button i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30, 15, 5, .5); pointer-events: none; }
 #magias button.sem { opacity: .6; }
+#magias button.armada { outline: 3px solid var(--wax); outline-offset: 1px; }
+#magia-cfg { position: fixed; left: 0; top: 0; bottom: auto; z-index: 8; max-width: 280px; gap: 5px; }
+#magia-cfg::after { display: none; }
+#magia-cfg .mc-t { margin: 4px 0 0; font-variant: small-caps; color: var(--ink2); }
+#magia-cfg .mc-s { margin: 0; font-size: 13px; color: var(--dim); }
+body.alvo-magia #view, body.alvo-magia #view.over { cursor: cell; }
+body.alvo-magia #status { cursor: pointer; outline: 3px solid var(--wax); }
+.mst-barra { display: block; margin: 6px auto 0; font-size: 13px; padding: 3px 10px; }
 body.touch #magias { bottom: 68px; }
 #hover { padding: 3px 9px; border-width: 1px; border-style: solid; border-radius: 2px; font-size: 13.5px; pointer-events: none; transform: translate(14px, 10px); white-space: nowrap; }
 #macro-line { left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 16px; border-radius: 3px; font-size: 14px; white-space: nowrap; pointer-events: none; max-width: calc(100% - 520px); overflow: hidden; text-overflow: ellipsis; }
@@ -149,6 +157,12 @@ body.touch #bar { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc
 body.touch #macro-line { top: auto; bottom: 240px; max-width: 92%; font-size: 13px; white-space: normal; text-align: center; }
 
 /* ---------- janelas de pergaminho ---------- */
+/* janela principal aberta (personagem, mapa, menu, regras...): o resto da interface some e o jogo, que segue rodando, fica escurecido atrás.
+   O aviso (#toast) continua, porque responde ao que se faz na janela */
+#app::before { content: ''; position: absolute; inset: 0; z-index: 4; background: rgba(12, 7, 2, .5); opacity: 0; pointer-events: none; transition: opacity .18s; }
+#app:has(> .win.principal:not([hidden]))::before { opacity: 1; }
+#app:has(> .win.principal:not([hidden])) #hud > :not(#toast) { visibility: hidden; }
+#app:has(> .win.principal:not([hidden])) > :is(#missao-nova, #cena-dica, #cena-feito) { visibility: hidden; }
 .win {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(640px, 94vw); max-height: 92vh; overflow: auto; z-index: 5;
@@ -172,11 +186,27 @@ body.touch #macro-line { top: auto; bottom: 240px; max-width: 92%; font-size: 13
 .only-touch { display: none; }
 body.touch .only-touch { display: block; }
 body.touch .only-pc { display: none; }
-#w-menu { width: min(860px, 94vw); }
-#w-menu .cols { grid-template-columns: minmax(0, 1fr) 210px; }
-.menu-side { position: sticky; top: 0; align-self: start; }
 #dev-tap { display: inline-block; touch-action: manipulation; }
-@media (max-width: 620px) { #w-menu .cols { grid-template-columns: 1fr; } .menu-side { position: static; order: -1; } }
+/* menu do jogo em páginas: a principal e as configurações estreitas; Como jogar e Atalhos largas */
+#w-menu { width: min(440px, 94vw); }
+#w-menu[data-pag="ajuda"], #w-menu[data-pag="atalhos"] { width: min(860px, 94vw); }
+#w-menu h3 { margin-top: 4px; }
+.menu-lista { gap: 8px; margin: 10px 0; }
+.menu-lista button { padding: 10px; font-size: 17px; }
+.menu-volta { width: 100%; margin-top: 12px; }
+#w-menu .menu-pag > div[id] { margin-top: 10px; }
+.menu-ajuda-txt { max-height: calc(92vh - 160px); overflow-y: auto; scrollbar-width: thin; padding-right: 6px; } /* texto: pode rolar */
+.atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 22px; margin-top: 6px; }
+.at-linha { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dotted rgba(74, 44, 20, .4); }
+.at-linha span { flex: 1; min-width: 0; }
+.at-linha .tecla { width: 78px; padding: 3px 6px; font-size: 14px; }
+.at-linha .tecla.espera { color: #f8ead0; border-color: #3a0d08; background: var(--grain), linear-gradient(#a8332a, #741711); }
+.menu-acoes { display: flex; gap: 8px; margin-top: 12px; } .menu-acoes button { flex: 1; margin: 0; }
+@media (max-height: 520px) { /* celular deitado: o menu mais compacto */
+  #w-menu { padding: 8px 14px 10px; } #w-menu header { padding-bottom: 2px; margin-bottom: 2px; } #w-menu h2 { font-size: 16px; } #w-menu h3 { margin: 2px 0; }
+  .menu-lista { gap: 5px; margin: 6px 0; } .menu-lista button { padding: 6px; font-size: 15px; } .menu-volta { margin-top: 6px; }
+  #w-menu .menu-pag > div[id] { margin-top: 4px; } #w-menu .menu-pag > .hint { margin: 4px 0 0; }
+}
 
 /* mapa: o mapa à esquerda; no meio, as missões e os botões; na borda direita, a barra de zoom em pé (+ em cima, − embaixo).
    O menu da macro fica por cima do mapa */
@@ -267,15 +297,146 @@ body.touch .only-pc { display: none; }
 
 /* personagem: abas, casas do equipamento, números e atributos. Tudo em minmax(0, 1fr): no celular nada empurra a janela para os lados */
 #w-char { width: min(700px, 94vw); }
-.ch-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.ch-top .bar { flex: 1 1 180px; margin: 2px 0; height: 17px; }
-.ch-top .bar span { line-height: 16px; }
 .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 10px; }
 .tabs button { border-radius: 0; padding: 7px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tabs button:first-child { border-radius: 3px 0 0 3px; }
 .tabs button:last-child { border-radius: 0 3px 3px 0; }
 .tabs button + button { margin-left: -1px; }
 @media (max-width: 480px) { .tabs button { font-size: 13.5px; padding: 7px 2px; } #w-char { padding: 10px 10px 14px; } }
+/* sem rolagem vertical (a interface também é para controle): a janela tem a altura da tela e o conteúdo se espalha na horizontal.
+   Só rolam textos de descrição (a ficha do nó da linhagem, as linhas da maestria) */
+#w-char { width: min(1080px, 96vw); height: min(92vh, 760px); max-height: none; overflow: hidden; display: flex; flex-direction: column; padding: 8px 16px 12px; }
+/* topo: a barra de experiência e, no canto direito, nível, XP e reputação; o Fechar ao lado */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#w-char > .ch-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 4px 0 0; margin: 0; border-bottom: 0; }
+.ch-head .ch-xp { flex: 1 1 auto; height: 7px; margin: 0; }
+.ch-head #ch-lv { white-space: nowrap; font-size: 13px; }
+/* abas em pasta: a aberta se emenda ao quadro de baixo */
+#w-char > .tabs.pasta { flex: none; display: flex; align-items: flex-end; gap: 0; margin: 10px 0 0; padding-left: 4px; position: relative; z-index: 1; }
+.tabs.pasta button { flex: 0 0 auto; min-width: 8.5em; margin: 0 -2px 0 0; padding: 6px 18px; border: 2px solid var(--edge); border-bottom: 0; border-radius: 5px 5px 0 0; box-shadow: none;
+  background: var(--grain), linear-gradient(#e2cd9c, #d2b881); color: var(--ink2); }
+.tabs.pasta button:last-of-type { margin-right: 0; }
+.tabs.pasta button[aria-selected="true"] { color: var(--ink); border-color: var(--edge); background: var(--grain), #ecdcb3; box-shadow: none; padding-bottom: 9px; margin-bottom: -2px; }
+.tabs.pasta button[aria-selected="true"] .key { color: var(--dim); border-color: rgba(74, 44, 20, .6); }
+#w-char > [role=tabpanel] { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px 12px 10px; border: 2px solid var(--edge); border-radius: 0 5px 5px 5px; background: var(--grain), #ecdcb3; }
+#w-char > [role=tabpanel][hidden] { display: none; }
+/* dicas dos botões do controle: só com ele ligado */
+.pad-dica { display: none; flex: none; align-self: center; margin: 0 8px; padding: 0 5px; font-size: 12px; line-height: 1.5; color: var(--dim); border: 1px solid rgba(74, 44, 20, .6); border-radius: 3px; }
+body.pad .pad-dica { display: inline-block; }
+/* divisões: títulos separados por divisórias, cada um com um traço em cima; o escolhido ganha o destaque vermelho */
+#w-char .subtabs.divs { flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0 0 8px; padding: 6px 0 2px; }
+.subtabs.divs > button[aria-pressed] { flex: 1 1 0; min-width: 0; padding: 2px 6px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 14.5px; }
+.subtabs.divs > button[aria-pressed] + button[aria-pressed] { border-left: 2px solid var(--ink2); }
+.subtabs.divs > button[aria-pressed]:hover, .subtabs.divs > button[aria-pressed]:active { background: none; box-shadow: none; }
+.subtabs.divs > button > span { position: relative; display: inline-block; padding: 3px 16px; border-radius: 50%; white-space: nowrap; }
+.subtabs.divs > button > span::before { content: ''; position: absolute; left: 50%; top: -5px; width: 2.6em; transform: translateX(-50%); border-top: 2px solid var(--ink); }
+.subtabs.divs > button[aria-pressed="true"] { background: none; border-color: var(--ink2); color: #fbefd6; }
+.subtabs.divs > button[aria-pressed="true"] > span { background: radial-gradient(ellipse at 50% 40%, #d63a2c, #a8231a); box-shadow: 0 1px 2px rgba(60, 15, 5, .5); }
+.subtabs.divs > button[aria-pressed="false"]:hover > span { background: rgba(168, 51, 42, .12); }
+.subtabs.divs .ordena { flex: none; margin-left: 6px; align-self: center; }
+/* equipamento: boneco | números | postura e poções, lado a lado */
+#pn-equip:not([hidden]) { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.15fr) minmax(190px, 230px); gap: 14px; align-items: start; }
+#w-char .ch-equip { display: contents; }
+#pn-equip > .sheet { margin: 0; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+#pn-equip > .sheet dd { margin: 0 0 10px; }
+#pn-equip .seg { display: flex; } #pn-equip .seg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
+#pn-equip #iv-drink { margin: 4px 0 0; }
+#w-char .eq-cell { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 4px 3px; }
+#w-char .eq-cell .eq-t { align-items: center; }
+/* bolsa: o tabuleiro ocupa a altura que sobra; o número de colunas sai do js (fitBag) */
+#pn-bag:not([hidden]) { display: flex; flex-direction: column; }
+#pn-bag > * { flex: none; }
+#pn-bag .subtabs { margin-bottom: 4px; }
+#bg-board { flex: 0 1 auto; margin-top: 6px; align-self: center; grid-template-columns: repeat(var(--bcols, 5), var(--bcel, 1fr)); }
+/* destino: as sub-abas em cima, a parte escolhida com o resto da altura */
+#pn-attr:not([hidden]) { display: flex; flex-direction: column; }
+#pn-attr > .subtabs { flex: none; margin-bottom: 6px; }
+#pn-attr > div:not(.subtabs) { flex: 1 1 auto; min-height: 0; }
+#pn-attr > div[hidden] { display: none; }
+/* maestria: cartas. A do meio inteira; as vizinhas menores e, quanto mais longe, mais agrupadas nas pontas (posição em --x, tamanho em --s, do js) */
+#dt-maestria .mst { height: 100%; display: flex; flex-direction: column; touch-action: pan-y; }
+.mst-palco { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; container-type: size; }
+.mst-palco .mst-card { position: absolute; top: 2%; bottom: 2%; left: 50%; width: min(66cqh, 38cqw); min-height: 0; display: flex; flex-direction: column;
+  padding: 14px 14px 16px; border: 3px double var(--edge); border-radius: 10px; cursor: pointer;
+  background: var(--grain), linear-gradient(#f3e6c3, #dcc690); box-shadow: inset 0 0 18px rgba(95, 50, 12, .35), 0 6px 16px rgba(40, 20, 5, .45);
+  transform: translateX(-50%) translateX(calc(var(--x, 0) * 1cqw)) scale(var(--s, 1)); transition: transform .28s ease, opacity .28s, filter .28s; }
+.mst-palco .mst-card:not(.atual) { filter: brightness(.88) sepia(.2); }
+.mst-palco .mst-card.atual { cursor: default; }
+.mst-palco .mst-card.longe { opacity: 0; pointer-events: none; }
+.mst-in { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.mst-card.atual .mst-in { overflow-y: auto; scrollbar-width: thin; }
+#dt-maestria .mst-dots { flex: none; display: flex; justify-content: center; gap: 7px; margin-top: 6px; letter-spacing: 0; }
+.mst-dot { width: 12px; height: 12px; min-width: 0; padding: 0; border-radius: 50%; border: 1px solid var(--edge); box-shadow: none; background: #d9c08c; }
+.mst-dot:hover { background: #c9a86a; }
+.mst-dot.on { background: #a8332a; border-color: #3a0d08; }
+#dt-attr:not([hidden]) { display: flex; flex-direction: column; }
+#dt-attr .at-list { flex: 0 1 auto; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+#dt-attr .at-ok { flex: none; }
+/* linhagem: o grafo com toda a altura à esquerda; pontos, botões e a ficha do nó numa coluna à direita */
+#dt-linhagem:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 30%, 300px); grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; }
+#dt-linhagem .lin-grafo { grid-column: 1; grid-row: 1 / -1; height: 100%; min-height: 0; }
+/* pontos e botões no canto de cima à direita do mapa de nós, por cima dele */
+#dt-linhagem .lin-topo { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; z-index: 1; max-width: calc(100% - 16px); margin: 8px; padding: 6px 8px;
+  justify-content: flex-end; border-radius: 4px; background: rgba(30, 20, 12, .78); color: #eedfb8; }
+#dt-linhagem #lin-info { grid-column: 2; grid-row: 1 / -1; margin: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+/* coluna da direita: a carta da linhagem (arte que se desfaz embaixo), o nome da linhagem e a ficha do nó (só ela rola, é texto) */
+#dt-linhagem #lin-info { display: flex; flex-direction: column; overflow: hidden; }
+.lin-carta { flex: 0 1 50%; min-height: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px 2px; }
+.lin-carta .arte { flex: 1 1 0; min-height: 0; height: 100%; width: auto; max-width: 100%; align-self: center; object-fit: contain; object-position: center bottom; image-rendering: pixelated; image-rendering: crisp-edges;
+  -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent 100%); mask-image: linear-gradient(to bottom, #000 85%, transparent 100%); } /* sem fundo, todas na mesma altura; esmaece só os pés (os últimos 15%) */
+.lin-carta .arte.simb { width: 100%; aspect-ratio: auto; display: grid; place-items: center; font-size: 64px; line-height: 1; color: #3b2a18; min-height: 70px;
+  background: radial-gradient(ellipse 55% 60% at 50% 45%, rgba(90, 50, 15, .32), rgba(90, 50, 15, .12) 55%, transparent 75%); -webkit-mask-image: none; mask-image: none; }
+.lin-carta .num { margin-top: -6px; font-variant: small-caps; color: #741711; letter-spacing: .1em; font-size: 13px; }
+.lin-carta b { display: block; font-size: 16px; font-weight: normal; font-variant: small-caps; letter-spacing: .05em; color: var(--wax); }
+.lin-carta small { display: block; font-style: italic; color: var(--dim); font-size: 12px; }
+.lin-nome { flex: none; margin: 6px 0 4px; text-align: center; font-size: 15px; }
+.lin-nome small { display: block; color: var(--dim); font-size: 12.5px; }
+#dt-linhagem .lin-txt { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-top: 6px; border-top: 1px solid rgba(74, 44, 20, .35); }
+.lin-acao { flex: none; padding-top: 6px; } .lin-acao button.main { width: 100%; }
+.lin-hab { margin: 4px 0; font-style: italic; line-height: 1.4; }
+#pn-equip .eq-subs, #dt-attr .at-desc { display: none; }
+/* tela baixa (celular deitado): nome, vida e abas numa coluna à esquerda; o conteúdo com a altura toda à direita.
+   O que ainda não cabe troca de menu: Peças ou Números no equipamento, e a descrição dos atributos numa linha só */
+@media (max-height: 520px) {
+  #w-char { display: grid; grid-template-columns: 136px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 10px; width: 97vw; height: 96vh; padding: 6px 10px 8px; }
+  #w-char > .ch-head { grid-column: 1; grid-row: 1; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; }
+  .ch-head .ch-xp { flex: none; }
+  .ch-head #ch-lv { white-space: normal; font-size: 12.5px; line-height: 1.3; }
+  /* as abas em pé, coladas no quadro à direita */
+  #w-char > .tabs.pasta { grid-column: 1; grid-row: 2; flex-direction: column; align-items: stretch; align-self: start; margin: 8px -12px 0 0; padding: 0; }
+  .tabs.pasta button { min-width: 0; margin: 0 0 4px; padding: 8px 6px; border: 2px solid var(--edge); border-right: 0; border-radius: 5px 0 0 5px; }
+  .tabs.pasta button[aria-selected="true"] { padding-bottom: 8px; margin-bottom: 4px; margin-right: -2px; }
+  .tabs.pasta .pad-dica { align-self: center; margin: 2px 0; }
+  #w-char > [role=tabpanel] { grid-column: 2; grid-row: 1 / -1; border-radius: 5px; padding: 6px 8px; }
+  .subtabs.divs > button[aria-pressed] { font-size: 13.5px; }
+  .subtabs.divs > button > span { padding: 2px 10px; }
+  #dt-linhagem:not([hidden]) { grid-template-columns: minmax(0, 1fr) 190px; gap: 6px 8px; }
+  #dt-linhagem .lin-topo { margin: 4px; padding: 3px 5px; gap: 3px 4px; font-size: 13px; }
+  #dt-linhagem .lin-btns button { padding: 2px 7px; font-size: 13px; }
+  .lin-carta { flex: 0 0 30%; } .lin-carta .num { display: none; } .lin-carta b { font-size: 14px; } .lin-carta .arte.simb { font-size: 40px; min-height: 44px; } .lin-carta small { display: none; } .lin-nome { margin: 2px 0; font-size: 14px; }
+  #pn-equip .eq-subs { display: flex; grid-column: 1 / -1; margin: 0; }
+  #pn-equip:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(140px, 180px); grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 6px 12px; }
+  #pn-equip .eq-figura { display: none; }
+  #pn-equip .eq-corpo { grid-template-columns: minmax(0, 1fr); align-self: stretch; min-height: 0; }
+  #pn-equip .eq-grid { height: 100%; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  #w-char .eq-cell { padding: 2px 3px; gap: 0; }
+  #w-char .eq-cell .ic { width: 30px; height: 30px; }
+  #pn-equip #eq-stats { display: none; grid-column: 1 / -1; }
+  #pn-equip.ver-num #eq-stats { display: grid; gap: 2px 10px; line-height: 1.3; }
+  #pn-equip.ver-num .eq-corpo, #pn-equip.ver-num > .sheet { display: none; }
+  #dt-attr .at-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  #dt-attr .at-list .hint, #dt-attr .at-list .at-eff { display: none; }
+  #dt-attr .at-list li { padding: 3px 0; }
+  #dt-attr .at-list li.sel .at-head b { text-decoration: underline; text-underline-offset: 3px; }
+  #dt-attr .at-head { gap: 4px; }
+  #dt-attr .at-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #dt-attr .at-v { min-width: 1.6em; }
+  #dt-attr .at-head button { width: 30px; }
+  #dt-attr .at-desc { display: block; margin: 6px 0 0; line-height: 1.35; }
+  #dt-attr .at-pts { margin: 0 0 2px; }
+  .mst-palco .mst-card { padding: 8px 8px 10px; }
+  #dt-maestria .mst-card .lv { margin: 2px 0; }
+}
 .tabs button[aria-selected="true"] { color: #f8ead0; border-color: #3a0d08; background: var(--grain), linear-gradient(#a8332a, #741711); box-shadow: inset 0 0 0 2px rgba(232, 190, 100, .7), inset 0 0 0 3px rgba(58, 13, 8, .6); }
 .tabs button[aria-selected="true"] .key { color: #f3e6c8; border-color: rgba(243, 230, 200, .6); }
 #tab-pts { display: inline-block; min-width: 1.5em; margin-left: 2px; padding: 0 4px; border-radius: 9px; font-size: 12px; line-height: 1.5; background: #d9a62e; color: #2b1709; }
@@ -548,6 +709,9 @@ body.touch #cena-dica { bottom: auto; top: 8px; max-width: 40%; font-size: 13px;
 #t-cfg h4 { margin: 4px 0 0; font-weight: normal; font-variant: small-caps; letter-spacing: .05em; color: var(--wax); border-bottom: 1px solid rgba(74, 44, 20, .3); }
 #t-cfg label { color: var(--dim); font-size: 15px; font-variant: small-caps; letter-spacing: .04em; display: flex; justify-content: space-between; }
 #t-cfg input[type=range] { width: 100%; accent-color: var(--wax); }
+/* o mesmo som no menu do jogo (Esc) */
+.menu-som label { color: var(--dim); font-size: 14px; font-variant: small-caps; letter-spacing: .04em; display: flex; justify-content: space-between; }
+.menu-som input[type=range] { width: 100%; margin: 0; accent-color: var(--wax); }
 #t-cfg > button:last-child { margin-top: 6px; }
 /* campanha antes do mundo aberto: a macro não existe ainda (js/ui.js, semMacro) */
 body.sem-macro .macro-ui { display: none !important; }
@@ -599,9 +763,6 @@ body.touch #missao-nova b { font-size: 18px; }
   background: var(--grain), linear-gradient(#f0e2bd, #e2cd9c); border: 1px solid #5a3d1a; border-radius: 4px; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
 #tip .pop-lines { margin: 4px 0 0; padding-left: 16px; }
 .mst { text-align: center; touch-action: pan-y; }
-.mst-nav { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; align-items: stretch; }
-.mst-nav > button { font-size: 20px; padding: 0; }
-.mst-card { padding: 10px 10px 12px; border: 1px solid var(--line, #9a7d4c); border-radius: 4px; background: var(--grain), linear-gradient(#ead9ae, #dcc690); min-height: 220px; }
 .mst-card h3 { margin: 0; font-size: 18px; }
 .mst-card .fam { color: var(--dim); font-variant: small-caps; letter-spacing: .04em; }
 .mst-card .breve { font-size: 54px; line-height: 1.4; color: #8a7248; }
@@ -611,8 +772,6 @@ body.touch #missao-nova b { font-size: 18px; }
 .mst-card .bar { margin: 2px auto 8px; max-width: 240px; }
 .mst-card ul { list-style: none; margin: 0; padding: 0; text-align: left; font-size: 13.5px; }
 .mst-card li { padding: 2px 0; border-top: 1px dotted rgba(90, 61, 26, .35); }
-.mst-dots { margin-top: 6px; letter-spacing: 4px; color: #8a7248; }
-.mst-dots b { color: #a8332a; }
 .lin-topo { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .lin-btns { display: flex; gap: 4px; flex-wrap: wrap; } .lin-btns button { padding: 4px 9px; }
 .lin-grafo { display: block; width: 100%; height: 340px; touch-action: none; cursor: grab; border: 1px solid var(--line, #9a7d4c); border-radius: 4px;
