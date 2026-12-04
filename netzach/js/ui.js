@@ -791,8 +791,9 @@
       else if (e.type === 'level') { toast('Nível ' + st.player.lv + '!'); }
       else if (e.type === 'esquiva') { floatScreen(0.5, 0.6, 'esquivou', 'errou'); }
       else if (e.type === 'magia') {
-        var cura = e.alvo === null, txt = e.falhou ? 'falhou' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
-        if (cura) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); } else { if (!e.falhou) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : 'fogo'); }
+        var cura = e.cura === undefined ? e.alvo === null : e.cura, txt = e.falhou ? 'falhou' : G.magias.lista[e.id].tipo === 'apagar' ? 'apagado' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
+        if (cura && e.alvo === null) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); }
+        else { if (!e.falhou && !cura) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : cura ? 'cura' : 'fogo'); }
       }
       else if (e.type === 'proficiencia') { toast('Proficiência em ' + G.magias.lista[e.id].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
       else if (e.type === 'maestria') { toast('Maestria de ' + G.weaponClasses[e.cls].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
@@ -869,14 +870,23 @@
     if (openWin === 'w-map') { drawMap($('bigmap'), 560, true); mapUi(); }
   }
   // ---------- magias de teste (modo desenvolvedor; js/sim.js, lanca) ----------
-  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚' }, magiaOn = null;
+  // barra rápida: st.magias.barra = quais magias aparecem e em que ordem (as teclas 1 a 9 seguem a ordem). As de cura têm dois
+  // acessos: um clique faz o padrão (st.magias.clique[id]: 'alvo' = modo alvo, 'si' = em si) e dois cliques seguidos fazem o outro.
+  // Botão direito (ou segurar, no toque) no botão abre a configuração. No modo alvo, o clique na tela escolhe o bicho e o clique
+  // no quadro de vida (canto) escolhe você; Esc ou o botão direito sem arrastar cancelam.
+  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚', apagar: '✝' }, magiaOn = null, magiaSig = '', magiaAlvo = null, cliqueT = null, cliqueId = null, DUPLO_MS = 300, cfgMagia = null;
+  function ehCura(id) { return G.magias.lista[id].tipo === 'cura'; }
+  function cliquePadrao(id) { return st.magias.clique[id] === 'si' ? 'si' : 'alvo'; }
   function magiaHud(p) {
-    var on = !!(st.magias && st.magias.on), L = G.magias.lista, ids = Object.keys(L), lim = on && st.magias.limite;
-    if (on !== magiaOn) {
-      magiaOn = on; $('magias').hidden = !on;
+    var on = !!(st.magias && st.magias.on), L = G.magias.lista, ids = on ? st.magias.barra : [], lim = on && st.magias.limite, sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0);
+    if (on !== magiaOn || sig !== magiaSig) {
+      magiaOn = on; magiaSig = sig; $('magias').hidden = !on;
+      if (!on) { saiAlvo(); fechaCfgMagia(); }
       $('magias').innerHTML = on ? ids.map(function (id, i) {
-        return '<button type="button" data-magia="' + id + '" title="' + esc(L[id].name + ' (' + (i + 1) + '): ' + L[id].desc) + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(L[id].name.split(' ')[0]) + '<i></i></button>';
-      }).join('') : '';
+        var dica = ehCura(id) ? (cliquePadrao(id) === 'alvo' ? ' Um clique: escolher em quem; dois cliques: em você.' : ' Um clique: em você; dois cliques: escolher em quem.') : '';
+        return '<button type="button" data-magia="' + id + '" title="' + esc(L[id].name + ' (' + (i + 1) + '): ' + L[id].desc + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(L[id].name.split(' ')[0]) + '<i></i></button>';
+      }).join('') + (ids.length ? '' : '<button type="button" data-magia-cfg title="A barra rápida está vazia: escolha as magias">+ Magias</button>') : '';
+      marcaBarra();
     }
     $('mana').hidden = !on || lim === 'espera';
     if (!on) { return; }
@@ -888,9 +898,58 @@
       b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana));
     });
   }
-  function usaMagia(i) {
-    var id = Object.keys(G.magias.lista)[i]; if (!id || !st || !st.magias.on) { return; }
-    var r = sim.lanca(st, id); if (r) { toast(r, 1.6); }
+  function usaMagia(i) { if (st && st.magias.on) { aperta(st.magias.barra[i]); } }
+  // um aperto no botão (ou na tecla): nas de cura espera DUPLO_MS para ver se vem o segundo
+  function aperta(id) {
+    if (!id || !st || !st.magias.on || !G.magias.lista[id]) { return; }
+    if (!ehCura(id)) { saiAlvo(); lancaMagia(id); return; }
+    if (cliqueT && cliqueId === id) { clearTimeout(cliqueT); cliqueT = null; cliqueId = null; acaoMagia(id, cliquePadrao(id) === 'si' ? 'alvo' : 'si'); return; }
+    clearTimeout(cliqueT); cliqueId = id;
+    cliqueT = setTimeout(function () { cliqueT = null; cliqueId = null; acaoMagia(id, cliquePadrao(id)); }, DUPLO_MS);
+  }
+  function acaoMagia(id, modo) {
+    if (modo === 'si') { saiAlvo(); lancaMagia(id, 'si'); return; }
+    if (magiaAlvo === id) { saiAlvo(); return; } // o mesmo botão de novo desarma
+    magiaAlvo = id; document.body.classList.add('alvo-magia'); marcaBarra();
+    toast(G.magias.lista[id].name + ': clique em quem curar, ou no seu quadro de vida para você. Esc cancela.', 3.5);
+  }
+  function lancaMagia(id, quem) { var r = sim.lanca(st, id, quem); if (r) { toast(r, 1.8); } return !r; }
+  function saiAlvo() { if (!magiaAlvo) { return; } magiaAlvo = null; document.body.classList.remove('alvo-magia'); marcaBarra(); }
+  function marcaBarra() { Array.prototype.forEach.call($('magias').children, function (b) { b.classList.toggle('armada', !!magiaAlvo && b.dataset.magia === magiaAlvo); }); }
+  // no modo alvo: o que foi clicado na tela recebe a magia
+  function alvoClicado(ref) {
+    if (!ref) { toast('Clique numa criatura, ou no seu quadro de vida para você.', 1.8); return; }
+    if (ref.type !== 'mob') { toast(refName(ref) + ' não precisa de cura.', 1.8); return; }
+    if (lancaMagia(magiaAlvo, ref.id)) { saiAlvo(); }
+  }
+  // configuração de um botão da barra (botão direito ou segurar)
+  function abreCfgMagia(id, perto) {
+    cfgMagia = id || null; var L = G.magias.lista, el = $('magia-cfg'), h = '';
+    if (id && ehCura(id)) {
+      var pd = cliquePadrao(id);
+      h += '<p class="mc-t">' + esc(L[id].name) + ': um clique</p>' +
+        '<button type="button" role="menuitemradio" data-mc-clique="alvo" aria-checked="' + (pd === 'alvo') + '">Modo alvo (escolher em quem)</button>' +
+        '<button type="button" role="menuitemradio" data-mc-clique="si" aria-checked="' + (pd === 'si') + '">Em si</button>' +
+        '<p class="mc-s">Dois cliques seguidos: ' + (pd === 'alvo' ? 'em si' : 'modo alvo') + '.</p>';
+    } else if (id) { h += '<p class="mc-t">' + esc(L[id].name) + '</p><p class="mc-s">Vai no alvo à frente (ou no que você está atacando).</p>'; }
+    h += '<p class="mc-t">Na barra rápida</p>' + Object.keys(L).map(function (k) {
+      return '<button type="button" role="menuitemcheckbox" data-mc-barra="' + k + '" aria-checked="' + (st.magias.barra.indexOf(k) >= 0) + '">' + MAGIA_ICO[k] + ' ' + esc(L[k].name) + '</button>';
+    }).join('') + '<button type="button" data-mc-fecha>Fechar</button>';
+    el.innerHTML = h; el.hidden = false;
+    var r = (perto || $('magias')).getBoundingClientRect();
+    el.style.left = Math.max(6, Math.min(window.innerWidth - el.offsetWidth - 6, r.left + r.width / 2 - el.offsetWidth / 2)) + 'px';
+    el.style.top = Math.max(6, r.top - el.offsetHeight - 12) + 'px';
+  }
+  function fechaCfgMagia() { cfgMagia = null; if ($('magia-cfg')) { $('magia-cfg').hidden = true; } }
+  // tira ou põe na barra (no fim); usada também pelo Destino
+  function trocaBarra(id) {
+    var b = st.magias.barra, i = b.indexOf(id);
+    if (i >= 0) { b.splice(i, 1); if (magiaAlvo === id) { saiAlvo(); } } else { b.push(id); }
+  }
+  // milagre: a chance de apagar cada criatura que luta (as que têm vida e alcance de golpe ou fogem), da mais fácil à mais difícil
+  function chancesMilagre(p, id) {
+    return Object.keys(G.monsters).filter(function (k) { return G.monsters[k] && G.monsters[k].hp; }).map(function (k) { return { k: k, c: calc.chanceMilagre(world, p, id, k) }; })
+      .sort(function (a, b) { return b.c - a.c; }).map(function (o) { return '<li>' + esc('Apagar ' + G.monsters[o.k].name.toLowerCase() + ' (nível ' + calc.nivelBicho(G.monsters[o.k]) + '): ' + pct(o.c)) + '</li>'; }).join('');
   }
   function limiteTxt() { return { mana: 'mana', espera: 'espera', ambos: 'mana e espera' }[st.magias.limite]; }
   function devTxt() {
@@ -1549,7 +1608,7 @@
     $('ch-hp').textContent = Math.ceil(Math.max(0, p.hp)) + ' / ' + s.hp;
     $('ch-lv').textContent = 'Nível ' + p.lv + ' · ' + p.xp + '/' + need + ' XP · ' + p.rep + ' rp';
     $('tab-pts').hidden = !p.pts; $('tab-pts').textContent = p.pts;
-    var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests, bagSub, destSub, mestIdx, linSel, p.maestria, p.lin, p.linExtra]);
+    var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests, bagSub, destSub, mestIdx, linSel, p.maestria, p.lin, p.linExtra, st.magias && st.magias.barra]);
     if (sig === charSig) { return; }
     charSig = sig;
     var w = $('w-char'), at = document.activeElement, key = at && w.contains(at) && at.dataset.k; // devolve o foco a quem estava nele
@@ -1595,7 +1654,7 @@
     if (st.magias && st.magias.on) {
       rows.push(['Proficiência', Object.keys(G.magias.lista).map(function (id) {
         var m = calc.nivelMagia(world, p, id), c = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
-        return G.magias.lista[id].name + ' nível ' + m.lv + ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ', falha ' + pct(c.erra) + ')';
+        return G.magias.lista[id].name + ' nível ' + m.lv + ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ', ' + (G.magias.lista[id].tipo === 'apagar' ? 'apaga um coelho ' + pct(calc.chanceMilagre(world, p, id, 'coelho')) : 'falha ' + pct(c.erra)) + ')';
       }).join(' · ')]);
     }
     if (s.weapon) { rows.splice(1, 0, ['Quebra', pctFino(calc.chanceQuebra(world, p, s.weapon, s.cls)) + ' de chance a cada golpe']); }
@@ -1706,7 +1765,8 @@
         return '<div class="mst-mag"><h4>' + esc(G.magias.lista[id].name) + '</h4><p class="lv">Nível <b>' + m.lv + '</b> de ' + M.niveis + '</p>' +
           '<div class="bar"><i style="width:' + (m.falta ? Math.min(100, m.tem / (m.tem + m.falta) * 100) : 100) + '%"></i></div>' +
           '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' usos para o próximo nível' : 'Proficiência completa') + '</p>' +
-          '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
+          '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + (st.magias.barra.indexOf(id) >= 0) + '">' + (st.magias.barra.indexOf(id) >= 0 ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
+          '<ul>' + (G.magias.lista[id].tipo === 'apagar' ? chancesMilagre(p, id) : '<li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li>') + '</ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
     } else if (c.breve || !G.weaponClasses[c.id]) {
       body = '<div class="breve" aria-hidden="true">?</div><p class="hint">Em breve</p>';
@@ -2832,27 +2892,32 @@
       // submenu de venda aberto: Esc fecha só ele e os atalhos do jogo ficam desligados
       if (sellPop || pop) { if (e.code === 'Escape') { if (sellPop) { closeSell(); } else { closePop(); } e.preventDefault(); } return; }
       if (e.target.tagName === 'INPUT' && e.target.type !== 'range') { return; } // as barras (zoom do mapa, volumes) não tiram M e Esc
+      if (e.code === 'Escape' && (magiaAlvo || cfgMagia !== null && !$('magia-cfg').hidden) && !openWin) { saiAlvo(); fechaCfgMagia(); e.preventDefault(); return; }
       if (e.code === 'Escape') { if (openWin) { hide(); } else { cmd('menu'); } e.preventDefault(); return; }
       if (openWin === 'w-report' && (e.code === 'Enter' || e.code === 'Space')) { hide(); e.preventDefault(); return; }
       var map = { KeyM: 'map', KeyR: 'rules', KeyT: 'stance', KeyF: 'potion', KeyG: 'macro', KeyI: 'inv', KeyB: 'bag' };
       if (map[e.code] && !e.repeat) { cmd(map[e.code]); e.preventDefault(); return; }
       if (openWin && openWin !== 'w-report') { return; }
-      if (/^Digit[12]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMagia(+e.code.slice(5) - 1); e.preventDefault(); return; }
+      if (/^Digit[1-9]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMagia(+e.code.slice(5) - 1); e.preventDefault(); return; }
       if (e.code === 'KeyE' && !e.repeat) { interactFront(); e.preventDefault(); return; }
       if (/^(Key[WASD]|Arrow)/.test(e.code)) { keys[e.code] = true; e.preventDefault(); if (openWin === 'w-report') { hide(); } }
     });
     window.addEventListener('keyup', function (e) { keys[e.code] = false; });
     window.addEventListener('blur', function () { keys = {}; pad = {}; });
 
+    // mouse: o botão esquerdo só interage e só o direito, arrastado, gira a visão. Toque: arrastar olha e tocar interage
     cv.addEventListener('pointerdown', function (e) {
       if (openWin) { hide(); return; }
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+      var mouse = e.pointerType === 'mouse';
+      if (mouse && e.button !== 0 && e.button !== 2) { return; }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, olha: !mouse || e.button === 2, clica: !mouse || e.button === 0, mouse: mouse };
       cv.setPointerCapture(e.pointerId);
     });
     cv.addEventListener('pointermove', function (e) {
       if (drag && drag.id === e.pointerId) {
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
         drag.moved += Math.abs(dx) + Math.abs(dy);
+        if (!drag.olha) { hoverAt(e); return; }
         if (drag.moved > 6) {
           view.yaw -= dx * 0.005; view.pitch = Math.max(-1.1, Math.min(0.9, view.pitch - dy * 0.004));
           lookHold = 2.5; $('hover').hidden = true;
@@ -2863,9 +2928,11 @@
     });
     cv.addEventListener('pointerup', function (e) {
       if (!drag || drag.id !== e.pointerId) { return; }
-      var click = drag.moved <= 6; drag = null;
+      var d = drag, click = d.mouse ? d.clica : d.moved <= 6; drag = null;
+      if (!d.clica) { if (d.moved <= 6) { saiAlvo(); } return; } // botão direito sem arrastar: cancela o modo alvo
       if (click) {
         var h = pickEvent(e, true);
+        if (magiaAlvo) { alvoClicado(h && h.ref); return; }
         if (h) { interact(h.ref); }
       }
     });
@@ -2996,7 +3063,31 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-cmd]'), function (b) { b.addEventListener('click', function () { cmd(b.dataset.cmd); b.blur(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { hide(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-dbg]'), function (b) { b.addEventListener('click', function () { debug(b.dataset.dbg); }); });
-    $('magias').addEventListener('click', function (e) { var b = e.target.closest('[data-magia]'); if (b) { usaMagia(Object.keys(G.magias.lista).indexOf(b.dataset.magia)); b.blur(); } });
+    var seguraT = null, segurou = false;
+    $('magias').addEventListener('click', function (e) {
+      if (segurou) { segurou = false; return; }
+      if (e.target.closest('[data-magia-cfg]')) { abreCfgMagia(null, e.target); return; }
+      var b = e.target.closest('[data-magia]'); if (b) { aperta(b.dataset.magia); b.blur(); }
+    });
+    $('magias').addEventListener('contextmenu', function (e) { e.preventDefault(); var b = e.target.closest('[data-magia]'); abreCfgMagia(b ? b.dataset.magia : null, b || e.target); });
+    $('magias').addEventListener('pointerdown', function (e) { // segurar no toque = botão direito
+      if (e.pointerType === 'mouse') { return; }
+      var b = e.target.closest('[data-magia]'); clearTimeout(seguraT); segurou = false;
+      if (b) { seguraT = setTimeout(function () { segurou = true; abreCfgMagia(b.dataset.magia, b); }, 550); }
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { $('magias').addEventListener(ev, function () { clearTimeout(seguraT); }); });
+    $('magia-cfg').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) { return; }
+      if (b.dataset.mcClique) { st.magias.clique[cfgMagia] = b.dataset.mcClique; }
+      else if (b.dataset.mcBarra) { trocaBarra(b.dataset.mcBarra); }
+      else { fechaCfgMagia(); return; }
+      magiaHud(st.player); charSig = ''; var perto = document.querySelector('#magias [data-magia="' + cfgMagia + '"]');
+      abreCfgMagia(cfgMagia && st.magias.barra.indexOf(cfgMagia) >= 0 ? cfgMagia : null, perto || $('magias'));
+    });
+    $('magia-cfg').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    document.addEventListener('pointerdown', function (e) { if (!$('magia-cfg').hidden && !e.target.closest('#magia-cfg, #magias')) { fechaCfgMagia(); } }, true);
+    $('status').addEventListener('click', function () { if (magiaAlvo && lancaMagia(magiaAlvo, 'si')) { saiAlvo(); } });
+    dm.addEventListener('click', function (e) { var b = e.target.closest('[data-barra]'); if (b) { trocaBarra(b.dataset.barra); charSig = ''; renderChar(); } });
     $('w-menu').addEventListener('click', devTap);
 
     // botões de toque: segurar = andar
@@ -3079,7 +3170,8 @@
     if (!h) { el.hidden = true; cv.classList.remove('over'); return; }
     var pos = refPos(h.ref), d = calc.dist(st.player.x, st.player.z, pos.x, pos.z);
     var life = h.ref.type === 'mob' ? sim.mobById(st, h.ref.id).hp : null;
-    el.textContent = refName(h.ref) + (life !== null ? ' · ' + Math.max(0, Math.ceil(life)) + ' de vida' : '') + ' · ' + d.toFixed(1) + ' m';
+    var nv = h.ref.type === 'mob' ? ' · nível ' + calc.nivelBicho(G.monsters[sim.mobById(st, h.ref.id).kind]) : '';
+    el.textContent = refName(h.ref) + nv + (life !== null ? ' · ' + Math.max(0, Math.ceil(life)) + ' de vida' : '') + ' · ' + d.toFixed(1) + ' m';
     el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.hidden = false; cv.classList.add('over');
   }
 

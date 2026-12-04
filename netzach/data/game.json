@@ -266,7 +266,7 @@
       { "id": "besta", "nome": "Besta", "familia": "Longa distância", "breve": true },
       { "id": "magia_branca", "nome": "Magia branca", "familia": "Magia branca", "magias": ["revitalizar"] },
       { "id": "magia_negra", "nome": "Magia negra", "familia": "Magia negra", "magias": ["bola_de_fogo"] },
-      { "id": "fe", "nome": "Fé (milagres)", "familia": "Fé", "breve": true }
+      { "id": "fe", "nome": "Fé (milagres)", "familia": "Fé", "magias": ["apagar"] }
     ],
     "linhagem": {
       "_nota": "Linhagem estilo Path of Exile, SÓ PARA TESTE: grade de 4 anéis (20 nós cada) com 5 pontos iniciais (um por zona) no anel de fora e 5 pedras-chave no centro. Todos os números e nomes são placeholders. t: s = inicial (grátis), p = pequeno, n = notável, k = pedra-chave; z = zona (0 a 4, na ordem de zonas); ef = efeito (chaves de attributes: melee, ranged, crit, hp, regen, move, haste, xp, potion, def...); liga = pares ligados. Pontos: pontosBase + pontosPorNivel por nível acima do 1. Custo de cada nó = arredondado para cima de custo.base x (1 + custo.cresce x nós já comprados); o inicial é grátis.",
@@ -491,14 +491,16 @@
     }
   },
   "magias": {
-    "_nota": "Magias de teste (só no modo desenvolvedor, st.magias.on). Números provisórios. limite (do save, st.magias.limite): 'mana', 'espera' ou 'ambos'. acerto: chance de sair inteira, fraca (fraco x o efeito) ou falhar, do nível 1 ao último de proficiência. Cada tentativa com alvo válido gasta e treina, mesmo falhando.",
+    "_nota": "Magias de teste (só no modo desenvolvedor, st.magias.on). Números provisórios. limite (do save, st.magias.limite): 'mana', 'espera' ou 'ambos'. acerto: chance de sair inteira, fraca (fraco x o efeito) ou falhar, do nível 1 ao último de proficiência. Cada tentativa com alvo válido gasta e treina, mesmo falhando. Barra rápida (st.magias.barra e st.magias.clique, no save): as de cura têm dois acessos, um clique e dois cliques seguidos; o clique pode ser o modo alvo (clicar em quem curar) ou em si, e dois cliques fazem o outro. Botão direito no botão configura (ou tira da barra). Milagre (tipo apagar): não tem raspão; a chance de apagar o bicho de uma vez é chance (do nível 1 ao último de proficiência) x o multiplicador de milagres da criatura (monsters.milagre, 1 se faltar) / o nível dela elevado a nivelPeso, até o teto.",
+    "nivelPeso": 1,
     "mana": { "base": 20, "porNivel": 2, "porSeg": 0.4 },
     "limite": "espera",
     "acerto": { "cheio": [0.2, 0.35], "raspao": [0.6, 0.6] },
     "fraco": 0.5,
     "lista": {
       "bola_de_fogo": { "name": "Bola de fogo", "tipo": "dano", "dmg": [10, 16], "alcance": 10, "mana": 8, "espera": 6, "desc": "Uma esfera de fogo num inimigo à vista." },
-      "revitalizar": { "name": "Revitalizar", "tipo": "cura", "cura": [14, 20], "mana": 10, "espera": 10, "desc": "Devolve um pouco da própria vida." }
+      "revitalizar": { "name": "Revitalizar", "tipo": "cura", "cura": [14, 20], "alcance": 10, "mana": 10, "espera": 10, "desc": "Devolve um pouco de vida. Um clique escolhe em quem (modo alvo); dois cliques seguidos curam você. Botão direito: configurar." },
+      "apagar": { "name": "Apagar", "tipo": "apagar", "chance": [0.05, 0.15], "teto": 0.9, "alcance": 10, "mana": 12, "espera": 8, "desc": "Um milagre: a criatura à vista some de uma vez, se a fé bastar. Criaturas pequenas cedem mais fácil." }
     }
   },
   "oficina": {
@@ -522,6 +524,8 @@
     "coelho": {
       "name": "Coelho",
       "hp": 12,
+      "nivel": 1,
+      "milagre": 3.5,
       "dmg": [1.7, 2.3],
       "def": 0,
       "speed": 2.4,
@@ -545,18 +549,18 @@
         }
       ]
     },
-    "_fauna": "prepara = segundos parado armando o golpe (a finta), dentro do interval; quem sair do alcance nesse tempo escapa. Bichos das regiões: spot = tipo do ponto marcado em vila.json (regions.spots.kind), count = quantos nascem em cada ponto. aggro = raio (m) em que atacam quem chega; leash = até onde perseguem a partir de casa. poison = veneno { dps, sec } a cada picada (a armadura não corta; poção e padre curam). flee = raio em que a presa foge; stamina = segundos de corrida até cansar, tiredSpeed = velocidade cansada, rest = fôlego recuperado por segundo longe do caçador.",
-    "lobo": { "name": "Lobo", "spot": "lobos", "count": 1, "hp": 80, "dmg": [7, 10], "def": 4, "crit": 0.05, "speed": 4, "wanderSpeed": 1.1, "interval": 3, "prepara": 0.18, "reach": 1.5, "aggro": 11, "xp": 34, "respawn": 300, "leash": 26, "wanderRadius": 6,
+    "_fauna": "nivel = o nível da criatura (1 se faltar). milagre = multiplicador próprio da chance dos milagres (magias.lista, tipo apagar): a chance é a da proficiência x milagre / nivel^magias.nivelPeso, então um chefe de nível baixo cede mais que um de nível alto. O coelho (nível 1, milagre 3.5) cede 17,5% com proficiência 1. prepara = segundos parado armando o golpe (a finta), dentro do interval; quem sair do alcance nesse tempo escapa. Bichos das regiões: spot = tipo do ponto marcado em vila.json (regions.spots.kind), count = quantos nascem em cada ponto. aggro = raio (m) em que atacam quem chega; leash = até onde perseguem a partir de casa. poison = veneno { dps, sec } a cada picada (a armadura não corta; poção e padre curam). flee = raio em que a presa foge; stamina = segundos de corrida até cansar, tiredSpeed = velocidade cansada, rest = fôlego recuperado por segundo longe do caçador.",
+    "lobo": { "nivel": 2, "milagre": 0.8, "name": "Lobo", "spot": "lobos", "count": 1, "hp": 80, "dmg": [7, 10], "def": 4, "crit": 0.05, "speed": 4, "wanderSpeed": 1.1, "interval": 3, "prepara": 0.18, "reach": 1.5, "aggro": 11, "xp": 34, "respawn": 300, "leash": 26, "wanderRadius": 6,
       "drops": [{ "item": "pele_lobo", "n": 1, "chance": 1 }, { "item": "carne", "n": 1, "chance": 0.5 }, { "equip": ["luvas_couro", "coifa_couro", "perneiras_couro", "sapatos_couro"], "chance": 0.17 }] },
-    "escorpiao": { "name": "Escorpião", "spot": "escorpioes", "count": 4, "hp": 22, "dmg": [4, 6], "def": 8, "speed": 1.9, "wanderSpeed": 0.5, "interval": 3, "prepara": 0.18, "reach": 1.1, "aggro": 4.5, "poison": { "dps": 1, "sec": 6 }, "xp": 14, "respawn": 150, "leash": 14, "wanderRadius": 5,
+    "escorpiao": { "nivel": 2, "milagre": 2, "name": "Escorpião", "spot": "escorpioes", "count": 4, "hp": 22, "dmg": [4, 6], "def": 8, "speed": 1.9, "wanderSpeed": 0.5, "interval": 3, "prepara": 0.18, "reach": 1.1, "aggro": 4.5, "poison": { "dps": 1, "sec": 6 }, "xp": 14, "respawn": 150, "leash": 14, "wanderRadius": 5,
       "drops": [{ "item": "ferrao", "n": 1, "chance": 0.7 }] },
-    "troll": { "name": "Troll", "spot": "trolls", "count": 1, "hp": 240, "dmg": [8, 12], "def": 8, "crit": 0.04, "speed": 2.4, "wanderSpeed": 0.6,
+    "troll": { "nivel": 5, "milagre": 0.25, "name": "Troll", "spot": "trolls", "count": 1, "hp": 240, "dmg": [8, 12], "def": 8, "crit": 0.04, "speed": 2.4, "wanderSpeed": 0.6,
       "interval": 3, "prepara": 0.18, "reach": 2.1, "aggro": 8, "xp": 180, "respawn": 1200, "leash": 22, "wanderRadius": 5,
       "_nota": "chefe da floresta (desenho do usuário): lento e forte, para nível 6 ou mais com poções; foge-se dele andando",
       "drops": [{ "item": "presa_troll", "n": 1, "chance": 1 }, { "item": "couro_troll", "n": 1, "chance": 1 }, { "item": "carne", "n": 2, "chance": 0.6 }, { "item": "pedra_amolar_esplendida", "n": 1, "chance": 0.3 }, { "equip": ["machado_guerra", "espada_aco", "tunica_couro", "botas_cano_alto"], "chance": 0.35, "qualidade": [5, 10, 20, 30, 20, 10, 5], "raridade": [30, 35, 20, 11, 4] }] },
-    "serpente": { "name": "Serpente", "spot": "cobras", "count": 4, "hp": 22, "dmg": [4, 6], "def": 0, "speed": 2.6, "wanderSpeed": 0.4, "interval": 3, "prepara": 0.18, "reach": 1.2, "aggro": 3.5, "poison": { "dps": 1.5, "sec": 6 }, "xp": 12, "respawn": 150, "leash": 12, "wanderRadius": 4,
+    "serpente": { "nivel": 2, "milagre": 2.4, "name": "Serpente", "spot": "cobras", "count": 4, "hp": 22, "dmg": [4, 6], "def": 0, "speed": 2.6, "wanderSpeed": 0.4, "interval": 3, "prepara": 0.18, "reach": 1.2, "aggro": 3.5, "poison": { "dps": 1.5, "sec": 6 }, "xp": 12, "respawn": 150, "leash": 12, "wanderRadius": 4,
       "drops": [{ "item": "pele_serpente", "n": 1, "chance": 0.6 }, { "item": "veneno", "n": 1, "chance": 0.5 }] },
-    "veado": { "name": "Veado", "spot": "cervos", "count": 3, "hp": 34, "dmg": [1, 1], "def": 2, "speed": 5.6, "wanderSpeed": 0.8, "interval": 9, "reach": 0, "flee": 14, "stamina": 7, "tiredSpeed": 2.4, "rest": 0.5, "xp": 22, "respawn": 180, "leash": 30, "wanderRadius": 8,
+    "veado": { "nivel": 1, "milagre": 1.6, "name": "Veado", "spot": "cervos", "count": 3, "hp": 34, "dmg": [1, 1], "def": 2, "speed": 5.6, "wanderSpeed": 0.8, "interval": 9, "reach": 0, "flee": 14, "stamina": 7, "tiredSpeed": 2.4, "rest": 0.5, "xp": 22, "respawn": 180, "leash": 30, "wanderRadius": 8,
       "drops": [{ "item": "carne_veado", "n": 2, "chance": 1 }, { "item": "couro_veado", "n": 1, "chance": 0.8 }] }
   },
   "nodes": {

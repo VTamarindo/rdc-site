@@ -90,6 +90,14 @@ button.main { width: 100%; margin-top: 8px; padding: 10px; font-size: 17px; }
 #magias button b { display: block; font-size: 18px; }
 #magias button i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30, 15, 5, .5); pointer-events: none; }
 #magias button.sem { opacity: .6; }
+#magias button.armada { outline: 3px solid var(--wax); outline-offset: 1px; }
+#magia-cfg { position: fixed; left: 0; top: 0; bottom: auto; z-index: 8; max-width: 280px; gap: 5px; }
+#magia-cfg::after { display: none; }
+#magia-cfg .mc-t { margin: 4px 0 0; font-variant: small-caps; color: var(--ink2); }
+#magia-cfg .mc-s { margin: 0; font-size: 13px; color: var(--dim); }
+body.alvo-magia #view, body.alvo-magia #view.over { cursor: cell; }
+body.alvo-magia #status { cursor: pointer; outline: 3px solid var(--wax); }
+.mst-barra { display: block; margin: 6px auto 0; font-size: 13px; padding: 3px 10px; }
 body.touch #magias { bottom: 68px; }
 #hover { padding: 3px 9px; border-width: 1px; border-style: solid; border-radius: 2px; font-size: 13.5px; pointer-events: none; transform: translate(14px, 10px); white-space: nowrap; }
 #macro-line { left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 16px; border-radius: 3px; font-size: 14px; white-space: nowrap; pointer-events: none; max-width: calc(100% - 520px); overflow: hidden; text-overflow: ellipsis; }

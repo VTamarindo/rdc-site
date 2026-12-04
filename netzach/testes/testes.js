@@ -515,6 +515,34 @@
         try { for (var i = 0; i < 3000; i++) { p.magCd = {}; p.hp = 5; p.prof.revitalizar = q; sim.lanca(st, 'revitalizar'); } } finally { sim.emit = em; }
         [0.2, 0.6, 0.2].forEach(function (c, k) { confere(Math.abs(r[k] / 3000 - c) < 0.03, 'nível 0: ' + r); });
       });
+      teste('milagre Apagar: chance x multiplicador da criatura (coelho 17,5% no nível 1), apaga de uma vez', function () {
+        var st = novo(), p = st.player, G = world.game, d = G.magias.lista.apagar;
+        confere(Math.abs(C.chanceMilagre(world, p, 'apagar', 'coelho') - 0.175) < 1e-9, 'coelho ' + C.chanceMilagre(world, p, 'apagar', 'coelho'));
+        confere(C.chanceMilagre(world, p, 'apagar', 'troll') < C.chanceMilagre(world, p, 'apagar', 'lobo'), 'troll mais fácil que lobo');
+        var tr = G.monsters.troll, nv = tr.nivel, antes = C.chanceMilagre(world, p, 'apagar', 'troll');
+        try { tr.nivel = 2; confere(Math.abs(C.chanceMilagre(world, p, 'apagar', 'troll') - antes * nv / 2) < 1e-9, 'troll de nível 2 não cedeu mais'); } finally { tr.nivel = nv; }
+        confere(C.nivelBicho(G.monsters.coelho) === 1 && C.nivelBicho(G.monsters.lobo) === 2 && C.nivelBicho(G.monsters.troll) === 5, 'níveis');
+        p.prof.apagar = golpesAte(G.maestria.niveis); confere(C.chanceMilagre(world, p, 'apagar', 'coelho') <= d.teto, 'passou do teto');
+        p.prof.apagar = 0; st.magias.on = true;
+        var m = st.mobs.filter(function (x) { return x.alive && x.kind === 'coelho'; })[0], vivos = 0, n = 2000;
+        for (var i = 0; i < n; i++) { m.alive = true; m.hp = G.monsters.coelho.hp; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; p.magCd = {}; p.prof.apagar = 0; sim.lanca(st, 'apagar'); if (m.alive) { vivos++; confere(m.hp === G.monsters.coelho.hp, 'falhou e tirou vida'); } }
+        confere(Math.abs(1 - vivos / n - 0.175) < 0.03, 'apagou ' + (1 - vivos / n));
+      });
+      teste('cura com alvo escolhido: em si, num bicho ferido, recusa quem está cheio ou longe; barra rápida no save', function () {
+        var st = novo(), p = st.player, G = world.game, m = st.mobs.filter(function (x) { return x.alive; })[0];
+        confere(st.magias.barra.join() === Object.keys(G.magias.lista).join() && typeof st.magias.clique === 'object', 'barra do jogo novo');
+        st.magias.on = true; p.prof.revitalizar = golpesAte(G.maestria.niveis); // nível alto: falha pouco
+        confere(/cheia/.test(sim.lanca(st, 'revitalizar', 'si')), 'curou cheio');
+        p.x = m.x + 2; p.z = m.z; m.hp = G.monsters[m.kind].hp;
+        confere(/não precisa/.test(sim.lanca(st, 'revitalizar', m.id)), 'curou bicho cheio');
+        var curou = false;
+        for (var i = 0; i < 40 && !curou; i++) { p.magCd = {}; m.hp = 1; sim.lanca(st, 'revitalizar', m.id); curou = m.hp > 1; }
+        confere(curou && m.hp <= G.monsters[m.kind].hp, 'não curou o bicho: ' + m.hp);
+        p.x = m.x + 30; p.magCd = {}; m.hp = 1; confere(/Longe/.test(sim.lanca(st, 'revitalizar', m.id)), 'curou de longe');
+        p.magCd = {}; confere(/não vai em você/.test(sim.lanca(st, 'bola_de_fogo', 'si')), 'bola de fogo em si');
+        st.magias.barra = ['apagar', 'nada', 'apagar']; st = NZ.settle(world, NZ.migrate(JSON.parse(JSON.stringify(st))));
+        confere(st.magias.barra.join() === 'apagar', 'barra limpa: ' + st.magias.barra);
+      });
       teste('save: o formato 3 zera a maestria de quem já jogava', function () {
         var st = novo(); st.fmt = 2; st.player.maestria = { espada: 900 }; st = NZ.settle(world, NZ.migrate(JSON.parse(JSON.stringify(st))));
         confere(!st.player.maestria.espada, 'não zerou'); st.player.maestria.espada = 7;
