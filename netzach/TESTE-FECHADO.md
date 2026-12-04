@@ -43,8 +43,8 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 | Famílias e osmose | Cada 3 golpes numa categoria dão 1 ponto nas categorias da mesma família (espada → espada de duas mãos e machado; arco → besta). Armas mistas (cetro, massa) repartem os pontos entre categorias. | decidido; a construir |
 | Famílias | Lâminas, concussão, longa distância, magia branca (cura, suporte, fortalecimento), magia escura (arcana, demoníaca...) e fé (milagres). Magia vermelha fica de fora por enquanto. Categorias: arco, besta, massa, cetro, espada, machado, martelo. | decidido |
 | Árvore | Sem classe fixa. Pontos vêm do **nível** e são ligados a um "ponto de bênção/karma" (ideia que já devia estar no Echad). Custo **proporcional**: cada ponto comprado encarece todos os próximos, e o custo só depende de quantos pontos a pessoa já tem (especializar e abrir frentes custam igual). | decidido |
-| Linhagem (a árvore) | Nome: **Linhagem**. Começa num ponto inicial com **5 zonas** num menu radial em forma de **sol com 5 raios**; cada raio mostra uma **carta** (toque no celular, mouse por cima no PC); tocar de novo abre os nós. Zonas: Guerreiro, Arqueiro, Mago, Battle Mage, Monge. As cartas **não são o tarô tradicional**: têm nomes próprios, inspirados nos arcanos maiores. **Precisa entrar na lore.** | **feito só a estrutura** (sol, cartas e a zona escolhida; sem nós) |
-| Tela Personagem | Três abas: **Equipamento**, **Bolsa** e **Destino**. O boneco (palito, placeholder) aparece só na aba Equipamento, ao lado das peças equipadas; no futuro as peças se encaixam nele, para mostrar no hub e nas zonas de PvP. A **Bolsa** só gerencia itens e se divide em **Equipamento**, **Itens** e **Itens-chave** (missão), com o botão **Ordenar** (por tipo e por nome). O texto do item aparece ao tocar (celular) ou passar o mouse (PC). **Destino** se divide em **Maestria** (carrossel infinito por categoria, com "?" nas que ainda não existem), **Atributos** (somar e diminuir pontos, 5 por nível) e **Linhagem**. | **feito** (aba Destino e subabas, bolsa, boneco, dica do mouse) |
+| Início da árvore | Começa num ponto inicial com **5 zonas** num menu radial em forma de **sol com 5 raios**; cada raio mostra uma **carta de tarô** (toque no celular, mouse por cima no PC). Zonas: Guerreiro, Arqueiro, Mago, Battle Mage, Monge. | decidido; a construir |
+| Tela Personagem | Boneco (palitinho, só placeholder) à esquerda, equipamento à direita, bolsa no meio. O texto do item aparece ao tocar (celular) ou passar o mouse (PC), no equipamento e na bolsa. Botão de **organizar** na bolsa. Terceira aba (hoje "Atributos") vira **Destino** (nome provisório) com 3 menus: Maestria (carrossel infinito por categoria, sem árvore atrelada), Atributos (somar e diminuir pontos, que vêm por nível) e Árvore (nome a definir). | decidido; a construir |
 | Ciclos | A cada expansão (cerca de 6 meses) o jogo reinicia as builds. Ciclo = o que se joga; expansão = ciclo novo lançado. A partir do 2º ciclo libera a viagem à **capital**, onde **treinadores** sobem a maestria da classe escolhida até um nível (5 ou 8, de 15), para a pessoa não refazer tudo. | decidido; nível do treinador em aberto |
 
 ## Em estudo (ainda não decidido)
@@ -52,10 +52,7 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
 - **[dúvida]** O que o ouro faz entre um ciclo e o outro.
 - **[dúvida]** Se os nós da árvore também dão atributos.
-- **[dúvida]** Nome definitivo de "Destino" (provisório).
-- **[dúvida]** Os nomes das cartas (O Baluarte, O Caminhante, A Chama Velada, O Fio e a Chama, O Pastor) são **sugestão de Claude**; o desenho é só um símbolo. A lore decide.
-- **[dúvida]** Nenhum item do jogo é "item-chave" ainda: a aba existe vazia. Para marcar um item, é só pôr `"chave": true` nele em `game.json`.
-- **[dúvida]** A osmose entre categorias da mesma família (1 ponto a cada 3 golpes) ainda não foi feita; o carrossel só mostra a família.
+- **[dúvida]** Nome da árvore (ideias: escola, casa, herança, linhagem, ordem) e nome definitivo de "Destino".
 
 ## Em aberto
 - **[dúvida]** A entrega ficou como `?mapa=teste` (mesmo jogo, mapa e saves de teste), escolha de Claude para poder começar; o autor confirma

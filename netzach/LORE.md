@@ -430,10 +430,6 @@ A lista do que o protagonista tenta, e por que falha, ainda está por fazer; ela
 
 ## Pontos para decidir
 
-- **[a decidir, pedido do autor para não esquecer]** A **Linhagem** (árvore de habilidades) usa **cartas com nomes próprios**, inspiradas nos arcanos maiores
-  e não no tarô tradicional (para fugir do que é pagão ou convencional). Cinco zonas, cinco cartas: Guerreiro, Arqueiro, Mago, Battle Mage e Monge.
-  Nomes provisórios, **[sugestão]**: O Baluarte, O Caminhante, A Chama Velada, O Fio e a Chama, O Pastor. Falta decidir como isso entra na história:
-  o que são essas cartas no mundo, quem as lê, e como se liga à **bênção/karma** (os pontos da árvore, ideia que já devia aparecer no Echad).
 - Cada ciclo foca num personagem, num conflito ou numa raça nova?
 - Qual o desejo × a necessidade do protagonista? Por que ele continua lutando se não adianta (resposta parcial: é
   órfão, e as pessoas da vila são tudo o que tem)?
