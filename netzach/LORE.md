@@ -423,11 +423,6 @@ A lista do que o protagonista tenta, e por que falha, ainda está por fazer; ela
 - **[nas falas]** O celeiro novo (missões diárias do quadro).
 - **[nas falas]** O veado branco e os bandidos da estrada do sul: ficam como estão, sem papel na trama.
 
-## Ambiente de teste fechado
-- **[decidido]** O autor testa o combate e os sistemas novos numa **cópia fechada do jogo**, separada do jogo e dos saves, com a lógica que o
-  Netzach já tem. As decisões que saírem dos testes são registradas em `TESTE-FECHADO.md` e passam ao GDD e a esta bíblia (a parte de história).
-  Nenhuma decisão de combate ou de árvore de habilidades foi tomada ainda.
-
 ## Pontos para decidir
 
 - Cada ciclo foca num personagem, num conflito ou numa raça nova?
