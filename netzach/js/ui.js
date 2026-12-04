@@ -1677,7 +1677,15 @@
     var p = st.player, C = G.destino.categorias, n = C.length, M = G.maestria;
     mestIdx = ((mestIdx % n) + n) % n;
     var c = C[mestIdx], prev = C[(mestIdx + n - 1) % n], next = C[(mestIdx + 1) % n], body;
-    if (c.breve || !G.weaponClasses[c.id]) {
+    if (c.magias) { // magias: a proficiência é de cada magia (p.prof), com a mesma escada da maestria
+      body = c.magias.filter(function (id) { return G.magias.lista[id]; }).map(function (id) {
+        var m = calc.nivelMagia(world, p, id), ch = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
+        return '<div class="mst-mag"><h4>' + esc(G.magias.lista[id].name) + '</h4><p class="lv">Nível <b>' + m.lv + '</b> de ' + M.niveis + '</p>' +
+          '<div class="bar"><i style="width:' + (m.falta ? Math.min(100, m.tem / (m.tem + m.falta) * 100) : 100) + '%"></i></div>' +
+          '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' usos para o próximo nível' : 'Proficiência completa') + '</p>' +
+          '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
+      }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
+    } else if (c.breve || !G.weaponClasses[c.id]) {
       body = '<div class="breve" aria-hidden="true">?</div><p class="hint">Em breve</p>';
     } else {
       var W = G.weaponClasses[c.id], m = calc.nivelMaestria(world, p, c.id), e = calc.maestria(world, p, c.id), ch = W.acerto ? calc.chances(W.acerto, e) : null, L = [];

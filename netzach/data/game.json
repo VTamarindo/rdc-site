@@ -254,7 +254,7 @@
     "criticoMacro": 0.04
   },
   "destino": {
-    "_nota": "Aba Destino da janela Personagem (js/ui.js, renderDestino). categorias = o carrossel da Maestria, em ordem; as que têm breve:true ainda não existem no jogo e aparecem com '?'. familia = o agrupamento (a osmose entre categorias da mesma família ainda não foi feita). linhagem = a árvore (grafo estilo PoE, ver a nota dela); a carta da zona aparece ao escolher o ponto inicial (nomes PROVISÓRIOS, a lore decide).",
+    "_nota": "Aba Destino da janela Personagem (js/ui.js, renderDestino). categorias = o carrossel da Maestria, em ordem; as que têm breve:true ainda não existem no jogo e aparecem com '?'. magias = as magias da categoria (magias.lista), cada uma com a sua proficiência. familia = o agrupamento (a osmose entre categorias da mesma família ainda não foi feita). linhagem = a árvore (grafo estilo PoE, ver a nota dela); a carta da zona aparece ao escolher o ponto inicial (nomes PROVISÓRIOS, a lore decide).",
     "categorias": [
       { "id": "espada", "nome": "Espada", "familia": "Lâminas" },
       { "id": "machado", "nome": "Machado", "familia": "Lâminas" },
@@ -264,8 +264,8 @@
       { "id": "cetro", "nome": "Cetro", "familia": "Concussão", "breve": true },
       { "id": "arco", "nome": "Arco", "familia": "Longa distância" },
       { "id": "besta", "nome": "Besta", "familia": "Longa distância", "breve": true },
-      { "id": "magia_branca", "nome": "Magia branca", "familia": "Magia branca", "breve": true },
-      { "id": "magia_escura", "nome": "Magia escura", "familia": "Magia escura", "breve": true },
+      { "id": "magia_branca", "nome": "Magia branca", "familia": "Magia branca", "magias": ["revitalizar"] },
+      { "id": "magia_negra", "nome": "Magia negra", "familia": "Magia negra", "magias": ["bola_de_fogo"] },
       { "id": "fe", "nome": "Fé (milagres)", "familia": "Fé", "breve": true }
     ],
     "linhagem": {

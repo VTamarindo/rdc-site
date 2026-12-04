@@ -606,6 +606,8 @@ body.touch #missao-nova b { font-size: 18px; }
 .mst-card .fam { color: var(--dim); font-variant: small-caps; letter-spacing: .04em; }
 .mst-card .breve { font-size: 54px; line-height: 1.4; color: #8a7248; }
 .mst-card .lv { font-size: 15px; margin: 6px 0 2px; }
+.mst-mag + .mst-mag { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.mst-mag h4 { margin: 0; font-size: 15px; font-weight: normal; }
 .mst-card .bar { margin: 2px auto 8px; max-width: 240px; }
 .mst-card ul { list-style: none; margin: 0; padding: 0; text-align: left; font-size: 13.5px; }
 .mst-card li { padding: 2px 0; border-top: 1px dotted rgba(90, 61, 26, .35); }
