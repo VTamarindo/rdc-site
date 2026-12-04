@@ -31,28 +31,10 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   `combat`, `weaponClasses`, `maestria`, `attributes`, `stances`, `monsters`. Descrição em palavras: `projetos/mecanicas-do-netzach.html`.
 - **Testes automáticos:** `npm run testar` (71 passam hoje).
 
-## Decisões de design (ditas pelo autor em 2 e 3/12/2026; passar ao GDD)
-**Pilares.** Três camadas: atributos, maestria (por uso) e árvore de habilidades. Não há classe fixa: a "classe" é o resultado da build.
-
-| Assunto | Decisão | Estado |
-|---|---|---|
-| Atributos | Decidem se dá para usar um equipamento (como no Diablo) e mexem em dano, velocidade etc. **Fé** é um atributo novo: dela vêm os milagres. | decidido; a construir |
-| Maestria | Por categoria de item. Começa sem saber usar a arma: ela quebra, o que leva ao ferreiro, ao ouro e ao saque de coelho. Com o nível, a arma quebra menos e crita mais. Valem os números de hoje (400 golpes para o nível 2, cada nível custa ×1,435 do anterior, 15 níveis). | decidido; já no jogo |
-| Raspão | Vale **50%** do dano (era 1/3). Vale para o arco e para as magias. | **feito** (`game.json`: `fraco` do arco e de `magias`) |
-| Maestria e proficiência | Viram **um conceito só: maestria**. Magia e milagre também têm maestria. Resultado da magia: cheio (100%), raspão (50%) ou falha (0%). | decidido; a construir |
-| Famílias e osmose | Cada 3 golpes numa categoria dão 1 ponto nas categorias da mesma família (espada → espada de duas mãos e machado; arco → besta). Armas mistas (cetro, massa) repartem os pontos entre categorias. | decidido; a construir |
-| Famílias | Lâminas, concussão, longa distância, magia branca (cura, suporte, fortalecimento), magia escura (arcana, demoníaca...) e fé (milagres). Magia vermelha fica de fora por enquanto. Categorias: arco, besta, massa, cetro, espada, machado, martelo. | decidido |
-| Árvore | Sem classe fixa. Pontos vêm do **nível** e são ligados a um "ponto de bênção/karma" (ideia que já devia estar no Echad). Custo **proporcional**: cada ponto comprado encarece todos os próximos, e o custo só depende de quantos pontos a pessoa já tem (especializar e abrir frentes custam igual). | decidido |
-| Início da árvore | Começa num ponto inicial com **5 zonas** num menu radial em forma de **sol com 5 raios**; cada raio mostra uma **carta de tarô** (toque no celular, mouse por cima no PC). Zonas: Guerreiro, Arqueiro, Mago, Battle Mage, Monge. | decidido; a construir |
-| Tela Personagem | Boneco (palitinho, só placeholder) à esquerda, equipamento à direita, bolsa no meio. O texto do item aparece ao tocar (celular) ou passar o mouse (PC), no equipamento e na bolsa. Botão de **organizar** na bolsa. Terceira aba (hoje "Atributos") vira **Destino** (nome provisório) com 3 menus: Maestria (carrossel infinito por categoria, sem árvore atrelada), Atributos (somar e diminuir pontos, que vêm por nível) e Árvore (nome a definir). | decidido; a construir |
-| Ciclos | A cada expansão (cerca de 6 meses) o jogo reinicia as builds. Ciclo = o que se joga; expansão = ciclo novo lançado. A partir do 2º ciclo libera a viagem à **capital**, onde **treinadores** sobem a maestria da classe escolhida até um nível (5 ou 8, de 15), para a pessoa não refazer tudo. | decidido; nível do treinador em aberto |
-
-## Em estudo (ainda não decidido)
-- **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
-- **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
-- **[dúvida]** O que o ouro faz entre um ciclo e o outro.
-- **[dúvida]** Se os nós da árvore também dão atributos.
-- **[dúvida]** Nome da árvore (ideias: escola, casa, herança, linhagem, ordem) e nome definitivo de "Destino".
+## Decisões de design (vazio: nada de combate ou árvore foi decidido ainda)
+| Data | Assunto | Decisão | Passou ao GDD? | Passou ao LORE? |
+|---|---|---|---|---|
+| — | — | — | — | — |
 
 ## Em aberto
 - **[dúvida]** A entrega ficou como `?mapa=teste` (mesmo jogo, mapa e saves de teste), escolha de Claude para poder começar; o autor confirma

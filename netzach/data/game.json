@@ -187,7 +187,7 @@
     "_nota": "ritmo: segundos entre um ataque e outro, sem maestria e no último nível. acerto: chance de acertar em cheio e de raspão (fraco x o dano), sem maestria e no último nível; o resto erra. Sem acerto, nunca erra.",
     "espada": { "name": "Espada", "scale": "melee", "ritmo": [4, 3], "about": "Equilibrada: golpe médio, ritmo constante." },
     "machado": { "name": "Machado", "scale": "melee", "ritmo": [4.8, 3.5], "about": "Lento e pesado: cada golpe tira mais." },
-    "arco": { "name": "Arco", "scale": "ranged", "ranged": true, "ammo": "flecha", "ritmo": [4.2, 3.3], "acerto": { "cheio": [0.2, 0.35], "raspao": [0.6, 0.6] }, "fraco": 0.5, "about": "Atira de longe e gasta uma flecha por tiro. Sem flechas, você luta de mãos nuas." }
+    "arco": { "name": "Arco", "scale": "ranged", "ranged": true, "ammo": "flecha", "ritmo": [4.2, 3.3], "acerto": { "cheio": [0.2, 0.35], "raspao": [0.6, 0.6] }, "fraco": 0.3333333, "about": "Atira de longe e gasta uma flecha por tiro. Sem flechas, você luta de mãos nuas." }
   },
   "equipSlots": {
     "_nota": "Ordem da tela de equipamento. type = o slot que o item declara; only = a casa só vale com essa classe de arma.",
@@ -258,7 +258,7 @@
     "mana": { "base": 20, "porNivel": 2, "porSeg": 0.4 },
     "limite": "espera",
     "acerto": { "cheio": [0.2, 0.35], "raspao": [0.6, 0.6] },
-    "fraco": 0.5,
+    "fraco": 0.3333333,
     "lista": {
       "bola_de_fogo": { "name": "Bola de fogo", "tipo": "dano", "dmg": [10, 16], "alcance": 10, "mana": 8, "espera": 6, "desc": "Uma esfera de fogo num inimigo à vista." },
       "revitalizar": { "name": "Revitalizar", "tipo": "cura", "cura": [14, 20], "mana": 10, "espera": 10, "desc": "Devolve um pouco da própria vida." }
