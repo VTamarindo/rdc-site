@@ -1876,7 +1876,7 @@
   function linVB() { // enquadramento: centro e largura, no estado linVis
     if (!linVis) {
       var sv = $('lin-svg'), asp = sv && sv.getBoundingClientRect().height ? sv.getBoundingClientRect().width / sv.getBoundingClientRect().height : 1.8;
-      linVis = { cx: 0, cy: 0, w: 960 * Math.max(1, asp) }; // o grafo inteiro, com o centro (o ponto do personagem) no meio
+      linVis = { cx: 0, cy: 0, w: 780 * Math.max(1, asp) }; // abre perto do centro (o ponto do personagem); o resto se vê arrastando ou com o zoom
     }
     return linVis;
   }
@@ -1886,7 +1886,7 @@
     svg.setAttribute('viewBox', (v.cx - v.w / 2).toFixed(1) + ' ' + (v.cy - h / 2).toFixed(1) + ' ' + v.w.toFixed(1) + ' ' + h.toFixed(1));
   }
   function linZoom(f, ox, oy) { // ox, oy: ponto do mundo que fica parado (padrão: o centro da tela)
-    var v = linVB(), nw = Math.max(120, Math.min(1800, v.w * f)), k = nw / v.w;
+    var v = linVB(), nw = Math.max(160, Math.min(2600, v.w * f)), k = nw / v.w;
     if (ox === undefined) { ox = v.cx; oy = v.cy; }
     v.cx = ox + (v.cx - ox) * k; v.cy = oy + (v.cy - oy) * k; v.w = nw; linAplicaVB();
   }
