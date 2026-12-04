@@ -8,6 +8,7 @@
 .adm-lista { display: flex; flex-direction: column; gap: 8px; }
 .adm-item { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .adm-item .txt { flex: 1; min-width: 0; }
+@media (max-width: 640px) { .adm-item { flex-wrap: wrap; gap: 8px; } .adm-item .txt { flex-basis: 100%; } }
 .adm-item b { display: block; color: #f3eedf; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-item small { color: var(--mute); }
 .adm-item button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--txt); cursor: pointer; }
