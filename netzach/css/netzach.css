@@ -363,12 +363,11 @@ body.pad .pad-dica { display: inline-block; }
 #dt-linhagem .lin-topo { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; z-index: 1; max-width: calc(100% - 16px); margin: 8px; padding: 6px 8px;
   justify-content: flex-end; border-radius: 4px; background: rgba(30, 20, 12, .78); color: #eedfb8; }
 #dt-linhagem #lin-info { grid-column: 2; grid-row: 1 / -1; margin: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-/* coluna da direita: a carta da linhagem (arte que se desfaz nas bordas, mais embaixo), o nome da linhagem e a ficha do nó (só ela rola, é texto) */
+/* coluna da direita: a carta da linhagem (arte que se desfaz embaixo), o nome da linhagem e a ficha do nó (só ela rola, é texto) */
 #dt-linhagem #lin-info { display: flex; flex-direction: column; overflow: hidden; }
 .lin-carta { flex: 0 1 50%; min-height: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px 2px; }
 .lin-carta .arte { flex: 1 1 auto; min-height: 0; width: auto; max-width: 100%; aspect-ratio: 76 / 123; align-self: center; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges;
-  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%), linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 45%, transparent 100%), linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); mask-composite: intersect; }
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 45%, transparent 100%); } /* esmaece só embaixo, entrando na ficha do nó */
 .lin-carta .arte.simb { width: 100%; aspect-ratio: auto; display: grid; place-items: center; font-size: 64px; line-height: 1; color: #3b2a18; min-height: 70px;
   background: radial-gradient(ellipse 55% 60% at 50% 45%, rgba(90, 50, 15, .32), rgba(90, 50, 15, .12) 55%, transparent 75%); -webkit-mask-image: none; mask-image: none; }
 .lin-carta .num { margin-top: -6px; font-variant: small-caps; color: #741711; letter-spacing: .1em; font-size: 13px; }
