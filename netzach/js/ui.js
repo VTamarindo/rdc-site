@@ -61,14 +61,34 @@
   // ?mapa=teste: ambiente de teste fechado (data/teste.json: chão plano, os bichos, NPCs e regras de sempre), com o modo desenvolvedor ligado
   var MAPA = /[?&]mapa=regiao\b/.test(location.search) ? 'data/regiao.json' : /[?&]mapa=teste\b/.test(location.search) ? 'data/teste.json' : 'data/vila.json';
   Promise.all([getJSON('data/game.json?v=' + VERSION), getJSON(MAPA + '?v=' + VERSION), NZ.loadArt('art/', VERSION), campanhaJSON, clockSync()]).then(function (d) { start(d[0], d[1], d[2], d[3]); })
-    .catch(function (e) { $('loading').textContent = /WebGL/.test(e.message) ? 'Este navegador está sem WebGL, que o jogo usa para desenhar. Feche o navegador inteiro e abra de novo, ou tente outro.' : 'Não foi possível carregar os dados (' + e.message + '). Abra por um servidor, não direto do arquivo.'; });
+    .catch(erroCarga);
+  function erroCarga(e) {
+    if (titleOn) { titleOn = false; openWin = null; $('w-title').hidden = true; }
+    $('loading').hidden = false;
+    $('loading').textContent = /WebGL/.test(e.message) ? 'Este navegador está sem WebGL, que o jogo usa para desenhar. Feche o navegador inteiro e abra de novo, ou tente outro.' : 'Não foi possível carregar os dados (' + e.message + '). Abra por um servidor, não direto do arquivo.';
+  }
 
   function start(game, vila, art, campanha) {
     G = game; V = vila; campDados = campanha;
     DT = G.settings.tickSec; CAP = G.settings.offlineCapHours * 3600; THRESH = G.settings.returnThresholdSec;
     world = new NZ.World(G, V); sim = new NZ.Sim(world);
     slotsMigrate();
-
+    // a tela inicial aparece já, antes da cena 3D: montar a cena (new NZ.View) leva quase 1 s sem placa de vídeo, e antes
+    // isso era 1 s a mais de tela preta. O resto vai para a tarefa seguinte, depois que o navegador pinta a tela; é uma
+    // tarefa só, então um clique feito enquanto ela roda espera e já encontra tudo pronto
+    if (!aba.fechada && !aba.espera && !aba.entrega) { $('loading').hidden = true; showTitle(); }
+    depoisDaPintura(function () { try { monta(art); } catch (e) { erroCarga(e); } });
+  }
+  // fn roda logo depois da próxima pintura (requestAnimationFrame é antes dela; o setTimeout dentro, depois). Aba escondida
+  // não pinta: aí vai pelo tempo
+  function depoisDaPintura(fn) {
+    var feito = false;
+    function vai() { if (!feito) { feito = true; fn(); } }
+    requestAnimationFrame(function () { setTimeout(vai, 0); });
+    setTimeout(vai, 150);
+  }
+  // a cena 3D e o resto do jogo (ver start)
+  function monta(art) {
     view = new NZ.View($('view'), world, art);
     // o navegador derrubou a parte gráfica: o aviso aparece e some quando ela volta (view.js, Renderer)
     view.r.aoCair = function (caiu) {
@@ -340,7 +360,7 @@
     Promise.race([Conta.pronto, new Promise(function (ok) { setTimeout(ok, 4000); })]).then(function () {
       vezPede(function (s) {
         if (!s || aba.entrega || aba.espera || aba.fechada) { abreInicio(); return; }
-        aba.pronto = true;
+        aba.pronto = true; escondeTitulo();
         $('loading').textContent = 'Abrindo o jogo que estava no outro aparelho…'; $('loading').hidden = false;
         nuvem().then(function () {
           $('loading').hidden = true;
@@ -373,12 +393,15 @@
     });
   }
 
+  // a tela inicial que start() mostrou antes da hora: sai enquanto o jogo de outra aba ou aparelho chega
+  function escondeTitulo() { if (titleOn) { titleOn = false; openWin = null; $('w-title').hidden = true; } }
   // depois de carregar: abre o save que veio da outra aba, espera por ele um pouco, ou mostra a tela inicial
   function abreInicio() {
     aba.pronto = true;
     if (aba.fechada) { fechaAba(); return; }
     if (aba.entrega) { usaEntrega(); return; }
     if (aba.espera) {
+      escondeTitulo();
       $('loading').textContent = 'Trazendo o jogo da outra aba…'; $('loading').hidden = false;
       setTimeout(function () { if (!st && !titleOn && !aba.fechada) { $('loading').hidden = true; showTitle(); } }, 6000);
       return;
