@@ -2948,6 +2948,12 @@
       showTitle(); titleNewGame(n); return;
     }
     if (c === 'linpts') { st.player.linExtra = (st.player.linExtra || 0) + 10; toast('+10 pontos de linhagem.'); charSig = ''; return; }
+    // subir de nível: dá a experiência que falta, nível a nível, pelo caminho normal (pontos de atributo, vida e linhagem)
+    if (/^nivel\d+$/.test(c)) {
+      var sobe = +c.slice(5), p0 = st.player.lv;
+      for (var q = 0; q < sobe; q++) { sim.gainXp(st, st.player.lv * G.player.xpPerLevel - st.player.xp, true); }
+      handleEvents(); save(); charSig = ''; toast('Nível ' + p0 + ' → ' + st.player.lv + '.'); return;
+    }
     if (c === 'hurt') { st.player.hp = Math.max(1, st.player.hp - 15); hide(); return; }
     if (c === 'magias') { st.magias.on = !st.magias.on; devTxt(); return; }
     if (c === 'limite') { st.magias.limite = { mana: 'espera', espera: 'ambos', ambos: 'mana' }[st.magias.limite]; devTxt(); return; }
