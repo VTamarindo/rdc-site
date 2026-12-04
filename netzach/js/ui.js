@@ -1503,7 +1503,7 @@
   }
 
   var charTab = 'equip', charSig = '', attrAdd = {};
-  var bagSub = 'equip', destSub = 'maestria', mestIdx = 0, linSel = null; // subabas da bolsa e do Destino
+  var bagSub = 'equip', destSub = 'maestria', mestIdx = 0, linSel = null, linPrev = null, linAberta = false; // subabas da bolsa e do Destino
   function openChar(tab) {
     if (openWin === 'w-char' && (!tab || tab === charTab)) { hide(); return; }
     if (openWin !== 'w-char') { attrAdd = {}; show('w-char'); $('iv-res').textContent = ''; }
@@ -1526,7 +1526,7 @@
     $('ch-hp').textContent = Math.ceil(Math.max(0, p.hp)) + ' / ' + s.hp;
     $('ch-lv').textContent = 'Nível ' + p.lv + ' · ' + p.xp + '/' + need + ' XP · ' + p.rep + ' rp';
     $('tab-pts').hidden = !p.pts; $('tab-pts').textContent = p.pts;
-    var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests, bagSub, destSub, mestIdx, linSel, p.maestria, p.lin, p.linExtra]);
+    var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests, bagSub, destSub, mestIdx, linSel, linAberta, p.maestria]);
     if (sig === charSig) { return; }
     charSig = sig;
     var w = $('w-char'), at = document.activeElement, key = at && w.contains(at) && at.dataset.k; // devolve o foco a quem estava nele
@@ -1697,112 +1697,29 @@
       '<button type="button" data-mest="1" data-k="mest:1" aria-label="Próxima: ' + esc(next.nome) + '">›</button></div>' +
       '<div class="mst-dots" aria-hidden="true">' + dots + '</div></div>';
   }
-  // ---------- Linhagem: grafo de nós estilo Path of Exile (teste). Arraste para andar, pinça ou roda para o zoom, toque num nó para ver e comprar ----------
-  var LIN_COR = ['#b9472f', '#4f8a4a', '#4a6fb0', '#8a4aa0', '#c9a24a'], linVis = null, linPtrs = {}, linMoved = false;
-  function linL() { return G.destino.linhagem; }
-  function linZona(i) { return linL().zonas[i]; }
-  function linVB() { // enquadramento: centro e largura, no estado linVis
-    if (!linVis) {
-      var ini = calc.linhagem.inicio(world, st.player), n = ini && linL().nos[ini];
-      var sv = $('lin-svg'), asp = sv && sv.getBoundingClientRect().height ? sv.getBoundingClientRect().width / sv.getBoundingClientRect().height : 1.8;
-      linVis = n ? { cx: n.x * 0.7, cy: n.y * 0.7, w: 300 } : { cx: 0, cy: 0, w: 700 * Math.max(1, asp) }; // sem ponto inicial: o grafo inteiro
-    }
-    return linVis;
-  }
-  function linAplicaVB() {
-    var svg = $('lin-svg'); if (!svg) { return; }
-    var v = linVB(), box = svg.getBoundingClientRect(), h = v.w * (box.height || 360) / (box.width || 640);
-    svg.setAttribute('viewBox', (v.cx - v.w / 2).toFixed(1) + ' ' + (v.cy - h / 2).toFixed(1) + ' ' + v.w.toFixed(1) + ' ' + h.toFixed(1));
-  }
-  function linZoom(f, ox, oy) { // ox, oy: ponto do mundo que fica parado (padrão: o centro da tela)
-    var v = linVB(), nw = Math.max(120, Math.min(1800, v.w * f)), k = nw / v.w;
-    if (ox === undefined) { ox = v.cx; oy = v.cy; }
-    v.cx = ox + (v.cx - ox) * k; v.cy = oy + (v.cy - oy) * k; v.w = nw; linAplicaVB();
-  }
+  // linhagem: sol de 5 raios, um por zona; a carta aparece ao tocar (ou com o mouse por cima); tocar de novo abre os nós (ainda sem nós)
+  function linZona(id) { var Z = G.destino.linhagem.zonas; for (var i = 0; i < Z.length; i++) { if (Z[i].id === id) { return Z[i]; } } return null; }
   function renderLinhagem() {
-    var L = linL(), p = st.player, pts = calc.linhagem.pontos(world, p), svg = '';
-    var disp = {}; Object.keys(L.nos).forEach(function (id) { disp[id] = !calc.linhagem.pode(world, p, id); });
-    svg += '<g class="lin-lig">' + L.liga.map(function (e) {
-      var A = L.nos[e[0]], B = L.nos[e[1]], on = p.lin[e[0]] !== undefined && p.lin[e[1]] !== undefined;
-      return '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '"' + (on ? ' class="on"' : '') + '/>';
-    }).join('') + '</g><g class="lin-nos">';
-    Object.keys(L.nos).forEach(function (id) {
-      var n = L.nos[id], r = { s: 13, p: 7, n: 11, k: 15 }[n.t], bought = p.lin[id] !== undefined;
-      svg += '<g data-no="' + id + '" class="no ' + n.t + (bought ? ' on' : disp[id] ? ' avail' : '') + (linSel === id ? ' sel' : '') + '" style="--c:' + LIN_COR[n.z] + '">' +
-        '<circle class="hit" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 8) + '"/><circle class="dot" cx="' + n.x + '" cy="' + n.y + '" r="' + r + '"/>' +
-        (n.t === 'k' ? '<circle class="anel" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 4) + '"/>' : '') + '</g>';
+    var Z = G.destino.linhagem.zonas, n = Z.length, svg = '<svg class="lin-sol" viewBox="-170 -170 340 340" role="group" aria-label="' + esc(G.destino.linhagem.nome) + '">';
+    Z.forEach(function (z, i) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / n, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, r0 = 36, r1 = 122, w = 9;
+      var pts = [[ux * r0 + px * w, uy * r0 + py * w], [ux * r1, uy * r1], [ux * r0 - px * w, uy * r0 - py * w]].map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
+      svg += '<g class="raio' + (linSel === z.id ? ' sel' : '') + '" data-zona="' + z.id + '" data-k="zona:' + z.id + '" tabindex="0" role="button" aria-label="' + esc(z.nome + ': ' + z.carta.nome) + '">' +
+        '<polygon points="' + pts + '"/><text x="' + (ux * 146).toFixed(1) + '" y="' + (uy * 146 + 4).toFixed(1) + '">' + esc(z.nome) + '</text></g>';
     });
-    svg += '</g>';
-    $('dt-linhagem').innerHTML = '<div class="lin-topo"><span><b>' + pts.livre + '</b> de ' + pts.total + ' pontos livres' + (pts.gasto ? ' · ' + Object.keys(p.lin).length + ' nós' : '') + '</span>' +
-      '<span class="lin-btns"><button type="button" data-linz="0.7" aria-label="Aproximar">+</button><button type="button" data-linz="1.4" aria-label="Afastar">−</button>' +
-      '<button type="button" data-linz="c">Centrar</button><button type="button" data-linz="r"' + (pts.gasto ? '' : ' disabled') + '>Devolver tudo</button></span></div>' +
-      '<svg id="lin-svg" class="lin-grafo" role="group" aria-label="' + esc(L.nome) + '" preserveAspectRatio="xMidYMid meet">' + svg + '</svg><div id="lin-info"></div>';
-    linAplicaVB(); linInfo();
+    svg += '<circle class="sol" r="30"/></svg>';
+    $('dt-linhagem').innerHTML = svg + '<div id="lin-carta"></div><div id="lin-nos"></div>';
+    linCarta();
   }
-  function linInfo() {
-    var L = linL(), p = st.player, box = $('lin-info'); if (!box) { return; }
-    if (!linSel || !L.nos[linSel]) {
-      var b = calc.linhagem.bonus(world, p), ks = Object.keys(b);
-      box.innerHTML = '<p class="hint">' + (calc.linhagem.inicio(world, p) ? 'Toque num nó aceso (com anel) para comprar. ' : 'Escolha um ponto inicial: os 5 nós grandes do anel de fora. ') +
-        (isTouch ? 'Arraste para andar, pinça para o zoom.' : 'Arraste para andar, roda do mouse para o zoom.') + '</p>' +
-        (ks.length ? '<p class="lin-soma"><b>Bônus da linhagem:</b> ' + ks.map(function (e) { return esc(effText(e, b[e])); }).join(' · ') + '</p>' : '');
-      return;
-    }
-    var n = L.nos[linSel], z = linZona(n.z), bought = p.lin[linSel] !== undefined, why = calc.linhagem.pode(world, p, linSel), custo = calc.linhagem.custo(world, p, linSel);
-    var tipo = { s: 'Ponto inicial', p: 'Nó menor', n: 'Nó notável', k: 'Pedra-chave' }[n.t], efs = Object.keys(n.ef || {}).map(function (e) { return '<li>' + esc(effText(e, n.ef[e])) + '</li>'; }).join('');
-    var carta = n.t === 's' ? '<div class="carta"><div class="num">' + esc(z.carta.num) + '</div><div class="arte" aria-hidden="true">' + z.carta.simbolo + '</div><b>' + esc(z.carta.nome) + '</b><small>' + esc(z.carta.lema) + '</small><div class="zona">' + esc(z.nome) + '</div></div>' : '';
-    box.innerHTML = '<div class="lin-card">' + carta + '<div class="lin-txt"><b>' + esc(n.n || (n.ef ? Object.keys(n.ef).map(function (e) { return effText(e, n.ef[e]); })[0] : 'Nó')) + '</b>' +
-      '<small>' + tipo + ' · zona ' + esc(z.nome) + '</small>' + (efs ? '<ul class="pop-lines">' + efs + '</ul>' : '<p class="hint">Sem efeito (é só o começo do caminho).</p>') +
-      '<p class="hint">' + (bought ? 'Comprado (pagou ' + p.lin[linSel] + ').' : why || (custo ? 'Custa ' + custo + (custo === 1 ? ' ponto.' : ' pontos.') : 'É grátis.')) + '</p>' +
-      (bought ? '<button type="button" data-lin="devolve"' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' disabled') + '>Devolver</button>' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' <span class="hint">Outros nós dependem dele.</span>') :
-        '<button type="button" class="main" data-lin="compra"' + (why ? ' disabled' : '') + '>Comprar</button>') + '</div></div>';
+  function linCarta() {
+    var z = linZona(linPrev || linSel), box = $('lin-carta'); if (!box) { return; }
+    box.innerHTML = z ? '<div class="carta"><div class="num">' + esc(z.carta.num) + '</div><div class="arte" aria-hidden="true">' + z.carta.simbolo + '</div><b>' + esc(z.carta.nome) + '</b><small>' + esc(z.carta.lema) + '</small><div class="zona">' + esc(z.nome) + '</div></div>' : '<p class="hint">' + (isTouch ? 'Toque' : 'Passe o mouse ou clique') + ' num raio do sol para ver a carta.</p>';
+    var sel = linZona(linSel);
+    $('lin-nos').innerHTML = linAberta && sel ? '<div class="lin-nos"><b>' + esc(sel.nome) + '</b><p class="hint">Os nós desta zona ainda não existem. É daqui que a Linhagem vai se abrir.</p></div>' : '';
   }
-  function linAcao(a) {
-    var p = st.player, ok = false;
-    if (a === 'compra') { ok = calc.linhagem.compra(world, p, linSel); } else if (a === 'devolve') { ok = calc.linhagem.devolve(world, p, linSel); }
-    if (ok) { save(); } charSig = ''; renderChar();
-  }
-  function bindLinhagem() {
-    var dl = $('dt-linhagem'), tap = null;
-    dl.addEventListener('click', function (e) {
-      var z = e.target.closest('[data-linz]'), a = e.target.closest('[data-lin]');
-      if (a) { linAcao(a.dataset.lin); return; }
-      if (!z) { return; }
-      if (z.dataset.linz === 'c') { linVis = null; linAplicaVB(); } else if (z.dataset.linz === 'r') { calc.linhagem.zera(st.player); linSel = null; save(); charSig = ''; renderChar(); } else { linZoom(+z.dataset.linz); }
-    });
-    // arrastar e pinça (ponteiros) no grafo; toque curto num nó = escolher o nó
-    dl.addEventListener('pointerdown', function (e) {
-      if (!e.target.closest('#lin-svg')) { return; }
-      linPtrs[e.pointerId] = { x: e.clientX, y: e.clientY }; linMoved = false; tap = e.target.closest('[data-no]');
-      if (Object.keys(linPtrs).length > 1) { linMoved = true; }
-      try { $('lin-svg').setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto só para ao sair do grafo */ }
-    });
-    dl.addEventListener('pointermove', function (e) {
-      var q = linPtrs[e.pointerId]; if (!q) { return; }
-      var svg = $('lin-svg'), box = svg.getBoundingClientRect(), v = linVB(), k = v.w / box.width, ids = Object.keys(linPtrs);
-      if (ids.length >= 2) {
-        var o = linPtrs[ids[0] === String(e.pointerId) ? ids[1] : ids[0]], d0 = Math.hypot(q.x - o.x, q.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
-        if (d0 > 8 && d1 > 8) { linZoom(d0 / d1); }
-      } else {
-        var dx = e.clientX - q.x, dy = e.clientY - q.y;
-        if (!linMoved && Math.hypot(dx, dy) < 6) { return; }
-        linMoved = true; v.cx -= dx * k; v.cy -= dy * k; linAplicaVB();
-      }
-      q.x = e.clientX; q.y = e.clientY;
-    });
-    function fim(e) {
-      if (!linPtrs[e.pointerId]) { return; }
-      delete linPtrs[e.pointerId];
-      if (!linMoved && tap && e.type === 'pointerup') { linSel = tap.dataset.no; charSig = ''; renderChar(); }
-      tap = null;
-    }
-    dl.addEventListener('pointerup', fim); dl.addEventListener('pointercancel', fim);
-    dl.addEventListener('wheel', function (e) {
-      var svg = $('lin-svg'); if (!svg || !e.target.closest('#lin-svg')) { return; }
-      e.preventDefault();
-      var box = svg.getBoundingClientRect(), v = linVB(), h = v.w * box.height / box.width;
-      linZoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, v.cx - v.w / 2 + (e.clientX - box.left) / box.width * v.w, v.cy - h / 2 + (e.clientY - box.top) / box.height * h);
-    }, { passive: false });
+  function linClique(id) {
+    if (linSel === id) { linAberta = !linAberta; } else { linSel = id; linAberta = false; }
+    linPrev = null; charSig = ''; renderChar();
   }
   function attrStep(id, d) {
     var p = st.player, cur = attrAdd[id] || 0;
@@ -2761,7 +2678,6 @@
       try { localStorage.removeItem(slotKey(n)); } catch (e) { /* nada */ }
       showTitle(); titleNewGame(n); return;
     }
-    if (c === 'linpts') { st.player.linExtra = (st.player.linExtra || 0) + 10; toast('+10 pontos de linhagem.'); charSig = ''; return; }
     if (c === 'hurt') { st.player.hp = Math.max(1, st.player.hp - 15); hide(); return; }
     if (c === 'magias') { st.magias.on = !st.magias.on; devTxt(); return; }
     if (c === 'limite') { st.magias.limite = { mana: 'espera', espera: 'ambos', ambos: 'mana' }[st.magias.limite]; devTxt(); return; }
@@ -2950,7 +2866,15 @@
       if (swX !== null && Math.abs(e.clientX - swX) > 50) { mestIdx += e.clientX < swX ? 1 : -1; charSig = ''; renderChar(); }
       swX = null;
     });
-    bindLinhagem();
+    var dl = $('dt-linhagem');
+    dl.addEventListener('click', function (e) { var g = e.target.closest('[data-zona]'); if (g) { linClique(g.dataset.zona); } });
+    dl.addEventListener('keydown', function (e) { var g = e.target.closest && e.target.closest('[data-zona]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); linClique(g.dataset.zona); } });
+    dl.addEventListener('mouseover', function (e) { // só com mouse: a carta aparece ao passar por cima
+      if (lastPointer === 'touch') { return; }
+      var g = e.target.closest('[data-zona]'); if (!g || linPrev === g.dataset.zona) { return; }
+      linPrev = g.dataset.zona; linCarta();
+    });
+    dl.addEventListener('mouseleave', function () { if (linPrev) { linPrev = null; linCarta(); } });
     $('w-char').addEventListener('mouseover', function (e) { // dica do item com o mouse (no toque, o clique abre a janelinha de sempre)
       if (lastPointer === 'touch') { return; }
       var el = e.target.closest('[data-slot],[data-item]'), k = el && tipItem(el);

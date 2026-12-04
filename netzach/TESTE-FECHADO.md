@@ -43,18 +43,9 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 | Famílias e osmose | Cada 3 golpes numa categoria dão 1 ponto nas categorias da mesma família (espada → espada de duas mãos e machado; arco → besta). Armas mistas (cetro, massa) repartem os pontos entre categorias. | decidido; a construir |
 | Famílias | Lâminas, concussão, longa distância, magia branca (cura, suporte, fortalecimento), magia escura (arcana, demoníaca...) e fé (milagres). Magia vermelha fica de fora por enquanto. Categorias: arco, besta, massa, cetro, espada, machado, martelo. | decidido |
 | Árvore | Sem classe fixa. Pontos vêm do **nível** e são ligados a um "ponto de bênção/karma" (ideia que já devia estar no Echad). Custo **proporcional**: cada ponto comprado encarece todos os próximos, e o custo só depende de quantos pontos a pessoa já tem (especializar e abrir frentes custam igual). | decidido |
-| Linhagem (a árvore) | Nome: **Linhagem**. O autor não gostou do sol de 5 raios: ficou o **estilo Path of Exile**, um grafo grande de nós que se arrasta e amplia. Cinco pontos iniciais (Guerreiro, Arqueiro, Mago, Battle Mage, Monge), um por zona; as cartas têm **nomes próprios** (não são o tarô) e aparecem ao escolher o ponto inicial. **Precisa entrar na lore.** | **feito em teste** (grafo com nós de placeholder; ver abaixo) |
+| Linhagem (a árvore) | Nome: **Linhagem**. Começa num ponto inicial com **5 zonas** num menu radial em forma de **sol com 5 raios**; cada raio mostra uma **carta** (toque no celular, mouse por cima no PC); tocar de novo abre os nós. Zonas: Guerreiro, Arqueiro, Mago, Battle Mage, Monge. As cartas **não são o tarô tradicional**: têm nomes próprios, inspirados nos arcanos maiores. **Precisa entrar na lore.** | **feito só a estrutura** (sol, cartas e a zona escolhida; sem nós) |
 | Tela Personagem | Três abas: **Equipamento**, **Bolsa** e **Destino**. O boneco (palito, placeholder) aparece só na aba Equipamento, ao lado das peças equipadas; no futuro as peças se encaixam nele, para mostrar no hub e nas zonas de PvP. A **Bolsa** só gerencia itens e se divide em **Equipamento**, **Itens** e **Itens-chave** (missão), com o botão **Ordenar** (por tipo e por nome). O texto do item aparece ao tocar (celular) ou passar o mouse (PC). **Destino** se divide em **Maestria** (carrossel infinito por categoria, com "?" nas que ainda não existem), **Atributos** (somar e diminuir pontos, 5 por nível) e **Linhagem**. | **feito** (aba Destino e subabas, bolsa, boneco, dica do mouse) |
 | Ciclos | A cada expansão (cerca de 6 meses) o jogo reinicia as builds. Ciclo = o que se joga; expansão = ciclo novo lançado. A partir do 2º ciclo libera a viagem à **capital**, onde **treinadores** sobem a maestria da classe escolhida até um nível (5 ou 8, de 15), para a pessoa não refazer tudo. | decidido; nível do treinador em aberto |
-
-### Linhagem de teste (2/12/2026): tudo placeholder, mexa em `game.json` → `destino.linhagem`
-- 85 nós em 4 anéis de 20 + 5 pedras-chave no centro; cada setor tem um tema de bônus (efeitos que o jogo já entende: dano, vida, defesa, crítico...).
-  **Os bônus valem de verdade nos números do personagem**, para dar para testar.
-- Regras usadas (provisórias, do que foi dito): o 1º nó é um ponto inicial grátis; os outros precisam encostar num nó comprado; o custo sobe
-  a cada nó comprado (`custo.base` × (1 + `custo.cresce` × comprados), arredondado para cima); só se devolve um nó que não desliga o resto.
-- Pontos: `pontosBase` 6 + `pontosPorNivel` 3 por nível acima do 1. **Esses números não foram decididos**; no Menu → modo desenvolvedor há
-  "Ganhar 10 pontos de linhagem" para testar.
-- Código: `js/sim.js` (seção "linhagem", `NZ.calc.linhagem`, e `stats()` soma os bônus) e `js/ui.js` (`renderLinhagem`).
 
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
