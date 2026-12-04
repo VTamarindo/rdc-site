@@ -1874,9 +1874,8 @@
   function linZona(i) { return linL().zonas[i]; }
   function linVB() { // enquadramento: centro e largura, no estado linVis
     if (!linVis) {
-      var ini = calc.linhagem.inicio(world, st.player), n = ini && linL().nos[ini];
       var sv = $('lin-svg'), asp = sv && sv.getBoundingClientRect().height ? sv.getBoundingClientRect().width / sv.getBoundingClientRect().height : 1.8;
-      linVis = n ? { cx: n.x * 0.7, cy: n.y * 0.7, w: 300 } : { cx: 0, cy: 0, w: 700 * Math.max(1, asp) }; // sem ponto inicial: o grafo inteiro
+      linVis = { cx: 0, cy: 0, w: 720 * Math.max(1, asp) }; // o grafo inteiro, com o centro (o ponto do personagem) no meio
     }
     return linVis;
   }
@@ -1892,14 +1891,15 @@
   }
   function renderLinhagem() {
     var L = linL(), p = st.player, pts = calc.linhagem.pontos(world, p), svg = '';
-    var disp = {}; Object.keys(L.nos).forEach(function (id) { disp[id] = !calc.linhagem.pode(world, p, id); });
+    var disp = {}, tem = function (id) { return calc.linhagem.tem(world, p, id); };
+    Object.keys(L.nos).forEach(function (id) { disp[id] = !calc.linhagem.pode(world, p, id); });
     svg += '<g class="lin-lig">' + L.liga.map(function (e) {
-      var A = L.nos[e[0]], B = L.nos[e[1]], on = p.lin[e[0]] !== undefined && p.lin[e[1]] !== undefined;
+      var A = L.nos[e[0]], B = L.nos[e[1]], on = tem(e[0]) && tem(e[1]);
       return '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '"' + (on ? ' class="on"' : '') + '/>';
     }).join('') + '</g><g class="lin-nos">';
     Object.keys(L.nos).forEach(function (id) {
-      var n = L.nos[id], r = { s: 13, p: 7, n: 11, k: 15 }[n.t], bought = p.lin[id] !== undefined;
-      svg += '<g data-no="' + id + '" class="no ' + n.t + (bought ? ' on' : disp[id] ? ' avail' : '') + (linSel === id ? ' sel' : '') + '" style="--c:' + LIN_COR[n.z] + '">' +
+      var n = L.nos[id], r = { s: 13, p: 7, n: 11, k: 15 }[n.t], bought = tem(id);
+      svg += '<g data-no="' + id + '" class="no ' + n.t + (bought ? ' on' : disp[id] ? ' avail' : '') + (linSel === id ? ' sel' : '') + '" style="--c:' + (LIN_COR[n.z] || '#e6c26a') + '">' +
         '<circle class="hit" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 8) + '"/><circle class="dot" cx="' + n.x + '" cy="' + n.y + '" r="' + r + '"/>' +
         (n.t === 'k' ? '<circle class="anel" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 4) + '"/>' : '') + '</g>';
     });
@@ -1910,23 +1910,34 @@
       '<svg id="lin-svg" class="lin-grafo" role="group" aria-label="' + esc(L.nome) + '" preserveAspectRatio="xMidYMid meet">' + svg + '</svg><div id="lin-info"></div>';
     linAplicaVB(); linInfo();
   }
+  // a carta da linhagem: a arte (art/cartas/<id>.png, quando houver) ou, por enquanto, o símbolo; def = uma zona, o bobo ou null (indefinida)
+  function linCarta(def) {
+    var c = def ? def.carta : { lema: 'O caminho ainda não disse quem você é', simbolo: '?' }; // indefinida: sem número nem nome, a linha de baixo já diz
+    return '<div class="lin-carta">' + (c.arte ? '<img class="arte" src="' + esc(c.arte) + '" alt="">' : '<div class="arte simb" aria-hidden="true">' + c.simbolo + '</div>') +
+      (c.num ? '<div class="num">' + esc(c.num) + '</div>' : '') + (c.nome ? '<b>' + esc(c.nome) + '</b>' : '') + '<small>' + esc(c.lema) + '</small></div>';
+  }
   function linInfo() {
     var L = linL(), p = st.player, box = $('lin-info'); if (!box) { return; }
+    var af = calc.linhagem.afinidade(world, p), def = af.zona === null ? null : af.zona < 0 ? L.bobo : linZona(af.zona);
+    var A = L.afinidade || { nos: 20 };
+    var nome = '<p class="lin-nome">Linhagem: <b>' + (def ? esc(def.nome) : 'indefinida') + '</b>' +
+      (af.falta ? '<small>' + af.nos + ' de ' + A.nos + ' nós: ela aparece com ' + A.nos + '</small>' : '') + '</p>';
+    var desc, acao = '';
     if (!linSel || !L.nos[linSel]) {
       var b = calc.linhagem.bonus(world, p), ks = Object.keys(b);
-      box.innerHTML = '<p class="hint">' + (calc.linhagem.inicio(world, p) ? 'Toque num nó aceso (com anel) para comprar. ' : 'Escolha um ponto inicial: os 5 nós grandes do anel de fora. ') +
-        (isTouch ? 'Arraste para andar, pinça para o zoom.' : 'Arraste para andar, roda do mouse para o zoom.') + '</p>' +
+      desc = '<p class="hint">Toque num nó aceso (com anel) para ver e comprar. ' + (isTouch ? 'Arraste para andar, pinça para o zoom.' : 'Arraste para andar, roda do mouse para o zoom.') + '</p>' +
         (ks.length ? '<p class="lin-soma"><b>Bônus da linhagem:</b> ' + ks.map(function (e) { return esc(effText(e, b[e])); }).join(' · ') + '</p>' : '');
-      return;
+    } else {
+      var n = L.nos[linSel], z = n.z === undefined ? null : linZona(n.z), bought = p.lin[linSel] !== undefined, why = calc.linhagem.pode(world, p, linSel), custo = calc.linhagem.custo(world, p, linSel);
+      var tipo = { s: 'O seu ponto', p: 'Nó menor', n: 'Nó notável', k: 'Pedra-chave' }[n.t], efs = Object.keys(n.ef || {}).map(function (e) { return '<li>' + esc(effText(e, n.ef[e])) + '</li>'; }).join('');
+      desc = '<b>' + esc(n.n || (n.ef ? Object.keys(n.ef).map(function (e) { return effText(e, n.ef[e]); })[0] : 'Nó')) + '</b>' +
+        '<small>' + tipo + (z ? ' · linhagem ' + esc(z.nome) : '') + '</small>' +
+        (efs ? '<ul class="pop-lines">' + efs + '</ul>' : '<p class="hint">' + (n.t === 's' ? 'Todo personagem começa aqui: compre para fora, encostando no que já tem.' : 'Sem efeito.') + '</p>') +
+        (n.t === 's' ? '' : '<p class="hint">' + (bought ? 'Comprado (pagou ' + p.lin[linSel] + ').' : why || 'Custa ' + custo + (custo === 1 ? ' ponto.' : ' pontos.')) + '</p>');
+      acao = n.t === 's' ? '' : (bought ? '<button type="button" data-lin="devolve"' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' disabled') + '>Devolver</button>' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' <span class="hint">Outros nós dependem dele.</span>') :
+          '<button type="button" class="main" data-lin="compra"' + (why ? ' disabled' : '') + '>Comprar</button>');
     }
-    var n = L.nos[linSel], z = linZona(n.z), bought = p.lin[linSel] !== undefined, why = calc.linhagem.pode(world, p, linSel), custo = calc.linhagem.custo(world, p, linSel);
-    var tipo = { s: 'Ponto inicial', p: 'Nó menor', n: 'Nó notável', k: 'Pedra-chave' }[n.t], efs = Object.keys(n.ef || {}).map(function (e) { return '<li>' + esc(effText(e, n.ef[e])) + '</li>'; }).join('');
-    var carta = n.t === 's' ? '<div class="carta"><div class="num">' + esc(z.carta.num) + '</div><div class="arte" aria-hidden="true">' + z.carta.simbolo + '</div><b>' + esc(z.carta.nome) + '</b><small>' + esc(z.carta.lema) + '</small><div class="zona">' + esc(z.nome) + '</div></div>' : '';
-    box.innerHTML = '<div class="lin-card">' + carta + '<div class="lin-txt"><b>' + esc(n.n || (n.ef ? Object.keys(n.ef).map(function (e) { return effText(e, n.ef[e]); })[0] : 'Nó')) + '</b>' +
-      '<small>' + tipo + ' · zona ' + esc(z.nome) + '</small>' + (efs ? '<ul class="pop-lines">' + efs + '</ul>' : '<p class="hint">Sem efeito (é só o começo do caminho).</p>') +
-      '<p class="hint">' + (bought ? 'Comprado (pagou ' + p.lin[linSel] + ').' : why || (custo ? 'Custa ' + custo + (custo === 1 ? ' ponto.' : ' pontos.') : 'É grátis.')) + '</p>' +
-      (bought ? '<button type="button" data-lin="devolve"' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' disabled') + '>Devolver</button>' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' <span class="hint">Outros nós dependem dele.</span>') :
-        '<button type="button" class="main" data-lin="compra"' + (why ? ' disabled' : '') + '>Comprar</button>') + '</div></div>';
+    box.innerHTML = linCarta(def) + nome + '<div class="lin-txt">' + desc + '</div>' + (acao ? '<div class="lin-acao">' + acao + '</div>' : ''); // o botão fica fora da parte que rola
   }
   function linAcao(a) {
     var p = st.player, ok = false;

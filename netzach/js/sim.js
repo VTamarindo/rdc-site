@@ -499,8 +499,9 @@
   // fração da armadura: def / (def + armorK); nunca chega a 100%
   function armorCut(w, def) { return def > 0 ? def / (def + w.game.combat.armorK) : 0; }
   // ---------- linhagem (a árvore de habilidades, game.json → destino.linhagem; ainda em teste) ----------
-  // p.lin = { nó: pontos pagos }. Sem classe: o primeiro nó comprado é um ponto inicial (grátis) e os outros precisam encostar
-  // num nó já comprado. O custo de cada nó cresce com quantos já foram comprados. Os efeitos somam em stats() como os do equipamento.
+  // p.lin = { nó: pontos pagos }. O jogador já tem o ponto do personagem (t: 's', no centro); cada nó comprado precisa encostar
+  // nele ou num nó já comprado. O custo de cada nó cresce com quantos já foram comprados. Os efeitos somam em stats() como os do equipamento.
+  // A linhagem (a classe) não se escolhe: sai da afinidade, a zona com mais nós comprados (linAfinidade).
   function linD(w) { var D = w.game.destino; return D && D.linhagem && D.linhagem.nos ? D.linhagem : null; }
   function linViz(w) { // vizinhos de cada nó (montado uma vez)
     if (w._linViz) { return w._linViz; }
@@ -508,31 +509,53 @@
     L.liga.forEach(function (e) { (v[e[0]] = v[e[0]] || []).push(e[1]); (v[e[1]] = v[e[1]] || []).push(e[0]); });
     return (w._linViz = v);
   }
+  // o ponto do personagem: o centro, que todo jogador já tem
+  function linCentro(w) { var L = linD(w); if (!L) { return null; } if (w._linCentro === undefined) { w._linCentro = Object.keys(L.nos).filter(function (k) { return L.nos[k].t === 's'; })[0] || null; } return w._linCentro; }
+  // save de antes do grafo partir do centro (tinha um ponto inicial na borda): devolve tudo, os pontos voltam para gastar de novo
+  function linLimpa(w, p) {
+    var L = linD(w); if (!L || !p.lin) { return; }
+    if (Object.keys(p.lin).some(function (k) { return !L.nos[k] || L.nos[k].t === 's'; })) { linZera(p); }
+  }
   function linPontos(w, p) {
+    linLimpa(w, p);
     var L = linD(w), tot = L ? L.pontosBase + L.pontosPorNivel * (p.lv - 1) + (p.linExtra || 0) : 0, gasto = 0;
     for (var k in (p.lin || {})) { gasto += p.lin[k]; }
     return { total: tot, gasto: gasto, livre: tot - gasto };
   }
   function linComprados(w, p) { var n = 0, L = linD(w); for (var k in (p.lin || {})) { if (L.nos[k] && L.nos[k].t !== 's') { n++; } } return n; }
   function linCusto(w, p, id) { var L = linD(w); if (!L || !L.nos[id] || L.nos[id].t === 's') { return 0; } return Math.ceil(L.custo.base * (1 + L.custo.cresce * linComprados(w, p)) - 1e-9); }
-  function linInicio(w, p) { var L = linD(w); for (var k in (p.lin || {})) { if (L.nos[k] && L.nos[k].t === 's') { return k; } } return null; }
+  function linInicio(w) { return linCentro(w); }
+  function linTem(w, p, id) { return id === linCentro(w) || (p.lin && p.lin[id] !== undefined); }
+  // afinidade: com afinidade.nos nós comprados a linhagem aparece. É a zona (a tag) com mais nós, se tiver ao menos afinidade.minimo
+  // deles e ninguém empatar com ela; senão o jogador é o bobo, que tenta ser tudo ao mesmo tempo.
+  // Devolve { nos, falta, conta: {zona: n}, zona: índice ou -1 (bobo) ou null (indefinida) }
+  function linAfinidade(w, p) {
+    var L = linD(w), conta = {}, n = 0; if (!L) { return { nos: 0, falta: 0, conta: conta, zona: null }; }
+    linLimpa(w, p);
+    for (var k in (p.lin || {})) { var no = L.nos[k]; if (no && no.t !== 's') { n++; if (no.z !== undefined) { conta[no.z] = (conta[no.z] || 0) + 1; } } }
+    var A = L.afinidade || { nos: 20, minimo: 0.25 }, falta = Math.max(0, A.nos - n);
+    if (falta) { return { nos: n, falta: falta, conta: conta, zona: null }; }
+    var zs = Object.keys(conta).sort(function (a, b) { return conta[b] - conta[a]; }), top = +zs[0];
+    var empate = zs.length > 1 && conta[zs[1]] === conta[zs[0]];
+    return { nos: n, falta: 0, conta: conta, zona: empate || conta[top] / n < A.minimo ? -1 : top };
+  }
   // '' se dá para comprar; senão o motivo
   function linPode(w, p, id) {
     var L = linD(w); p.lin = p.lin || {};
     if (!L || !L.nos[id]) { return 'Nó desconhecido.'; }
+    linLimpa(w, p);
+    if (L.nos[id].t === 's') { return 'É o seu ponto: todo personagem começa nele.'; }
     if (p.lin[id] !== undefined) { return 'Já comprado.'; }
-    if (!Object.keys(p.lin).length) { if (L.nos[id].t !== 's') { return 'Escolha primeiro um ponto inicial.'; } return ''; }
-    if (L.nos[id].t === 's') { return 'Você já tem um ponto inicial (devolva tudo para trocar).'; }
-    if (!(linViz(w)[id] || []).some(function (o) { return p.lin[o] !== undefined; })) { return 'Precisa encostar num nó comprado.'; }
+    if (!(linViz(w)[id] || []).some(function (o) { return linTem(w, p, o); })) { return 'Precisa encostar num nó comprado (ou no seu ponto, no centro).'; }
     if (linPontos(w, p).livre < linCusto(w, p, id)) { return 'Faltam pontos (custa ' + linCusto(w, p, id) + ').'; }
     return '';
   }
   function linCompra(w, p, id) { if (linPode(w, p, id)) { return false; } p.lin[id] = linCusto(w, p, id); return true; }
-  // devolver: só o que não desliga o resto do ponto inicial
+  // devolver: só o que não desliga o resto do centro
   function linPodeDevolver(w, p, id) {
     if (!p.lin || p.lin[id] === undefined) { return false; }
     var rest = Object.keys(p.lin).filter(function (k) { return k !== id; }); if (!rest.length) { return true; }
-    var ini = linInicio(w, p); if (id === ini) { return false; }
+    var ini = linCentro(w); if (!ini) { return false; }
     var vis = {}, fila = [ini]; vis[ini] = 1;
     while (fila.length) { var a = fila.pop(); (linViz(w)[a] || []).forEach(function (o) { if (o !== id && p.lin[o] !== undefined && !vis[o]) { vis[o] = 1; fila.push(o); } }); }
     return rest.every(function (k) { return vis[k]; });
@@ -541,6 +564,7 @@
   function linZera(p) { for (var k in (p.lin || {})) { delete p.lin[k]; } }
   function linBonus(w, p) {
     var L = linD(w), b = {}; if (!L) { return b; }
+    linLimpa(w, p);
     for (var k in (p.lin || {})) { var n = L.nos[k]; if (n) { for (var e in (n.ef || {})) { b[e] = (b[e] || 0) + n.ef[e]; } } }
     return b;
   }
@@ -2040,5 +2064,5 @@
   NZ.calc = { maxHp: maxHp, stats: stats, mobStats: mobStats, armorCut: armorCut, bagCount: bagCount, bagCap: bagCap, buyPrice: buyPrice, sellPrice: sellPrice,
     perseguido: perseguido, potionHeal: potionHeal, gatherSec: gatherSec, ehPeca: ehPeca, variante: variante, varId: varId, registraVariantes: registraVariantes,
     novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, nivelBicho: nivelBicho, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
-    linhagem: { pontos: linPontos, custo: linCusto, pode: linPode, compra: linCompra, podeDevolver: linPodeDevolver, devolve: linDevolve, zera: linZera, bonus: linBonus, inicio: linInicio } };
+    linhagem: { pontos: linPontos, custo: linCusto, pode: linPode, compra: linCompra, podeDevolver: linPodeDevolver, devolve: linDevolve, zera: linZera, bonus: linBonus, inicio: linInicio, afinidade: linAfinidade, tem: linTem } };
 })(window.NZ = window.NZ || {});
