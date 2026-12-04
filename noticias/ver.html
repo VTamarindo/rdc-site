@@ -11,7 +11,7 @@
 <meta property="og:description" content="Todas as atualizações dos jogos do Romance de Cavalaria.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../portal.css?v=20261204-1">
-<link rel="stylesheet" href="../noticia.css?v=20261123-1">
+<link rel="stylesheet" href="../noticia.css?v=20261204-1">
 </head>
 <body>
 <header class="site-top">
@@ -38,12 +38,12 @@
 </header>
 <div class="nt-prog" aria-hidden="true"><i id="nt-prog"></i></div>
 <main class="nt tom-ouro" id="post">
-<header class="nt-topo">
-<div class="nt-brilho" aria-hidden="true"></div><div class="nt-simb" aria-hidden="true" id="post-simb"></div>
-<div class="nt-tit"><p class="meta" id="post-meta"></p><h1 id="post-tit">Carregando…</h1><p class="nt-abre" id="post-resumo"></p></div>
+<header class="nt-topo" id="post-topo">
+<div class="nt-brilho" aria-hidden="true"></div><div id="post-cena"></div>
+<div class="nt-tit"><p class="meta" id="post-meta"></p><h1 id="post-tit">Carregando…</h1><p class="nt-abre" id="post-abre"></p></div>
 </header>
-<div class="nt-partes"><section class="nt-parte"><div class="nt-corpo" id="post-corpo"></div></section></div>
-<nav class="nt-nav" aria-label="Outras notícias"><a href="./"><small>&#8249; Voltar</small>Todas as novidades</a><a class="prox" href="../feedback.html"><small>Opinar &#8250;</small>Mandar feedback</a></nav>
+<div id="post-resto"></div>
+<nav class="nt-nav" aria-label="Outras notícias"><a href="./"><small>&#8249; Voltar</small>Todas as novidades</a><span></span></nav>
 </main>
 <footer>&copy; Romance de Cavalaria</footer>
 
@@ -51,38 +51,43 @@
 <script src="../netzach/js/conta.js?v=20261204-1"></script>
 <script src="../portal.js?v=20261204-2"></script>
 <script src="../noticia.js?v=20261123-1"></script>
+<script src="../noticia-db.js?v=20261204-1"></script>
 <script>
-// Monta a postagem. O texto é escapado: só **negrito**, "## título", "- item" e parágrafos (linha em branco) viram formatação.
+// Monta a postagem do painel (supabase: public.postagens). Uma postagem fixa vai para a página dela (noticias/<slug>.html).
 (function () {
   'use strict';
-  var S = window.SITE || {}, slug = new URLSearchParams(location.search).get('p') || '';
-  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var S = window.SITE || {}, N = window.NoticiaDB, slug = new URLSearchParams(location.search).get('p') || '';
   function $(id) { return document.getElementById(id); }
-  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function rico(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
-  function data(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[3]) + ' de ' + MESES[+m[2] - 1] + ' de ' + m[1] : ''; }
-  function corpo(t) {
-    return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(function (b) {
-      b = b.trim(); if (!b) { return ''; }
-      if (/^## /.test(b)) { return '<h2>' + rico(b.slice(3)) + '</h2>'; }
-      var l = b.split('\n');
-      if (l.every(function (x) { return /^- /.test(x); })) { return '<ul>' + l.map(function (x) { return '<li>' + rico(x.slice(2)) + '</li>'; }).join('') + '</ul>'; }
-      return '<p>' + l.map(rico).join('<br>') + '</p>';
-    }).join('');
-  }
   function falha(m) { $('post-tit').textContent = m; document.title = m + ' · Romance de Cavalaria'; }
   if (!/^[a-z0-9-]{1,80}$/.test(slug) || !S.supabaseUrl) { falha('Novidade não encontrada'); return; }
   fetch(S.supabaseUrl + '/rest/v1/postagens?select=*&slug=eq.' + slug + '&limit=1', { headers: { apikey: S.supabaseKey, Authorization: 'Bearer ' + S.supabaseKey } })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (l) {
       var p = l && l[0]; if (!p) { falha('Novidade não encontrada'); return; }
+      if (p.fixa) { location.replace(slug + '.html'); return; }
+      var esc = N.esc, M = N.monta(p.corpo), foto = N.url(p.imagem);
       document.title = p.titulo + ' · Romance de Cavalaria';
       $('post').className = 'nt tom-' + p.tom;
-      $('post-simb').textContent = p.simbolo;
-      $('post-meta').innerHTML = '<span class="tag on">' + esc(p.jogo) + '</span> <time datetime="' + esc(p.data) + '">' + data(p.data) + '</time>';
+      if (foto) { $('post-topo').classList.add('com-foto'); $('post-topo').style.setProperty('--foto', "url('" + (/^https:/i.test(foto) ? foto : '../' + foto) + "')"); }
+      $('post-cena').outerHTML = (p.cena && p.cena.length)
+        ? '<div class="nt-cena" aria-hidden="true">' + p.cena.map(function (f) { return '<img src="img/' + esc(f) + '.png" alt="" data-fig>'; }).join('') + '</div>'
+        : '<div class="nt-simb" aria-hidden="true">' + esc(p.simbolo) + '</div>';
+      // o tamanho de cada figura vem dela mesma (as páginas fixas gravam no HTML)
+      Array.prototype.forEach.call(document.querySelectorAll('img[data-fig]'), function (im) {
+        function poe() { im.width = im.naturalWidth; im.height = im.naturalHeight; im.style.setProperty('--w', im.naturalWidth); im.style.setProperty('--h', im.naturalHeight); }
+        if (im.complete && im.naturalWidth) { poe(); } else { im.onload = poe; }
+      });
+      $('post-meta').innerHTML = '<span class="tag on">' + esc(p.jogo) + '</span> <time datetime="' + esc(p.data) + '">' + N.data(p.data) + '</time>';
       $('post-tit').textContent = p.titulo;
-      $('post-resumo').textContent = p.resumo;
-      $('post-corpo').innerHTML = corpo(p.corpo);
+      $('post-abre').innerHTML = N.rico(p.abre || p.resumo);
+      $('post-resto').outerHTML = '<nav class="nt-ind" aria-label="Nesta página">' + M.indice + '</nav><div class="nt-partes">' + M.partes + '</div>' + M.depois + M.aberto +
+        '<section class="nt-fb" id="feedback"><h2>E você, o que achou?</h2><p>Escreva sobre esta atualização: lemos tudo.' + (M.aberto ? ' Nos pontos em aberto, o botão <b>Opinar</b> já começa a mensagem para você.' : '') + '</p>' +
+        '<form id="fb-form" class="fb-form" data-noticia="' + esc(p.titulo) + '"><input type="hidden" name="sobre" value="' + esc(p.jogo) + '">' +
+        '<fieldset class="fb-tipos"><legend>Tipo</legend>' + [['Ideia', '✦'], ['Bug', '☠'], ['Elogio', '❤'], ['Outro', '…']].map(function (t, i) { return '<label><input type="radio" name="tipo" value="' + t[0] + '"' + (i ? '' : ' checked') + '><span><i aria-hidden="true">' + t[1] + '</i>' + t[0] + '</span></label>'; }).join('') + '</fieldset>' +
+        '<label>Mensagem<textarea name="msg" rows="5" maxlength="3800" required placeholder="O que ficou bom? O que não funcionou? O que falta?"></textarea></label>' +
+        '<label>Seu e-mail <small>(opcional, se quiser resposta)</small><input name="email" type="email" maxlength="200" autocomplete="email"></label>' +
+        '<button type="submit" class="btn">Enviar feedback</button><p class="fb-msg" id="fb-msg" role="status" hidden></p></form></section>';
+      var fb = document.createElement('script'); fb.src = '../feedback.js?v=20261123-1'; document.body.appendChild(fb);
     }, function () { falha('Sem conexão. Tente de novo.'); });
 })();
 </script>

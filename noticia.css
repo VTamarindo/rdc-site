@@ -145,3 +145,7 @@
   .nt-antes, .nt-nav { grid-template-columns: minmax(0, 1fr); }
   .nt-tab th, .nt-tab td { padding: 8px 10px; }
 }
+/* imagens das postagens do painel (noticias/ver.html) */
+.nt-fig { margin: 16px 0; }
+.nt-fig img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+.nt-fig figcaption { margin-top: 6px; color: var(--mute); font-size: 14px; }

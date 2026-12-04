@@ -55,20 +55,30 @@
       posts = r.data || [];
       $('post-lista').innerHTML = posts.length ? posts.map(function (p, i) {
         return '<div class="adm-item"><div class="txt"><b>' + esc(p.titulo) + '</b><small>' + esc(p.jogo) + ' · ' + esc(p.data) + '</small></div>' +
+          (p.fixa ? '<span class="adm-selo" title="Texto na página própria (tem tabela ou forja)">Fixa</span>' : '') +
           '<span class="adm-selo' + (p.publicada ? ' on' : '') + '">' + (p.publicada ? 'Publicada' : 'Rascunho') + '</span>' +
-          (p.publicada ? '<a class="adm-selo" href="noticias/ver.html?p=' + esc(p.slug) + '" target="_blank" rel="noopener">Ver</a>' : '') +
+          '<a class="adm-selo" href="' + pagina(p) + '" target="_blank" rel="noopener">Ver</a>' +
           '<button type="button" data-pub="' + i + '">' + (p.publicada ? 'Despublicar' : 'Publicar') + '</button>' +
           '<button type="button" data-ped="' + i + '">Editar</button><button type="button" class="perigo" data-pap="' + i + '">Apagar</button></div>';
       }).join('') : '<p class="adm-vazio">Nenhuma postagem ainda. As notícias antigas continuam no arquivo noticias/fonte.mjs.</p>';
     });
   }
   var pf = $('post-form'), editPost = null;
+  // as figuras que existem em noticias/img (ao pôr uma figura nova lá, acrescente o nome aqui)
+  var FIGURAS = ['alfaiate', 'anselmo', 'arvore', 'arvore_2', 'arvore_3', 'coelho', 'escorpiao', 'faz_velho', 'ferreiro', 'lobo', 'menina', 'menino_a', 'menino_b', 'mulher_cesta',
+    'ovelha', 'padeira', 'padre', 'rapaz', 'saque', 'senhor', 'serpente', 'soldado_escudo', 'soldado_lanca', 'taberneiro', 'troll', 'vaca', 'veado'];
+  $('post-figs-txt').textContent = 'Figuras: ' + FIGURAS.join(', ') + '.';
+  function pagina(p) { return 'noticias/' + (p.fixa ? p.slug + '.html' : 'ver.html?p=' + encodeURIComponent(p.slug)); }
   function abrePost(p) {
     editPost = p || null;
     $('post-form-tit').textContent = p ? 'Editar postagem' : 'Nova postagem';
     pf.titulo.value = p ? p.titulo : ''; pf.slug.value = p ? p.slug : ''; pf.jogo.value = p ? p.jogo : 'Netzach';
     pf.data.value = p ? p.data : hoje(); pf.tom.value = p ? p.tom : 'ouro'; pf.simbolo.value = p ? p.simbolo : '⚔';
     pf.resumo.value = p ? p.resumo : ''; pf.corpo.value = p ? p.corpo : ''; pf.publicada.checked = p ? p.publicada : false;
+    pf.abre.value = p ? p.abre || '' : ''; pf.cena.value = p && p.cena ? p.cena.join(', ') : ''; pf.imagem.value = p && p.imagem ? p.imagem : '';
+    var fixa = !!(p && p.fixa);
+    $('post-fixa').hidden = !fixa; $('post-livre').hidden = fixa; pf.slug.readOnly = !!p;
+    $('post-ver').hidden = !p; if (p) { $('post-ver').href = pagina(p); }
     pf.hidden = false; pf.titulo.focus();
   }
   $('post-novo').addEventListener('click', function () { abrePost(null); });
@@ -76,11 +86,53 @@
   pf.addEventListener('submit', function (e) {
     e.preventDefault();
     var d = { titulo: pf.titulo.value.trim(), slug: pf.slug.value.trim(), jogo: pf.jogo.value, data: pf.data.value, tom: pf.tom.value,
-      simbolo: pf.simbolo.value.trim() || '⚔', resumo: pf.resumo.value.trim(), corpo: pf.corpo.value, publicada: pf.publicada.checked, atualizado_em: new Date().toISOString() };
+      simbolo: pf.simbolo.value.trim() || '⚔', resumo: pf.resumo.value.trim(), publicada: pf.publicada.checked, atualizado_em: new Date().toISOString() };
+    if (!(editPost && editPost.fixa)) {
+      var figs = pf.cena.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean), ruim = figs.filter(function (x) { return FIGURAS.indexOf(x) < 0; });
+      if (ruim.length) { msg('Figura que não existe: ' + ruim.join(', ') + '.', true); return; }
+      if (figs.length > 6) { msg('No máximo 6 figuras no topo.', true); return; }
+      d.corpo = pf.corpo.value; d.abre = pf.abre.value.trim(); d.cena = figs; d.imagem = pf.imagem.value.trim() || null;
+    }
     var q = editPost ? sb.from('postagens').update(d).eq('id', editPost.id) : sb.from('postagens').insert(d);
     q.then(function (r) {
       if (r.error) { msg(/duplicate|unique/i.test(r.error.message || '') ? 'Já existe uma postagem com esse endereço.' : erroTxt(r.error), true); return; }
       pf.hidden = true; msg(d.publicada ? 'Postagem salva e publicada.' : 'Rascunho salvo.'); lePosts();
+    });
+  });
+  // imagens: vão para o balde "postagens" do Supabase; as grandes são reduzidas para 1600 px de largura (menos o GIF)
+  function prepara(arq) {
+    return new Promise(function (ok) {
+      if (arq.type === 'image/gif') { ok(arq); return; }
+      var img = new Image(), u = URL.createObjectURL(arq);
+      img.onerror = function () { URL.revokeObjectURL(u); ok(arq); };
+      img.onload = function () {
+        URL.revokeObjectURL(u);
+        if (img.width <= 1600 && arq.size <= 1500000) { ok(arq); return; }
+        var k = Math.min(1, 1600 / img.width), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        cv.toBlob(function (b) { ok(b ? new File([b], arq.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : arq); }, 'image/jpeg', 0.85);
+      };
+      img.src = u;
+    });
+  }
+  Array.prototype.forEach.call(pf.querySelectorAll('[data-envia]'), function (inp) {
+    inp.addEventListener('change', function () {
+      var arq = inp.files && inp.files[0], alvo = inp.getAttribute('data-envia'); inp.value = '';
+      if (!arq) { return; }
+      msg('Enviando a imagem…');
+      prepara(arq).then(function (f) {
+        var nome = (pf.slug.value || 'imagem') + '/' + Date.now() + '-' + slugDe(f.name.replace(/\.\w+$/, '')).slice(0, 40) + '.' + (f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+        return sb.storage.from('postagens').upload(nome, f, { contentType: f.type, cacheControl: '31536000' }).then(function (r) {
+          if (r.error) { throw r.error; }
+          var url = sb.storage.from('postagens').getPublicUrl(nome).data.publicUrl;
+          if (alvo === 'imagem') { pf.imagem.value = url; } else {
+            var t = pf.corpo, i = t.selectionStart || t.value.length, md = '\n\n![](' + url + ')\n\n';
+            t.value = t.value.slice(0, i).replace(/\s*$/, '') + md + t.value.slice(i).replace(/^\s*/, '');
+          }
+          msg('Imagem enviada. Para a legenda, escreva entre os colchetes: ![legenda](…). Salve a postagem para valer.');
+        });
+      }).catch(function (er) { msg(erroTxt(er), true); });
     });
   });
   $('post-lista').addEventListener('click', function (e) {

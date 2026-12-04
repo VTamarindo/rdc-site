@@ -1,2 +1,19 @@
 /zeitgeist /netzach/ 301
 /zeitgeist/* /netzach/:splat 301
+# Notícias que passaram para o painel do site (admin.html): o endereço antigo abre a versão do banco
+/noticias/musica-epica-no-menu.html /noticias/ver.html?p=musica-epica-no-menu 301
+/noticias/musica-epica-no-menu /noticias/ver.html?p=musica-epica-no-menu 301
+/noticias/moradores-com-passos.html /noticias/ver.html?p=moradores-com-passos 301
+/noticias/moradores-com-passos /noticias/ver.html?p=moradores-com-passos 301
+/noticias/seta-para-o-objetivo.html /noticias/ver.html?p=seta-para-o-objetivo 301
+/noticias/seta-para-o-objetivo /noticias/ver.html?p=seta-para-o-objetivo 301
+/noticias/saque-no-chao.html /noticias/ver.html?p=saque-no-chao 301
+/noticias/saque-no-chao /noticias/ver.html?p=saque-no-chao 301
+/noticias/a-vila-e-sua.html /noticias/ver.html?p=a-vila-e-sua 301
+/noticias/a-vila-e-sua /noticias/ver.html?p=a-vila-e-sua 301
+/noticias/troll-da-floresta.html /noticias/ver.html?p=troll-da-floresta 301
+/noticias/troll-da-floresta /noticias/ver.html?p=troll-da-floresta 301
+/noticias/mundo-novo.html /noticias/ver.html?p=mundo-novo 301
+/noticias/mundo-novo /noticias/ver.html?p=mundo-novo 301
+/noticias/echad-em-desenvolvimento.html /noticias/ver.html?p=echad-em-desenvolvimento 301
+/noticias/echad-em-desenvolvimento /noticias/ver.html?p=echad-em-desenvolvimento 301

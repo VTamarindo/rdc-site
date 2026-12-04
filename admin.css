@@ -27,3 +27,6 @@
 .pf-foto img, .pf-letra { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); flex: none; }
 .pf-letra { display: grid; place-items: center; font-size: 40px; color: var(--gold); background: #0f1117; }
 .pf-troca { cursor: pointer; display: inline-block; }
+.adm-ajuda summary { cursor: pointer; color: var(--mute); font-size: 14px; }
+.adm-ajuda pre { white-space: pre-wrap; font-size: 13px; color: var(--txt); background: #0f1117; border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+#post-livre { display: flex; flex-direction: column; gap: 12px; }
