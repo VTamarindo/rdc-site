@@ -58,8 +58,7 @@
   // data/campanha.json: as cenas do roteirizador (tools/montar_campanha.ps1). Sem ele, só o modo livre
   var campanhaJSON = getJSON('data/campanha.json?v=' + VERSION).catch(function () { return null; });
   // ?mapa=regiao: o mapa de região (4 km, com relevo) que vem do editor por tools/importar_mapa.py, para teste
-  // ?mapa=teste: ambiente de teste fechado (data/teste.json: chão plano, os bichos, NPCs e regras de sempre), com o modo desenvolvedor ligado
-  var MAPA = /[?&]mapa=regiao\b/.test(location.search) ? 'data/regiao.json' : /[?&]mapa=teste\b/.test(location.search) ? 'data/teste.json' : 'data/vila.json';
+  var MAPA = /[?&]mapa=regiao\b/.test(location.search) ? 'data/regiao.json' : 'data/vila.json';
   Promise.all([getJSON('data/game.json?v=' + VERSION), getJSON(MAPA + '?v=' + VERSION), NZ.loadArt('art/', VERSION), campanhaJSON, clockSync()]).then(function (d) { start(d[0], d[1], d[2], d[3]); })
     .catch(function (e) { $('loading').textContent = /WebGL/.test(e.message) ? 'Este navegador está sem WebGL, que o jogo usa para desenhar. Feche o navegador inteiro e abra de novo, ou tente outro.' : 'Não foi possível carregar os dados (' + e.message + '). Abra por um servidor, não direto do arquivo.'; });
 
@@ -92,7 +91,6 @@
     $('loading').hidden = true; $('ver').textContent = VERSION;
     if (isTouch) { document.body.classList.add('touch'); $('pad').hidden = false; $('menu-ctrl').hidden = false; ctrlSet(ctrlLoad()); }
     bindInput(); bindTitle(); bindConta(); ctrl = NZ.controle(ctrlApi()); resize(); window.addEventListener('resize', resize);
-    if (MAPA === 'data/teste.json') { ligaDev(); } // ambiente de teste: já abre no modo desenvolvedor
     setInterval(clockSync, 600000); // o relógio interno pode parar com o computador suspenso
     if (isTouch) { ['touchend', 'click'].forEach(function (ev) { window.addEventListener(ev, celularCheio, true); }); }
     fullUi(); document.addEventListener('fullscreenchange', fullUi); document.addEventListener('webkitfullscreenchange', fullUi);
@@ -136,7 +134,7 @@
   function dono() { var u = window.Conta && Conta.usuario(); return u ? u.id : ''; }
   // no mapa de região (teste) os saves ficam à parte e não vão para a nuvem: o teste não mexe no progresso de verdade
   var MAPA_REGIAO = MAPA !== 'data/vila.json';
-  function slotKey(n, uid) { if (uid === undefined) { uid = dono(); } return G.settings.saveKey + (MAPA_REGIAO ? (MAPA === 'data/teste.json' ? '-teste' : '-regiao') : '') + (uid ? '-u' + uid : '') + '-' + n; }
+  function slotKey(n, uid) { if (uid === undefined) { uid = dono(); } return G.settings.saveKey + (MAPA_REGIAO ? '-regiao' : '') + (uid ? '-u' + uid : '') + '-' + n; }
   function ler(n, uid) { try { return JSON.parse(localStorage.getItem(slotKey(n, uid))); } catch (e) { return null; } }
   function grava(n, uid, env) { try { localStorage.setItem(slotKey(n, uid), typeof env === 'string' ? env : JSON.stringify(env)); return true; } catch (e) { return false; } }
   function carimbo(env) { return env ? Math.round(env.savedAt || env.lastReal || 0) : 0; }

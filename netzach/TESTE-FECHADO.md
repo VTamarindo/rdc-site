@@ -14,15 +14,6 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** O controle de toque do celular **já existe** no jogo (analógico `#stick`, modo botões, `body.touch` em `js/ui.js`);
   não se recria. O teste no computador é o caminho de sempre; no celular, o que já está pronto.
 
-## Como abrir (feito em 2/12/2026)
-- **`/netzach/?mapa=teste`** abre o ambiente: chão plano e quadrado (76 × 76 m, `data/teste.json`), sem rio, casas, fazenda nem moradores
-  andando; **modo desenvolvedor já ligado** (Modo livre em Novo jogo). Praça no meio com os 7 NPCs e o quadro de avisos em fila;
-  lobos, escorpiões, serpentes, veados e o troll em cantos separados; coelhos perto; árvores e veios para coletar.
-  Tudo com as regras, itens e missões de sempre (`game.json`). Saves à parte (`...-teste-...`), sem nuvem.
-- Para ver isso no celular sem o computador, o jogo precisa estar publicado (ou num preview do Cloudflare); **não foi publicado**.
-- Posições dos bichos e NPCs: só em `data/teste.json` (mude lá o que quiser mover). O que não existia no mapa de teste é só
-  geometria; nenhuma regra nova foi criada.
-
 ## O que o jogo já tem e serve de base (só leitura, achado no código em 2/12/2026)
 - **Saves à parte:** `?mapa=regiao` já usa chaves de save próprias (`...-regiao-...`) que **não vão para a nuvem** (`slotKey` e `nuvemPronta`,
   em `js/ui.js`). É o precedente de "teste que não mexe no progresso de verdade".
@@ -37,6 +28,6 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 | — | — | — | — | — |
 
 ## Em aberto
-- **[dúvida]** A entrega ficou como `?mapa=teste` (mesmo jogo, mapa e saves de teste), escolha de Claude para poder começar; o autor confirma
-  ou pede outra forma.
+- **[dúvida]** Como entregar a cópia fechada (outra pasta, outra página do site, ou o mesmo jogo com um espaço de save de teste): o autor
+  decide quando for ao computador.
 - **[dúvida]** Onde fica o GDD e em que formato, para ligar a este registro.
