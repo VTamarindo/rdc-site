@@ -503,7 +503,8 @@
         var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], c0 = C.chanceMilagre(world, p);
         confere(/ainda não existem/.test(sim.milagre(st, 'apagar')), 'saiu desligado');
         st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id };
-        confere(Math.abs(c0 - 0.05) < 1e-9, 'base ' + c0); p.attr.fe = 2; confere(Math.abs(C.chanceMilagre(world, p) - 0.06) < 1e-9, 'fé');
+        confere(Math.abs(c0 - 0.05) < 1e-9, 'base ' + c0); p.attr.fe = 1; confere(Math.abs(C.chanceMilagre(world, p) - 0.0525) < 1e-9, 'fé 1: ' + C.chanceMilagre(world, p));
+        p.attr.fe = 5; confere(Math.abs(C.chanceMilagre(world, p) - 0.05 * Math.pow(1.05, 5)) < 1e-9, 'fé 5: ' + C.chanceMilagre(world, p));
         p.attr.fe = 1000; confere(sim.milagre(st, 'apagar') === '' && !m.alive && p.milCd.apagar === 60, 'apagar');
         confere(/esgotado/.test(sim.milagre(st, 'apagar')), 'sem espera');
         p.hp = 1; p.poison = { t: 5 }; confere(sim.milagre(st, 'bencao') === '' && !p.poison, 'bênção');
@@ -527,7 +528,7 @@
         try { for (var i = 0; i < 3000; i++) { p.magCd = {}; p.hp = 5; p.prof.revitalizar = q; sim.lanca(st, 'revitalizar'); } } finally { sim.emit = em; }
         [0.2, 0.6, 0.2].forEach(function (c, k) { confere(Math.abs(r[k] / 3000 - c) < 0.03, 'nível 0: ' + r); });
       });
-      teste('milagre Apagar: (base + Fé) x multiplicador da criatura / nível (coelho 17,5% sem Fé), apaga de uma vez', function () {
+      teste('milagre Apagar: base x Fé x multiplicador da criatura / nível (coelho 17,5% sem Fé), apaga de uma vez', function () {
         var st = novo(), p = st.player, G = world.game;
         confere(Math.abs(C.chanceMilagre(world, p, 'coelho') - 0.175) < 1e-9, 'coelho ' + C.chanceMilagre(world, p, 'coelho'));
         confere(Math.abs(C.chanceMilagre(world, p) - G.milagres.chance.base) < 1e-9, 'sem criatura');

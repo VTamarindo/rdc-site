@@ -1491,7 +1491,7 @@
     rep: function (v) { return '+' + pct(v) + ' de reputação'; },
     manaRegen: function (v) { return '+' + pct(v) + ' na recuperação de mana'; },
     magiaDano: function (v) { return '+' + pct(v - 1) + ' no dano das magias'; },
-    milagre: function (v) { return '+' + pct(v) + ' de chance de milagre'; }
+    milagre: function (v) { return '+' + pct(v - 1) + ' sobre a chance dos milagres'; }
   };
   function effText(key, v) { return EFFECT[key] ? EFFECT[key](v) : key + ' ' + v; }
   // o que n pontos num atributo dão, com o limite de game.json

@@ -488,7 +488,7 @@
       move: 1 + (b.move || 0), regen: 1 + (b.regen || 0), xp: 1 + (b.xp || 0), potion: 1 + (b.potion || 0),
       gather: gby, buy: 1 - (b.discount || 0), sell: 1 + (b.markup || 0), rep: 1 + (b.rep || 0),
       bag: G.settings.bagCapacity + Math.floor((b.bag || 0) + 1e-9),
-      magiaDano: mu.magiaDano || 1, manaRegen: 1 + (b.manaRegen || 0), milagre: b.milagre || 0
+      magiaDano: mu.magiaDano || 1, manaRegen: 1 + (b.manaRegen || 0), milagre: mu.milagre || 1
     };
   }
   // bicho: o perfil vem direto de game.json
@@ -677,11 +677,11 @@
   function nivelMagia(w, p, id) { return nivelDe(w.game, (p.prof && p.prof[id]) || 0); }
   function proficiencia(w, p, id) { return efeitoMaestria(w.game, nivelMagia(w, p, id).lv); }
   function nivelBicho(k) { return k && k.nivel > 0 ? k.nivel : 1; } // nível da criatura (monsters.*.nivel)
-  // chance de um milagre acontecer: a base mais a Fé, sem meio-termo (milagres.chance). Numa criatura (kind), vezes o multiplicador
+  // chance de um milagre acontecer: a base vezes a Fé (cada ponto, +5% sobre a chance atual), sem meio-termo (milagres.chance). Numa criatura (kind), vezes o multiplicador
   // de milagres dela (monsters.milagre, 1 se faltar) dividido pelo nível dela elevado a milagres.nivelPeso; até milagres.teto
   function chanceMilagre(w, p, kind) {
     var M = w.game.milagres; if (!M) { return 0; }
-    var c = M.chance.base + stats(w, p).milagre, k = kind && w.game.monsters[kind];
+    var c = M.chance.base * stats(w, p).milagre, k = kind && w.game.monsters[kind];
     if (k) { c *= (typeof k.milagre === 'number' ? k.milagre : 1) / Math.pow(nivelBicho(k), typeof M.nivelPeso === 'number' ? M.nivelPeso : 1); }
     return Math.min(typeof M.teto === 'number' ? M.teto : 1, c);
   }
