@@ -499,11 +499,23 @@
         for (i = 0; i < N; i++) { d = world.game.items[C.novaPeca(world.game, st, 'sapatos_couro', null, [0, 0, 0, 1, 0])]; if (d.q >= 5) { alta++; } n++; }
         confere(Math.abs(alta / n - (1 - 0.96 * 0.96)) < 0.015, 'radiante ou melhor: ' + alta / n);
       });
+      teste('milagre: só ligado, a chance é a da Fé, sem meio-termo, e esperar vale mesmo falhando', function () {
+        var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], c0 = C.chanceMilagre(world, p);
+        confere(/ainda não existem/.test(sim.milagre(st, 'apagar')), 'saiu desligado');
+        st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id };
+        confere(Math.abs(c0 - 0.05) < 1e-9, 'base ' + c0); p.attr.fe = 2; confere(Math.abs(C.chanceMilagre(world, p) - 0.06) < 1e-9, 'fé');
+        p.attr.fe = 1000; confere(sim.milagre(st, 'apagar') === '' && !m.alive && p.milCd.apagar === 60, 'apagar');
+        confere(/esgotado/.test(sim.milagre(st, 'apagar')), 'sem espera');
+        p.hp = 1; p.poison = { t: 5 }; confere(sim.milagre(st, 'bencao') === '' && !p.poison, 'bênção');
+        p.attr.fe = 0; p.milCd = {}; p.hp = 1; var r = 0; st.rng = 7;
+        for (var i = 0; i < 40; i++) { p.milCd = {}; p.hp = 1; sim.milagre(st, 'bencao'); if (p.hp > 1) { r++; } }
+        confere(r < 10, 'base 5%: ' + r + ' de 40');
+      });
       teste('magia: só ligada, gasta mana ou espera, treina 1 (meio na macro) e pode falhar', function () {
         var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], M = world.game.magias;
         confere(/ainda não existem/.test(sim.lanca(st, 'bola_de_fogo')), 'saiu desligada');
         st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; m.hp = 1e6;
-        confere(st.magias.limite === 'espera', 'o limite de fábrica é ' + st.magias.limite); st.magias.limite = 'mana';
+        confere(st.magias.limite === 'mana', 'o limite de fábrica é ' + st.magias.limite);
         confere(sim.lanca(st, 'bola_de_fogo') === '' && p.mana === M.mana.base - 8 && p.prof.bola_de_fogo === 1, 'mana ' + p.mana);
         p.mana = 2; confere(/Mana/.test(sim.lanca(st, 'bola_de_fogo')) && p.prof.bola_de_fogo === 1, 'sem mana e saiu');
         st.magias.limite = 'espera'; confere(sim.lanca(st, 'bola_de_fogo') === '' && p.mana === 2 && p.magCd.bola_de_fogo === 6, 'espera');
@@ -515,31 +527,34 @@
         try { for (var i = 0; i < 3000; i++) { p.magCd = {}; p.hp = 5; p.prof.revitalizar = q; sim.lanca(st, 'revitalizar'); } } finally { sim.emit = em; }
         [0.2, 0.6, 0.2].forEach(function (c, k) { confere(Math.abs(r[k] / 3000 - c) < 0.03, 'nível 0: ' + r); });
       });
-      teste('milagre Apagar: chance x multiplicador da criatura (coelho 17,5% no nível 1), apaga de uma vez', function () {
-        var st = novo(), p = st.player, G = world.game, d = G.magias.lista.apagar;
-        confere(Math.abs(C.chanceMilagre(world, p, 'apagar', 'coelho') - 0.175) < 1e-9, 'coelho ' + C.chanceMilagre(world, p, 'apagar', 'coelho'));
-        confere(C.chanceMilagre(world, p, 'apagar', 'troll') < C.chanceMilagre(world, p, 'apagar', 'lobo'), 'troll mais fácil que lobo');
-        var tr = G.monsters.troll, nv = tr.nivel, antes = C.chanceMilagre(world, p, 'apagar', 'troll');
-        try { tr.nivel = 2; confere(Math.abs(C.chanceMilagre(world, p, 'apagar', 'troll') - antes * nv / 2) < 1e-9, 'troll de nível 2 não cedeu mais'); } finally { tr.nivel = nv; }
+      teste('milagre Apagar: (base + Fé) x multiplicador da criatura / nível (coelho 17,5% sem Fé), apaga de uma vez', function () {
+        var st = novo(), p = st.player, G = world.game;
+        confere(Math.abs(C.chanceMilagre(world, p, 'coelho') - 0.175) < 1e-9, 'coelho ' + C.chanceMilagre(world, p, 'coelho'));
+        confere(Math.abs(C.chanceMilagre(world, p) - G.milagres.chance.base) < 1e-9, 'sem criatura');
+        confere(C.chanceMilagre(world, p, 'troll') < C.chanceMilagre(world, p, 'lobo'), 'troll mais fácil que lobo');
+        var tr = G.monsters.troll, nv = tr.nivel, antes = C.chanceMilagre(world, p, 'troll');
+        try { tr.nivel = 2; confere(Math.abs(C.chanceMilagre(world, p, 'troll') - antes * nv / 2) < 1e-9, 'troll de nível 2 não cedeu mais'); } finally { tr.nivel = nv; }
         confere(C.nivelBicho(G.monsters.coelho) === 1 && C.nivelBicho(G.monsters.lobo) === 2 && C.nivelBicho(G.monsters.troll) === 5, 'níveis');
-        p.prof.apagar = golpesAte(G.maestria.niveis); confere(C.chanceMilagre(world, p, 'apagar', 'coelho') <= d.teto, 'passou do teto');
-        p.prof.apagar = 0; st.magias.on = true;
+        p.attr.fe = 2; confere(C.chanceMilagre(world, p, 'coelho') > 0.175, 'a Fé não somou'); p.attr.fe = 0;
+        st.magias.on = true;
         var m = st.mobs.filter(function (x) { return x.alive && x.kind === 'coelho'; })[0], vivos = 0, n = 2000;
-        for (var i = 0; i < n; i++) { m.alive = true; m.hp = G.monsters.coelho.hp; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; p.magCd = {}; p.prof.apagar = 0; sim.lanca(st, 'apagar'); if (m.alive) { vivos++; confere(m.hp === G.monsters.coelho.hp, 'falhou e tirou vida'); } }
+        for (var i = 0; i < n; i++) { m.alive = true; m.hp = G.monsters.coelho.hp; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; p.milCd = {}; sim.milagre(st, 'apagar'); if (m.alive) { vivos++; confere(m.hp === G.monsters.coelho.hp, 'falhou e tirou vida'); } }
         confere(Math.abs(1 - vivos / n - 0.175) < 0.03, 'apagou ' + (1 - vivos / n));
       });
       teste('cura com alvo escolhido: em si, num bicho ferido, recusa quem está cheio ou longe; barra rápida no save', function () {
         var st = novo(), p = st.player, G = world.game, m = st.mobs.filter(function (x) { return x.alive; })[0];
-        confere(st.magias.barra.join() === Object.keys(G.magias.lista).join() && typeof st.magias.clique === 'object', 'barra do jogo novo');
+        confere(st.magias.barra.join() === Object.keys(G.magias.lista).concat(Object.keys(G.milagres.lista)).join() && typeof st.magias.clique === 'object', 'barra do jogo novo');
         st.magias.on = true; p.prof.revitalizar = golpesAte(G.maestria.niveis); // nível alto: falha pouco
         confere(/cheia/.test(sim.lanca(st, 'revitalizar', 'si')), 'curou cheio');
         p.x = m.x + 2; p.z = m.z; m.hp = G.monsters[m.kind].hp;
         confere(/não precisa/.test(sim.lanca(st, 'revitalizar', m.id)), 'curou bicho cheio');
         var curou = false;
-        for (var i = 0; i < 40 && !curou; i++) { p.magCd = {}; m.hp = 1; sim.lanca(st, 'revitalizar', m.id); curou = m.hp > 1; }
+        for (var i = 0; i < 40 && !curou; i++) { p.magCd = {}; p.mana = 1e3; m.hp = 1; sim.lanca(st, 'revitalizar', m.id); curou = m.hp > 1; }
         confere(curou && m.hp <= G.monsters[m.kind].hp, 'não curou o bicho: ' + m.hp);
-        p.x = m.x + 30; p.magCd = {}; m.hp = 1; confere(/Longe/.test(sim.lanca(st, 'revitalizar', m.id)), 'curou de longe');
+        p.x = m.x + 30; p.magCd = {}; p.mana = 1e3; m.hp = 1; confere(/Longe/.test(sim.lanca(st, 'revitalizar', m.id)), 'curou de longe');
         p.magCd = {}; confere(/não vai em você/.test(sim.lanca(st, 'bola_de_fogo', 'si')), 'bola de fogo em si');
+        p.x = m.x + 2; m.hp = 1; p.attr.fe = 1000; confere(sim.milagre(st, 'bencao', m.id) === '' && m.hp === G.monsters[m.kind].hp, 'bênção no bicho: ' + m.hp);
+        p.milCd = {}; confere(/não vai em você/.test(sim.milagre(st, 'apagar', 'si')), 'apagar em si'); p.attr.fe = 0;
         st.magias.barra = ['apagar', 'nada', 'apagar']; st = NZ.settle(world, NZ.migrate(JSON.parse(JSON.stringify(st))));
         confere(st.magias.barra.join() === 'apagar', 'barra limpa: ' + st.magias.barra);
       });

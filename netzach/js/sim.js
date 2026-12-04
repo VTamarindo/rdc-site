@@ -421,7 +421,7 @@
       player: {
         name: '', x: sp.x, z: sp.z, yaw: Math.PI, hp: G.player.hpBase, lv: 1, xp: 0, rep: 0,
         inv: JSON.parse(JSON.stringify(G.player.startItems)), stance: 'ofensiva',
-        equip: newEquip(G, G.player.startEquip), attr: newAttr(G), pts: 0, lin: {}, linExtra: 0, maestria: {}, prof: {}, mana: null, magCd: {}, afiada: null, // prof: tentativas por magia; mana null = cheia; afiada: a pedra de amolar na arma da mão { arma, n golpes, mult } // pts: pontos de atributo ainda por gastar
+        equip: newEquip(G, G.player.startEquip), attr: newAttr(G), pts: 0, lin: {}, linExtra: 0, maestria: {}, prof: {}, mana: null, magCd: {}, milCd: {}, afiada: null, // prof: tentativas por magia; mana null = cheia; afiada: a pedra de amolar na arma da mão { arma, n golpes, mult } // pts: pontos de atributo ainda por gastar
         potCd: 0, atkCd: 0, combatT: 99, action: null, goto: null,
         mode: 'manual', mapNav: 'caminhada', // mapNav: o que o clique no mapa faz por padrão ('caminhada' ou 'macro')
         macro: { area: null, on: false, phase: 'idle', stop: '', path: null, goal: null, repath: 0 }
@@ -430,7 +430,7 @@
       nodes: {}, mobs: [], farm: {},
       stats: { kills: 0, items: {}, potions: 0, xp: 0, retreats: 0, faints: 0 },
       quests: {}, qkills: {}, flags: {}, daily: { day: '', q: {} },
-      magias: { on: false, limite: G.magias.limite, v: 2, barra: keys(G.magias.lista), clique: {} }, // magias de teste (modo desenvolvedor); barra rápida: ver migrateGear
+      magias: { on: false, limite: G.magias.limite, v: 3, barra: keys(G.magias.lista).concat(keys(G.milagres.lista)), clique: {} }, // magias de teste (modo desenvolvedor); barra rápida: ver migrateGear
       saque: [], saqueDeixa: {}, // saque no chão e o que a macro deixa de pegar (ver deixaSaque)
       nomes: {}, // nomes[id]: nome de quem substituiu a pessoa (só em saves da época em que dava para atacar a vila)
       log: []
@@ -458,7 +458,12 @@
   function stats(w, p) {
     var G = w.game, P = G.player, I = G.items, A = G.attributes, b = {}, gby = {}, k, id;
     function add(key, v) { b[key] = (b[key] || 0) + v; }
-    keys(A).forEach(function (a) { var n = (p.attr && p.attr[a]) || 0; for (var e in A[a].per) { add(e, n * A[a].per[e]); } });
+    var mu = {}; // mult: cada ponto multiplica o valor atual (1.04 = +4% sobre o que já tem, acumulando)
+    keys(A).forEach(function (a) {
+      var n = (p.attr && p.attr[a]) || 0, e;
+      for (e in A[a].per) { add(e, n * A[a].per[e]); }
+      for (e in (A[a].mult || {})) { mu[e] = (mu[e] || 1) * Math.pow(A[a].mult[e], n); }
+    });
     var lb = linBonus(w, p); for (var le in lb) { add(le, lb[le]); } // linhagem
     for (var s in p.equip) {
       var it = p.equip[s] && I[p.equip[s]]; if (!it || it.quebrada) { continue; } // quebrada: vestida, mas não protege nem dá bônus
@@ -482,7 +487,8 @@
       crit: Math.min(1, P.critBase + (b.crit || 0) + (C ? critMaestria(w, p, wp.class, naMacro(p)) : 0)), critMult: P.critMult + (b.critMult || 0), def: P.defBase + (b.def || 0),
       move: 1 + (b.move || 0), regen: 1 + (b.regen || 0), xp: 1 + (b.xp || 0), potion: 1 + (b.potion || 0),
       gather: gby, buy: 1 - (b.discount || 0), sell: 1 + (b.markup || 0), rep: 1 + (b.rep || 0),
-      bag: G.settings.bagCapacity + Math.floor((b.bag || 0) + 1e-9)
+      bag: G.settings.bagCapacity + Math.floor((b.bag || 0) + 1e-9),
+      magiaDano: mu.magiaDano || 1, manaRegen: 1 + (b.manaRegen || 0), milagre: b.milagre || 0
     };
   }
   // bicho: o perfil vem direto de game.json
@@ -671,10 +677,13 @@
   function nivelMagia(w, p, id) { return nivelDe(w.game, (p.prof && p.prof[id]) || 0); }
   function proficiencia(w, p, id) { return efeitoMaestria(w.game, nivelMagia(w, p, id).lv); }
   function nivelBicho(k) { return k && k.nivel > 0 ? k.nivel : 1; } // nível da criatura (monsters.*.nivel)
-  // milagre (tipo apagar): chance de apagar a criatura = chance da proficiência x o multiplicador dela (monsters.milagre) / nível^nivelPeso, até o teto
-  function chanceMilagre(w, p, id, kind) {
-    var d = w.game.magias.lista[id], k = w.game.monsters[kind], mult = (k && typeof k.milagre === 'number' ? k.milagre : 1) / Math.pow(nivelBicho(k), typeof w.game.magias.nivelPeso === 'number' ? w.game.magias.nivelPeso : 1);
-    return Math.min(d.teto || 1, entre(d.chance, proficiencia(w, p, id)) * mult);
+  // chance de um milagre acontecer: a base mais a Fé, sem meio-termo (milagres.chance). Numa criatura (kind), vezes o multiplicador
+  // de milagres dela (monsters.milagre, 1 se faltar) dividido pelo nível dela elevado a milagres.nivelPeso; até milagres.teto
+  function chanceMilagre(w, p, kind) {
+    var M = w.game.milagres; if (!M) { return 0; }
+    var c = M.chance.base + stats(w, p).milagre, k = kind && w.game.monsters[kind];
+    if (k) { c *= (typeof k.milagre === 'number' ? k.milagre : 1) / Math.pow(nivelBicho(k), typeof M.nivelPeso === 'number' ? M.nivelPeso : 1); }
+    return Math.min(typeof M.teto === 'number' ? M.teto : 1, c);
   }
   function manaMax(w, p) { var M = w.game.magias.mana; return M.base + (p.lv - 1) * M.porNivel; }
   function critMaestria(w, p, cls, macro) { var M = w.game.maestria; return (macro ? M.criticoMacro : M.critico) * maestria(w, p, cls); }
@@ -1074,8 +1083,13 @@
   };
   // quem recebe: na magia de dano, o bicho marcado; sem marca, o que está lutando mais perto ou o que está à frente
   Sim.prototype.alvoMagia = function (st, id) {
-    var w = this.w, p = st.player, d = w.game.magias.lista[id], best = null, bd = 1e9;
+    var w = this.w, p = st.player, d = w.game.magias.lista[id];
     if (d.tipo === 'cura') { return p.hp < maxHp(w, p) ? p : null; }
+    return this.alvoPerto(st, d.alcance);
+  };
+  // o bicho para uma magia ou milagre de ataque: o marcado; sem marca, o que está lutando mais perto ou o que está à frente
+  Sim.prototype.alvoPerto = function (st, alcance) {
+    var w = this.w, p = st.player, best = null, bd = 1e9, d = { alcance: alcance };
     function vale(m) { return m && m.alive && dist(p.x, p.z, m.x, m.z) <= d.alcance && w.los(p.x, p.z, m.x, m.z); }
     var marcado = p.action && p.action.type === 'attack' ? this.mobById(st, p.action.id) : null;
     if (vale(marcado)) { return marcado; }
@@ -1088,10 +1102,14 @@
     });
     return best;
   };
-  // alvo escolhido pelo jogador (modo alvo da barra rápida): 'si' = ele mesmo, ou o id de um bicho. Devolve { alvo } ou { motivo }
+  // alvo escolhido pelo jogador (modo alvo da barra rápida), numa magia ou milagre: 'si' = ele mesmo, ou o id de um bicho.
+  // Devolve { alvo } ou { motivo }. Os positivos (cura e bênção) vão em quem precisa; os outros, só em bicho
   Sim.prototype.alvoEscolhido = function (st, id, quem) {
-    var w = this.w, p = st.player, d = w.game.magias.lista[id], cura = d.tipo === 'cura';
-    if (quem === 'si') { return !cura ? { motivo: d.name + ' não vai em você.' } : p.hp < maxHp(w, p) ? { alvo: p } : { motivo: 'Você já está com a vida cheia.' }; }
+    var w = this.w, p = st.player, d = w.game.magias.lista[id] || w.game.milagres.lista[id], cura = d.tipo === 'cura' || d.tipo === 'bencao';
+    if (quem === 'si') {
+      if (!cura) { return { motivo: d.name + ' não vai em você.' }; }
+      return p.hp < maxHp(w, p) || (d.tipo === 'bencao' && p.poison) ? { alvo: p } : { motivo: d.tipo === 'bencao' ? 'Você não precisa de bênção agora.' : 'Você já está com a vida cheia.' };
+    }
     var m = this.mobById(st, quem);
     if (!m || !m.alive) { return { motivo: 'Nenhum alvo.' }; }
     if (dist(p.x, p.z, m.x, m.z) > (d.alcance || 10) || !w.los(p.x, p.z, m.x, m.z)) { return { motivo: 'Longe demais ou fora da vista.' }; }
@@ -1109,18 +1127,47 @@
     if (typeof p.mana !== 'number') { p.mana = manaMax(w, p); }
     if (st.magias.limite !== 'espera') { p.mana -= d.mana; }
     if (st.magias.limite !== 'mana') { p.magCd[id] = d.espera; }
-    var f = d.tipo === 'apagar' ? (rnd(st) < chanceMilagre(w, p, id, alvo.kind) ? 1 : 0) : sorteAcerto(st, M.acerto, proficiencia(w, p, id), M.fraco), lv = nivelMagia(w, p, id).lv, v = d.dmg || d.cura, n = 0;
+    var f = sorteAcerto(st, M.acerto, proficiencia(w, p, id), M.fraco), lv = nivelMagia(w, p, id).lv, v = d.dmg || d.cura, n = 0;
     p.prof[id] = (p.prof[id] || 0) + treino(w, p);
-    if (f && d.tipo === 'apagar') { n = Math.max(1, Math.ceil(alvo.hp)); }
-    else if (f) { n = Math.max(1, Math.round(entre(v, rnd(st)) * f * (d.tipo === 'dano' ? 1 - armorCut(w, mobStats(G.monsters[alvo.kind]).def) : 1))); }
+    if (f) { n = Math.max(1, Math.round(entre(v, rnd(st)) * f * (d.tipo === 'dano' ? 1 - armorCut(w, mobStats(G.monsters[alvo.kind]).def) : 1))); }
+    if (f && d.tipo === 'dano') { n = Math.max(1, Math.round(n * stats(w, p).magiaDano)); } // atributo Magia
     if (d.tipo === 'cura') { var cheia = alvo === p ? maxHp(w, p) : G.monsters[alvo.kind].hp; n = Math.min(n, Math.max(0, Math.ceil(cheia - alvo.hp))); alvo.hp = Math.min(cheia, alvo.hp + n); }
     this.emit(st, { type: 'magia', id: id, cura: d.tipo === 'cura', alvo: alvo === p ? null : alvo.id, x: alvo.x, z: alvo.z, n: n, fraca: f > 0 && f < 1, falhou: !f });
     if (nivelMagia(w, p, id).lv > lv) {
-      var c = chances(M.acerto, proficiencia(w, p, id)), txt = d.tipo === 'apagar' ? 'Agora apaga um coelho ' + Math.round(chanceMilagre(w, p, id, 'coelho') * 100) + '% das vezes.' : 'Agora falha ' + Math.round(c.erra * 100) + '% das vezes.';
-      this.log(st, 'Proficiência em ' + d.name.toLowerCase() + ': nível ' + (lv + 1) + ' de ' + G.maestria.niveis + '. ' + txt);
+      var c = chances(M.acerto, proficiencia(w, p, id));
+      this.log(st, 'Proficiência em ' + d.name.toLowerCase() + ': nível ' + (lv + 1) + ' de ' + G.maestria.niveis + '. Agora falha ' + Math.round(c.erra * 100) + '% das vezes.');
       this.emit(st, { type: 'proficiencia', id: id, lv: lv + 1 });
     }
     if (d.tipo !== 'cura') { p.combatT = 0; alvo.fight = true; if (n) { this.fere(st, alvo, n); } }
+    return '';
+  };
+
+  // ---------- milagres (teste, junto com as magias) ----------
+  // Sem mana: cada tentativa cansa e põe o milagre em espera, acertando ou não. Sem meio-termo, sem maestria; a chance é a da Fé.
+  // Falhar não tem efeito ruim: não conta como ataque, e o inimigo nem percebe.
+  Sim.prototype.impedeMilagre = function (st, id) {
+    var p = st.player, M = this.w.game.milagres, d = M && M.lista[id];
+    if (!d || !st.magias || !st.magias.on) { return 'Os milagres ainda não existem neste mundo.'; }
+    if (p.milCd[id] > 0) { return d.name + ': você ainda está esgotado. Espere ' + fmtLeft(p.milCd[id]) + '.'; }
+    return '';
+  };
+  // quem (opcional): o alvo escolhido na barra rápida ('si' ou o id de um bicho); sem ele, o Apagar vai no bicho à frente e a bênção em você.
+  // No Apagar, a chance leva em conta a criatura (multiplicador e nível, ver chanceMilagre)
+  Sim.prototype.milagre = function (st, id, quem) {
+    var w = this.w, p = st.player, d = w.game.milagres.lista[id], motivo = this.impedeMilagre(st, id), alvo = null;
+    if (motivo) { return motivo; }
+    if (quem !== undefined && quem !== null) { var esc = this.alvoEscolhido(st, id, quem); if (!esc.alvo) { return esc.motivo; } alvo = esc.alvo; }
+    else if (d.tipo === 'apagar') { alvo = this.alvoPerto(st, d.alcance); if (!alvo) { return 'Nenhum alvo à vista.'; } }
+    else if (p.hp >= maxHp(w, p) && !p.poison) { return 'Você não precisa de bênção agora.'; }
+    else { alvo = p; }
+    p.milCd[id] = d.espera;
+    var ok = rnd(st) < chanceMilagre(w, p, d.tipo === 'apagar' ? alvo.kind : null), bicho = alvo !== p;
+    this.emit(st, { type: 'milagre', id: id, alvo: bicho ? alvo.id : null, x: alvo.x, z: alvo.z, ok: ok });
+    if (!ok) { this.log(st, d.name + ': o milagre não veio.'); return ''; }
+    this.log(st, d.name + ': o milagre aconteceu.');
+    if (d.tipo === 'apagar') { p.combatT = 0; this.fere(st, alvo, alvo.hp + 1); }
+    else if (bicho) { alvo.hp = w.game.monsters[alvo.kind].hp; } // bênção num bicho: a vida inteira
+    else { p.hp = maxHp(w, p); p.poison = null; } // bênção: cura todo estado (hoje, o veneno) e a vida inteira
     return '';
   };
 
@@ -1478,7 +1525,8 @@
     if (luta && !p.luta) { p.atkMax = stats(w, p).interval; p.atkCd = Math.max(p.atkCd, p.atkMax); }
     p.luta = luta;
     if (st.magias && st.magias.on) {
-      var mm = manaMax(w, p); p.mana = Math.min(mm, (typeof p.mana === 'number' ? p.mana : mm) + G.magias.mana.porSeg * dt);
+      var mm = manaMax(w, p); p.mana = Math.min(mm, (typeof p.mana === 'number' ? p.mana : mm) + G.magias.mana.porSeg * stats(w, p).manaRegen * dt);
+      for (var ml in p.milCd) { if (p.milCd[ml] > 0) { p.milCd[ml] = Math.max(0, p.milCd[ml] - dt); } }
       for (var mg in p.magCd) { if (p.magCd[mg] > 0) { p.magCd[mg] = Math.max(0, p.magCd[mg] - dt); } }
     }
     if (p.poison) { // envenenado não se recupera sozinho
@@ -1896,12 +1944,13 @@
     if (p.afiada === undefined) { p.afiada = null; }
     if (!p.prof || typeof p.prof !== 'object') { p.prof = {}; } // tentativas por magia
     if (!p.magCd || typeof p.magCd !== 'object') { p.magCd = {}; }
+    if (!p.milCd || typeof p.milCd !== 'object') { p.milCd = {}; } // espera dos milagres
     if (p.mana === undefined) { p.mana = null; }
     if (!st.magias || typeof st.magias !== 'object') { st.magias = { on: false }; }
-    if (st.magias.v !== 2) { st.magias.v = 2; st.magias.limite = G.magias.limite; } // por enquanto, só o tempo de espera
-    // barra rápida: quais magias aparecem, em ordem (as teclas 1 a 9 seguem esta ordem), e o que o clique faz nas de cura ('alvo' ou 'si')
-    if (!Array.isArray(st.magias.barra)) { st.magias.barra = keys(G.magias.lista); }
-    st.magias.barra = st.magias.barra.filter(function (id, i, a) { return G.magias.lista[id] && a.indexOf(id) === i; });
+    if (st.magias.v !== 3) { st.magias.v = 3; st.magias.limite = G.magias.limite; } // decidido: as magias gastam só mana
+    // barra rápida: quais magias e milagres aparecem, em ordem (as teclas 1 a 9 seguem esta ordem), e o que o clique faz nos positivos ('alvo' ou 'si')
+    if (!Array.isArray(st.magias.barra)) { st.magias.barra = keys(G.magias.lista).concat(keys(G.milagres.lista)); }
+    st.magias.barra = st.magias.barra.filter(function (id, i, a) { return (G.magias.lista[id] || G.milagres.lista[id]) && a.indexOf(id) === i; });
     if (!st.magias.clique || typeof st.magias.clique !== 'object') { st.magias.clique = {}; }
     if (!st.lojas || typeof st.lojas !== 'object') { st.lojas = {}; }
     if (!p.equip) {

@@ -204,13 +204,15 @@
     "anel3": { "name": "Anel", "type": "anel" }
   },
   "attributes": {
-    "_nota": "Cada ponto soma 'per' ao efeito; 'cap' limita o efeito somado (atributo + itens). Pontos por nível em player.pointsPerLevel. Efeitos: melee/ranged = dano (fração), crit = chance, hp = vida, regen = recuperação, move = passo, haste = ritmo de ataque (o intervalo divide por 1 + haste), xp, potion = cura da poção, gather = ritmo de coleta, bag = casas da bolsa, discount/markup = preço ao comprar/vender, rep = reputação.",
+    "_nota": "Cada ponto soma 'per' ao efeito; 'mult' multiplica o valor atual a cada ponto (1.04 = +4% sobre o que já tem, acumulando); 'cap' limita o efeito somado (atributo + itens). Pontos por nível em player.pointsPerLevel. Efeitos: melee/ranged = dano (fração), crit = chance, hp = vida, regen = recuperação, move = passo, haste = ritmo de ataque (o intervalo divide por 1 + haste), xp, potion = cura da poção, gather = ritmo de coleta, bag = casas da bolsa, discount/markup = preço ao comprar/vender, rep = reputação, manaRegen = a mana volta mais depressa, magiaDano = dano das magias (multiplicador), milagre = chance somada dos milagres (milagres.chance).",
     "forca": { "name": "Força", "desc": "Golpes de espada, machado e de mãos nuas tiram mais vida, e a bolsa carrega mais.", "per": { "melee": 0.04, "bag": 0.5 } },
     "destreza": { "name": "Destreza", "desc": "Flechas tiram mais vida, e qualquer arma acerta mais golpes críticos.", "per": { "ranged": 0.05, "crit": 0.005 }, "cap": { "crit": 0.5 } },
     "constituicao": { "name": "Constituição", "desc": "Mais vida máxima, e a vida volta mais depressa fora de combate.", "per": { "hp": 3, "regen": 0.04 } },
     "velocidade": { "name": "Velocidade", "desc": "Anda mais depressa e ataca com menos tempo entre um golpe e outro.", "per": { "move": 0.015, "haste": 0.015 }, "cap": { "move": 0.6 } },
     "inteligencia": { "name": "Inteligência", "desc": "Aprende mais com cada luta e missão, tira mais proveito das poções e coleta mais depressa, também com a macro.", "per": { "xp": 0.02, "potion": 0.03, "gather": 0.015 } },
-    "carisma": { "name": "Carisma", "desc": "Os mercadores cobram menos e pagam mais, e a vila reconhece mais a sua ajuda (reputação).", "per": { "discount": 0.01, "markup": 0.01, "rep": 0.03 }, "cap": { "discount": 0.3, "markup": 0.3 } }
+    "carisma": { "name": "Carisma", "desc": "Os mercadores cobram menos e pagam mais, e a vila reconhece mais a sua ajuda (reputação).", "per": { "discount": 0.01, "markup": 0.01, "rep": 0.03 }, "cap": { "discount": 0.3, "markup": 0.3 } },
+    "magia": { "name": "Magia", "desc": "As magias tiram mais vida, e a mana volta mais depressa.", "per": { "manaRegen": 0.003 }, "mult": { "magiaDano": 1.04 } },
+    "fe": { "name": "Fé", "desc": "Os milagres acontecem mais vezes.", "per": { "milagre": 0.005 } }
   },
   "combat": {
     "_nota": "Todo combatente (jogador, bicho e, depois, aldeão hostil) usa o mesmo golpe: dano sorteado entre dmg[0] e dmg[1], vezes a postura de quem bate e a de quem apanha, vezes critMult se for crítico, e a armadura tira a fração def / (def + armorK). Mínimo de 1.",
@@ -266,7 +268,7 @@
       { "id": "besta", "nome": "Besta", "familia": "Longa distância", "breve": true },
       { "id": "magia_branca", "nome": "Magia branca", "familia": "Magia branca", "magias": ["revitalizar"] },
       { "id": "magia_negra", "nome": "Magia negra", "familia": "Magia negra", "magias": ["bola_de_fogo"] },
-      { "id": "fe", "nome": "Fé (milagres)", "familia": "Fé", "magias": ["apagar"] }
+      { "id": "fe", "nome": "Fé (milagres)", "familia": "Fé", "milagres": ["apagar", "bencao"] }
     ],
     "linhagem": {
       "_nota": "Linhagem estilo Path of Exile, SÓ PARA TESTE: grade de 4 anéis (20 nós cada) com 5 pontos iniciais (um por zona) no anel de fora e 5 pedras-chave no centro. Todos os números e nomes são placeholders. t: s = inicial (grátis), p = pequeno, n = notável, k = pedra-chave; z = zona (0 a 4, na ordem de zonas); ef = efeito (chaves de attributes: melee, ranged, crit, hp, regen, move, haste, xp, potion, def...); liga = pares ligados. Pontos: pontosBase + pontosPorNivel por nível acima do 1. Custo de cada nó = arredondado para cima de custo.base x (1 + custo.cresce x nós já comprados); o inicial é grátis.",
@@ -491,16 +493,24 @@
     }
   },
   "magias": {
-    "_nota": "Magias de teste (só no modo desenvolvedor, st.magias.on). Números provisórios. limite (do save, st.magias.limite): 'mana', 'espera' ou 'ambos'. acerto: chance de sair inteira, fraca (fraco x o efeito) ou falhar, do nível 1 ao último de proficiência. Cada tentativa com alvo válido gasta e treina, mesmo falhando. Barra rápida (st.magias.barra e st.magias.clique, no save): as de cura têm dois acessos, um clique e dois cliques seguidos; o clique pode ser o modo alvo (clicar em quem curar) ou em si, e dois cliques fazem o outro. Botão direito no botão configura (ou tira da barra). Milagre (tipo apagar): não tem raspão; a chance de apagar o bicho de uma vez é chance (do nível 1 ao último de proficiência) x o multiplicador de milagres da criatura (monsters.milagre, 1 se faltar) / o nível dela elevado a nivelPeso, até o teto.",
-    "nivelPeso": 1,
+    "_nota": "Magias de teste (só no modo desenvolvedor, st.magias.on). Números provisórios. limite (do save, st.magias.limite): 'mana', 'espera' ou 'ambos'; decidido: as magias gastam só mana (a espera fica para os milagres). Barra rápida (st.magias.barra e st.magias.clique, no save): magias e milagres, na ordem escolhida (teclas 1 a 9); os positivos (cura e bênção) têm dois acessos, um clique e dois cliques seguidos: o clique pode ser o modo alvo (clicar em quem receber) ou em si, e dois cliques fazem o outro. Botão direito no botão configura. acerto: chance de sair inteira, fraca (fraco x o efeito) ou falhar, do nível 1 ao último de proficiência. Cada tentativa com alvo válido gasta e treina, mesmo falhando.",
     "mana": { "base": 20, "porNivel": 2, "porSeg": 0.4 },
-    "limite": "espera",
+    "limite": "mana",
     "acerto": { "cheio": [0.2, 0.35], "raspao": [0.6, 0.6] },
     "fraco": 0.5,
     "lista": {
       "bola_de_fogo": { "name": "Bola de fogo", "tipo": "dano", "dmg": [10, 16], "alcance": 10, "mana": 8, "espera": 6, "desc": "Uma esfera de fogo num inimigo à vista." },
-      "revitalizar": { "name": "Revitalizar", "tipo": "cura", "cura": [14, 20], "alcance": 10, "mana": 10, "espera": 10, "desc": "Devolve um pouco de vida. Um clique escolhe em quem (modo alvo); dois cliques seguidos curam você. Botão direito: configurar." },
-      "apagar": { "name": "Apagar", "tipo": "apagar", "chance": [0.05, 0.15], "teto": 0.9, "alcance": 10, "mana": 12, "espera": 8, "desc": "Um milagre: a criatura à vista some de uma vez, se a fé bastar. Criaturas pequenas cedem mais fácil." }
+      "revitalizar": { "name": "Revitalizar", "tipo": "cura", "cura": [14, 20], "alcance": 10, "mana": 10, "espera": 10, "desc": "Devolve um pouco de vida. Um clique escolhe em quem (modo alvo); dois cliques seguidos curam você. Botão direito: configurar." }
+    }
+  },
+  "milagres": {
+    "_nota": "Milagres (teste, junto com as magias do modo desenvolvedor). Não gastam mana: cada tentativa cansa e põe o milagre em espera, acertando ou não, porque é um poder enorme e deve ser um recurso extra, não algo com que se conte. A chance de acontecer é chance.base + a Fé (attributes.fe → milagre), sem meio-termo e sem maestria. No Apagar, ela ainda vai vezes o multiplicador de milagres da criatura (monsters.milagre, 1 se faltar) e dividida pelo nível dela (monsters.nivel) elevado a nivelPeso, até o teto: o coelho (nível 1, milagre 3.5) cede 17,5% sem Fé, e um chefe de nível baixo cede mais que um de nível alto. A bênção também vai num bicho, pelo modo alvo da barra rápida (devolve a vida inteira dele). Falhar não tem efeito ruim: o inimigo nem percebe. espera em segundos (PROVISÓRIA).",
+    "chance": { "base": 0.05 },
+    "nivelPeso": 1,
+    "teto": 1,
+    "lista": {
+      "apagar": { "name": "Apagar", "tipo": "apagar", "alcance": 10, "espera": 60, "desc": "Extingue um inimigo da existência." },
+      "bencao": { "name": "Bênção divina", "tipo": "bencao", "espera": 120, "desc": "Cura qualquer alteração de estado e devolve a vida inteira. Um clique escolhe em quem (modo alvo); dois cliques seguidos abençoam você." }
     }
   },
   "oficina": {
@@ -549,7 +559,7 @@
         }
       ]
     },
-    "_fauna": "nivel = o nível da criatura (1 se faltar). milagre = multiplicador próprio da chance dos milagres (magias.lista, tipo apagar): a chance é a da proficiência x milagre / nivel^magias.nivelPeso, então um chefe de nível baixo cede mais que um de nível alto. O coelho (nível 1, milagre 3.5) cede 17,5% com proficiência 1. prepara = segundos parado armando o golpe (a finta), dentro do interval; quem sair do alcance nesse tempo escapa. Bichos das regiões: spot = tipo do ponto marcado em vila.json (regions.spots.kind), count = quantos nascem em cada ponto. aggro = raio (m) em que atacam quem chega; leash = até onde perseguem a partir de casa. poison = veneno { dps, sec } a cada picada (a armadura não corta; poção e padre curam). flee = raio em que a presa foge; stamina = segundos de corrida até cansar, tiredSpeed = velocidade cansada, rest = fôlego recuperado por segundo longe do caçador.",
+    "_fauna": "nivel = o nível da criatura (1 se faltar). milagre = multiplicador próprio da chance do Apagar (milagres): a chance é (base + Fé) x milagre / nivel^milagres.nivelPeso, então um chefe de nível baixo cede mais que um de nível alto. O coelho (nível 1, milagre 3.5) cede 17,5% sem Fé. prepara = segundos parado armando o golpe (a finta), dentro do interval; quem sair do alcance nesse tempo escapa. Bichos das regiões: spot = tipo do ponto marcado em vila.json (regions.spots.kind), count = quantos nascem em cada ponto. aggro = raio (m) em que atacam quem chega; leash = até onde perseguem a partir de casa. poison = veneno { dps, sec } a cada picada (a armadura não corta; poção e padre curam). flee = raio em que a presa foge; stamina = segundos de corrida até cansar, tiredSpeed = velocidade cansada, rest = fôlego recuperado por segundo longe do caçador.",
     "lobo": { "nivel": 2, "milagre": 0.8, "name": "Lobo", "spot": "lobos", "count": 1, "hp": 80, "dmg": [7, 10], "def": 4, "crit": 0.05, "speed": 4, "wanderSpeed": 1.1, "interval": 3, "prepara": 0.18, "reach": 1.5, "aggro": 11, "xp": 34, "respawn": 300, "leash": 26, "wanderRadius": 6,
       "drops": [{ "item": "pele_lobo", "n": 1, "chance": 1 }, { "item": "carne", "n": 1, "chance": 0.5 }, { "equip": ["luvas_couro", "coifa_couro", "perneiras_couro", "sapatos_couro"], "chance": 0.17 }] },
     "escorpiao": { "nivel": 2, "milagre": 2, "name": "Escorpião", "spot": "escorpioes", "count": 4, "hp": 22, "dmg": [4, 6], "def": 8, "speed": 1.9, "wanderSpeed": 0.5, "interval": 3, "prepara": 0.18, "reach": 1.1, "aggro": 4.5, "poison": { "dps": 1, "sec": 6 }, "xp": 14, "respawn": 150, "leash": 14, "wanderRadius": 5,

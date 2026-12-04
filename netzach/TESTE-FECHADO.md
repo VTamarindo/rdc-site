@@ -57,6 +57,21 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   "Ganhar 10 pontos de linhagem" para testar.
 - Código: `js/sim.js` (seção "linhagem", `NZ.calc.linhagem`, e `stats()` soma os bônus) e `js/ui.js` (`renderLinhagem`).
 
+### Atributos Magia e Fé, e os milagres (ditos pelo autor em 4/12/2026)
+- **[decidido]** As magias gastam **só mana**; o tempo de espera fica só para os milagres.
+- **[decidido]** **Magia**: cada ponto dá +4% no dano das magias **sobre o valor atual** (acumula: 1,04 elevado aos pontos) e +0,3% na
+  recuperação de mana. (A leitura "+4% sobre o atual" é de Claude, a partir de "relativos ao atual e não ao total".)
+- **[decidido]** **Fé**: os milagres começam com 5% de chance e cada ponto soma 10% desses 5%, ou seja, +0,5% do total.
+- **[decidido]** Dois milagres: **Apagar** (extingue um inimigo da existência) e **Bênção divina** (cura qualquer alteração de estado,
+  hoje só o veneno, e devolve a vida inteira). Sem meio-termo: ou acontece ou não.
+- **[decidido]** Falhar um milagre não tem efeito ruim: não conta como ataque, e o inimigo nem percebe.
+- **[decidido]** Milagres não têm maestria nem proficiência: só a Fé decide.
+- **[decidido]** Cada tentativa, certa ou não, esgota e põe o milagre em espera (é um recurso extra, não algo com que se conte).
+- **[dúvida]** As esperas de 60 s (Apagar) e 120 s (Bênção) e o alcance de 10 do Apagar são **provisórios, de Claude**. Os ícones também (✕ e ☼).
+- Como testar: modo desenvolvedor → ligar as magias; teclas 1 e 2 são as magias, 3 e 4 os milagres. Os milagres aparecem na Maestria, na Fé.
+- Código: `data/game.json` (`attributes.magia`, `attributes.fe`, `milagres`), `js/sim.js` (`stats()` com `mult`, `chanceMilagre`, `milagre`)
+  e `js/ui.js` (barra de magias, `renderMaestria`).
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.

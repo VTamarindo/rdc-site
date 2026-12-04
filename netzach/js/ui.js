@@ -791,9 +791,14 @@
       else if (e.type === 'level') { toast('Nível ' + st.player.lv + '!'); }
       else if (e.type === 'esquiva') { floatScreen(0.5, 0.6, 'esquivou', 'errou'); }
       else if (e.type === 'magia') {
-        var cura = e.cura === undefined ? e.alvo === null : e.cura, txt = e.falhou ? 'falhou' : G.magias.lista[e.id].tipo === 'apagar' ? 'apagado' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
+        var cura = e.cura === undefined ? e.alvo === null : e.cura, txt = e.falhou ? 'falhou' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
         if (cura && e.alvo === null) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); }
         else { if (!e.falhou && !cura) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : cura ? 'cura' : 'fogo'); }
+      }
+      else if (e.type === 'milagre') {
+        if (e.ok && e.alvo && G.milagres.lista[e.id].tipo === 'apagar') { view.hit(e.alvo); }
+        var bencao = G.milagres.lista[e.id].tipo === 'bencao';
+        if (e.alvo) { floatAt(e.x, 0.9, e.z, e.ok ? (bencao ? 'bênção!' : 'apagado') : 'nada', e.ok ? (bencao ? 'cura' : 'crit') : 'errou'); } else { floatScreen(0.5, 0.6, e.ok ? 'bênção!' : 'nada', e.ok ? 'cura' : 'errou'); }
       }
       else if (e.type === 'proficiencia') { toast('Proficiência em ' + G.magias.lista[e.id].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
       else if (e.type === 'maestria') { toast('Maestria de ' + G.weaponClasses[e.cls].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
@@ -870,21 +875,24 @@
     if (openWin === 'w-map') { drawMap($('bigmap'), 560, true); mapUi(); }
   }
   // ---------- magias de teste (modo desenvolvedor; js/sim.js, lanca) ----------
-  // barra rápida: st.magias.barra = quais magias aparecem e em que ordem (as teclas 1 a 9 seguem a ordem). As de cura têm dois
-  // acessos: um clique faz o padrão (st.magias.clique[id]: 'alvo' = modo alvo, 'si' = em si) e dois cliques seguidos fazem o outro.
-  // Botão direito (ou segurar, no toque) no botão abre a configuração. No modo alvo, o clique na tela escolhe o bicho e o clique
-  // no quadro de vida (canto) escolhe você; Esc ou o botão direito sem arrastar cancelam.
-  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚', apagar: '✝' }, magiaOn = null, magiaSig = '', magiaAlvo = null, cliqueT = null, cliqueId = null, DUPLO_MS = 300, cfgMagia = null;
-  function ehCura(id) { return G.magias.lista[id].tipo === 'cura'; }
+  // barra rápida: st.magias.barra = quais magias e milagres aparecem e em que ordem (as teclas 1 a 9 seguem a ordem). Os positivos
+  // (cura e bênção) têm dois acessos: um clique faz o padrão (st.magias.clique[id]: 'alvo' = modo alvo, 'si' = em si) e dois cliques
+  // seguidos fazem o outro. Botão direito (ou segurar, no toque) no botão abre a configuração. No modo alvo, o clique na tela escolhe
+  // o bicho e o clique no quadro de vida (canto) escolhe você; Esc ou o botão direito sem arrastar cancelam.
+  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚', apagar: '✕', bencao: '☼' }, magiaOn = null, magiaSig = '', magiaAlvo = null, cliqueT = null, cliqueId = null, DUPLO_MS = 300, cfgMagia = null;
+  function ehMilagre(id) { return !!(G.milagres && G.milagres.lista[id]); }
+  function defMagia(id) { return G.magias.lista[id] || (G.milagres && G.milagres.lista[id]); }
+  function ehCura(id) { var t = defMagia(id).tipo; return t === 'cura' || t === 'bencao'; } // positivas: dois acessos
   function cliquePadrao(id) { return st.magias.clique[id] === 'si' ? 'si' : 'alvo'; }
   function magiaHud(p) {
-    var on = !!(st.magias && st.magias.on), L = G.magias.lista, ids = on ? st.magias.barra : [], lim = on && st.magias.limite, sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0);
+    var on = !!(st.magias && st.magias.on), L = G.magias.lista, MI = (G.milagres || {}).lista || {}, ids = on ? st.magias.barra : [], lim = on && st.magias.limite, sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0);
     if (on !== magiaOn || sig !== magiaSig) {
       magiaOn = on; magiaSig = sig; $('magias').hidden = !on;
       if (!on) { saiAlvo(); fechaCfgMagia(); }
       $('magias').innerHTML = on ? ids.map(function (id, i) {
+        var d = defMagia(id), mil = ehMilagre(id);
         var dica = ehCura(id) ? (cliquePadrao(id) === 'alvo' ? ' Um clique: escolher em quem; dois cliques: em você.' : ' Um clique: em você; dois cliques: escolher em quem.') : '';
-        return '<button type="button" data-magia="' + id + '" title="' + esc(L[id].name + ' (' + (i + 1) + '): ' + L[id].desc + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(L[id].name.split(' ')[0]) + '<i></i></button>';
+        return '<button type="button"' + (mil ? ' class="milagre"' : '') + ' data-magia="' + id + '" title="' + esc(d.name + ' (' + (i + 1) + '): ' + d.desc + (mil ? ' Chance pela Fé.' : '') + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(d.name.split(' ')[0]) + '<i></i></button>';
       }).join('') + (ids.length ? '' : '<button type="button" data-magia-cfg title="A barra rápida está vazia: escolha as magias">+ Magias</button>') : '';
       marcaBarra();
     }
@@ -893,7 +901,9 @@
     var mm = calc.manaMax(world, p), mana = typeof p.mana === 'number' ? p.mana : mm;
     $('mana-bar').style.width = Math.max(0, mana / mm * 100) + '%'; $('mana-t').textContent = Math.floor(mana) + ' / ' + mm + ' de mana';
     Array.prototype.forEach.call($('magias').children, function (b) {
-      var id = b.dataset.magia, d = L[id], cd = lim !== 'mana' ? (p.magCd[id] || 0) : 0;
+      var id = b.dataset.magia; if (!id) { return; }
+      if (MI[id]) { var mc = p.milCd[id] || 0; b.querySelector('i').style.height = mc / MI[id].espera * 100 + '%'; b.classList.toggle('sem', mc > 0); return; }
+      var d = L[id], cd = lim !== 'mana' ? (p.magCd[id] || 0) : 0;
       b.querySelector('i').style.height = cd / d.espera * 100 + '%';
       b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana));
     });
@@ -901,7 +911,7 @@
   function usaMagia(i) { if (st && st.magias.on) { aperta(st.magias.barra[i]); } }
   // um aperto no botão (ou na tecla): nas de cura espera DUPLO_MS para ver se vem o segundo
   function aperta(id) {
-    if (!id || !st || !st.magias.on || !G.magias.lista[id]) { return; }
+    if (!id || !st || !st.magias.on || !defMagia(id)) { return; }
     if (!ehCura(id)) { saiAlvo(); lancaMagia(id); return; }
     if (cliqueT && cliqueId === id) { clearTimeout(cliqueT); cliqueT = null; cliqueId = null; acaoMagia(id, cliquePadrao(id) === 'si' ? 'alvo' : 'si'); return; }
     clearTimeout(cliqueT); cliqueId = id;
@@ -911,20 +921,21 @@
     if (modo === 'si') { saiAlvo(); lancaMagia(id, 'si'); return; }
     if (magiaAlvo === id) { saiAlvo(); return; } // o mesmo botão de novo desarma
     magiaAlvo = id; document.body.classList.add('alvo-magia'); marcaBarra();
-    toast(G.magias.lista[id].name + ': clique em quem curar, ou no seu quadro de vida para você. Esc cancela.', 3.5);
+    toast(defMagia(id).name + ': clique em quem ' + (ehMilagre(id) ? 'abençoar' : 'curar') + ', ou no seu quadro de vida para você. Esc cancela.', 3.5);
   }
-  function lancaMagia(id, quem) { var r = sim.lanca(st, id, quem); if (r) { toast(r, 1.8); } return !r; }
+  function lancaMagia(id, quem) { var r = ehMilagre(id) ? sim.milagre(st, id, quem) : sim.lanca(st, id, quem); if (r) { toast(r, 1.8); } return !r; }
   function saiAlvo() { if (!magiaAlvo) { return; } magiaAlvo = null; document.body.classList.remove('alvo-magia'); marcaBarra(); }
   function marcaBarra() { Array.prototype.forEach.call($('magias').children, function (b) { b.classList.toggle('armada', !!magiaAlvo && b.dataset.magia === magiaAlvo); }); }
   // no modo alvo: o que foi clicado na tela recebe a magia
   function alvoClicado(ref) {
     if (!ref) { toast('Clique numa criatura, ou no seu quadro de vida para você.', 1.8); return; }
-    if (ref.type !== 'mob') { toast(refName(ref) + ' não precisa de cura.', 1.8); return; }
+    if (ref.type !== 'mob') { toast(refName(ref) + ' não precisa disso.', 1.8); return; }
     if (lancaMagia(magiaAlvo, ref.id)) { saiAlvo(); }
   }
   // configuração de um botão da barra (botão direito ou segurar)
   function abreCfgMagia(id, perto) {
-    cfgMagia = id || null; var L = G.magias.lista, el = $('magia-cfg'), h = '';
+    cfgMagia = id || null; var L = {}, el = $('magia-cfg'), h = '', k;
+    for (k in G.magias.lista) { L[k] = G.magias.lista[k]; } for (k in (G.milagres || {}).lista || {}) { L[k] = G.milagres.lista[k]; }
     if (id && ehCura(id)) {
       var pd = cliquePadrao(id);
       h += '<p class="mc-t">' + esc(L[id].name) + ': um clique</p>' +
@@ -947,8 +958,8 @@
     if (i >= 0) { b.splice(i, 1); if (magiaAlvo === id) { saiAlvo(); } } else { b.push(id); }
   }
   // milagre: a chance de apagar cada criatura que luta (as que têm vida e alcance de golpe ou fogem), da mais fácil à mais difícil
-  function chancesMilagre(p, id) {
-    return Object.keys(G.monsters).filter(function (k) { return G.monsters[k] && G.monsters[k].hp; }).map(function (k) { return { k: k, c: calc.chanceMilagre(world, p, id, k) }; })
+  function chancesMilagre(p) {
+    return Object.keys(G.monsters).filter(function (k) { return G.monsters[k] && G.monsters[k].hp; }).map(function (k) { return { k: k, c: calc.chanceMilagre(world, p, k) }; })
       .sort(function (a, b) { return b.c - a.c; }).map(function (o) { return '<li>' + esc('Apagar ' + G.monsters[o.k].name.toLowerCase() + ' (nível ' + calc.nivelBicho(G.monsters[o.k]) + '): ' + pct(o.c)) + '</li>'; }).join('');
   }
   function limiteTxt() { return { mana: 'mana', espera: 'espera', ambos: 'mana e espera' }[st.magias.limite]; }
@@ -1477,7 +1488,10 @@
     bag: function (v) { var n = Math.floor(v + 1e-9); return '+' + n + ' casa' + (n === 1 ? '' : 's') + ' na bolsa'; },
     discount: function (v) { return '−' + pct(v) + ' no preço das compras'; },
     markup: function (v) { return '+' + pct(v) + ' no que os mercadores pagam'; },
-    rep: function (v) { return '+' + pct(v) + ' de reputação'; }
+    rep: function (v) { return '+' + pct(v) + ' de reputação'; },
+    manaRegen: function (v) { return '+' + pct(v) + ' na recuperação de mana'; },
+    magiaDano: function (v) { return '+' + pct(v - 1) + ' no dano das magias'; },
+    milagre: function (v) { return '+' + pct(v) + ' de chance de milagre'; }
   };
   function effText(key, v) { return EFFECT[key] ? EFFECT[key](v) : key + ' ' + v; }
   // o que n pontos num atributo dão, com o limite de game.json
@@ -1487,6 +1501,7 @@
       var v = n * A.per[k], cap = A.cap && A.cap[k], top = cap !== undefined && v >= cap;
       out.push(effText(k, top ? cap : v) + (top ? ' (máximo)' : ''));
     }
+    for (k in (A.mult || {})) { out.push(effText(k, Math.pow(A.mult[k], n))); } // mult: cada ponto sobre o atual
     return out.join(' · ');
   }
   // linhas de descrição de um item: números da arma, armadura, bônus
@@ -1654,7 +1669,7 @@
     if (st.magias && st.magias.on) {
       rows.push(['Proficiência', Object.keys(G.magias.lista).map(function (id) {
         var m = calc.nivelMagia(world, p, id), c = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
-        return G.magias.lista[id].name + ' nível ' + m.lv + ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ', ' + (G.magias.lista[id].tipo === 'apagar' ? 'apaga um coelho ' + pct(calc.chanceMilagre(world, p, id, 'coelho')) : 'falha ' + pct(c.erra)) + ')';
+        return G.magias.lista[id].name + ' nível ' + m.lv + ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ', falha ' + pct(c.erra) + ')';
       }).join(' · ')]);
     }
     if (s.weapon) { rows.splice(1, 0, ['Quebra', pctFino(calc.chanceQuebra(world, p, s.weapon, s.cls)) + ' de chance a cada golpe']); }
@@ -1766,8 +1781,18 @@
           '<div class="bar"><i style="width:' + (m.falta ? Math.min(100, m.tem / (m.tem + m.falta) * 100) : 100) + '%"></i></div>' +
           '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' usos para o próximo nível' : 'Proficiência completa') + '</p>' +
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + (st.magias.barra.indexOf(id) >= 0) + '">' + (st.magias.barra.indexOf(id) >= 0 ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
-          '<ul>' + (G.magias.lista[id].tipo === 'apagar' ? chancesMilagre(p, id) : '<li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li>') + '</ul></div>';
+          '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
+    } else if (c.milagres) { // milagres: sem maestria, só a Fé decide
+      var chm = calc.chanceMilagre(world, p);
+      body = c.milagres.filter(function (id) { return G.milagres.lista[id]; }).map(function (id) {
+        var d = G.milagres.lista[id];
+        var naBarra = st.magias.barra.indexOf(id) >= 0;
+        return '<div class="mst-mag"><h4>' + esc(d.name) + '</h4><p class="hint">' + esc(d.desc) + '</p>' +
+          '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + naBarra + '">' + (naBarra ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
+          '<ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo' + (d.tipo === 'apagar' ? ', vezes o multiplicador da criatura e dividido pelo nível dela:' : '')) + '</li>' +
+          (d.tipo === 'apagar' ? chancesMilagre(p) : '') + '<li>' + esc('Cada tentativa esgota: espera de ' + d.espera + ' s') + '</li></ul></div>';
+      }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">Os milagres ainda são de teste: ligue as magias no modo desenvolvedor.</p>');
     } else if (c.breve || !G.weaponClasses[c.id]) {
       body = '<div class="breve" aria-hidden="true">?</div><p class="hint">Em breve</p>';
     } else {
