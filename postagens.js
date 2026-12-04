@@ -19,11 +19,15 @@
         });
       }, function () { return []; });
 
-  // junta com as notícias fixas, a mais nova primeiro
+  // cópia da última resposta no navegador: a página inicial monta na hora com ela, sem esperar o banco
+  // (uma postagem nova aparece na visita seguinte ou ao recarregar)
+  var GUARDA = 'rdc-postagens';
+  window.POSTAGENS.then(function (l) { try { localStorage.setItem(GUARDA, JSON.stringify(l)); } catch (e) { /* sem espaço: tudo bem */ } });
+  function guardadas() { try { var l = JSON.parse(localStorage.getItem(GUARDA)); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+
+  // junta com as notícias fixas, a mais nova primeiro (na hora, com a cópia guardada)
   window.POSTAGENS_JUNTA = function (fixas) {
-    return window.POSTAGENS.then(function (novas) {
-      return novas.concat(fixas || []).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
-    });
+    return guardadas().concat(fixas || []).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
   };
 
   // na lista de Novidades (noticias/index.html): põe os cartões das postagens antes das fixas
