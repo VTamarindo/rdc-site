@@ -186,11 +186,27 @@ body.touch #macro-line { top: auto; bottom: 240px; max-width: 92%; font-size: 13
 .only-touch { display: none; }
 body.touch .only-touch { display: block; }
 body.touch .only-pc { display: none; }
-#w-menu { width: min(860px, 94vw); }
-#w-menu .cols { grid-template-columns: minmax(0, 1fr) 210px; }
-.menu-side { position: sticky; top: 0; align-self: start; }
 #dev-tap { display: inline-block; touch-action: manipulation; }
-@media (max-width: 620px) { #w-menu .cols { grid-template-columns: 1fr; } .menu-side { position: static; order: -1; } }
+/* menu do jogo em páginas: a principal e as configurações estreitas; Como jogar e Atalhos largas */
+#w-menu { width: min(440px, 94vw); }
+#w-menu[data-pag="ajuda"], #w-menu[data-pag="atalhos"] { width: min(860px, 94vw); }
+#w-menu h3 { margin-top: 4px; }
+.menu-lista { gap: 8px; margin: 10px 0; }
+.menu-lista button { padding: 10px; font-size: 17px; }
+.menu-volta { width: 100%; margin-top: 12px; }
+#w-menu .menu-pag > div[id] { margin-top: 10px; }
+.menu-ajuda-txt { max-height: calc(92vh - 160px); overflow-y: auto; scrollbar-width: thin; padding-right: 6px; } /* texto: pode rolar */
+.atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 22px; margin-top: 6px; }
+.at-linha { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dotted rgba(74, 44, 20, .4); }
+.at-linha span { flex: 1; min-width: 0; }
+.at-linha .tecla { width: 78px; padding: 3px 6px; font-size: 14px; }
+.at-linha .tecla.espera { color: #f8ead0; border-color: #3a0d08; background: var(--grain), linear-gradient(#a8332a, #741711); }
+.menu-acoes { display: flex; gap: 8px; margin-top: 12px; } .menu-acoes button { flex: 1; margin: 0; }
+@media (max-height: 520px) { /* celular deitado: o menu mais compacto */
+  #w-menu { padding: 8px 14px 10px; } #w-menu header { padding-bottom: 2px; margin-bottom: 2px; } #w-menu h2 { font-size: 16px; } #w-menu h3 { margin: 2px 0; }
+  .menu-lista { gap: 5px; margin: 6px 0; } .menu-lista button { padding: 6px; font-size: 15px; } .menu-volta { margin-top: 6px; }
+  #w-menu .menu-pag > div[id] { margin-top: 4px; } #w-menu .menu-pag > .hint { margin: 4px 0 0; }
+}
 
 /* mapa: o mapa à esquerda; no meio, as missões e os botões; na borda direita, a barra de zoom em pé (+ em cima, − embaixo).
    O menu da macro fica por cima do mapa */

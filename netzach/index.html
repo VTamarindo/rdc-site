@@ -308,11 +308,77 @@
     <button type="button" data-close class="main">Continuar</button>
   </section>
 
-  <section id="w-menu" class="win principal" hidden aria-label="Menu">
-    <header><h2><span id="dev-tap">Netzach</span> · em estágio inicial de desenvolvimento</h2><button type="button" class="x" data-close>Fechar</button></header>
-    <div class="cols">
-      <div>
-        <h3>Como jogar</h3>
+  <!-- menu do jogo (Esc): páginas trocadas por data-mpag; Esc e o B do controle voltam uma página -->
+  <section id="w-menu" class="win principal" hidden aria-label="Menu" data-pag="main">
+    <header><h2><span id="dev-tap">Netzach</span> · em estágio inicial de desenvolvimento</h2></header>
+    <div class="menu-pag" data-p="main">
+      <div class="col menu-lista">
+        <button type="button" class="main" data-close>Continuar</button>
+        <button type="button" data-mpag="cfg">Configurações</button>
+        <button type="button" data-cmd="title">Voltar ao menu inicial</button>
+        <button type="button" id="menu-sair">Fechar</button>
+      </div>
+      <p class="hint">Progresso salvo <span id="save-onde">neste navegador</span>. Versão <span id="ver"></span>.</p>
+    </div>
+    <div class="menu-pag" data-p="cfg" hidden>
+      <h3>Configurações</h3>
+      <div class="col menu-lista">
+        <button type="button" id="btn-full" data-cmd="fullscreen">Tela cheia</button>
+        <button type="button" data-mpag="som">Som</button>
+        <button type="button" data-mpag="ajuda">Como jogar</button>
+        <button type="button" data-mpag="atalhos" class="only-pc">Atalhos</button>
+      </div>
+      <div id="menu-ctrl" hidden>
+        <span id="ctrl-t">Controles</span>
+        <div class="seg" role="group" aria-labelledby="ctrl-t">
+          <button type="button" data-ctrl="analogico" aria-pressed="true">Analógico</button>
+          <button type="button" data-ctrl="botoes" aria-pressed="false">Botões</button>
+        </div>
+      </div>
+      <div id="menu-pad" class="only-pad">
+        <span id="cam-t">Câmera do controle</span>
+        <div class="col" role="group" aria-labelledby="cam-t">
+          <button type="button" data-inv="x" aria-pressed="false">Inverter horizontal</button>
+          <button type="button" data-inv="y" aria-pressed="false">Inverter vertical</button>
+        </div>
+        <p id="pad-info" class="hint"></p>
+      </div>
+      <div id="dev-opts" hidden>
+        <h3>Testes</h3>
+        <div class="col">
+          <button type="button" data-dbg="away30">Simular 30 min fora</button>
+          <button type="button" data-dbg="away240">Simular 4 h fora</button>
+          <button type="button" data-dbg="away600">Simular 10 h fora (teto de 4 h)</button>
+          <button type="button" data-dbg="hurt">Perder 15 de vida</button>
+          <button type="button" data-dbg="coins">Ganhar 50 moedas</button>
+          <button type="button" data-dbg="linpts">Ganhar 10 pontos de linhagem</button>
+          <button type="button" data-dbg="nivel1">Subir 1 nível</button>
+          <button type="button" data-dbg="nivel10">Subir 10 níveis</button>
+          <button type="button" data-dbg="nivel20">Subir 20 níveis</button>
+          <button type="button" data-dbg="magias">Magias de teste: desligadas</button>
+          <button type="button" data-dbg="limite">Magia limitada por: mana</button>
+          <button type="button" data-dbg="maestria">Subir 1 nível de maestria (arma da mão)</button>
+          <button type="button" data-dbg="prof">Subir 1 nível nas duas magias</button>
+          <button type="button" data-dbg="reset" class="danger">Recomeçar do zero</button>
+        </div>
+      </div>
+      <button type="button" class="menu-volta" data-mpag="main">Voltar</button>
+    </div>
+    <!-- som: a mesma configuração da tela inicial (js/som.js) -->
+    <div class="menu-pag" data-p="som" hidden>
+      <h3>Som</h3>
+      <div class="col menu-som">
+        <button type="button" id="mcfg-som" aria-pressed="true">Som: ligado</button>
+        <label for="mcfg-musica">Música <output id="mcfg-musica-v"></output></label>
+        <input id="mcfg-musica" type="range" min="0" max="100" step="5">
+        <label for="mcfg-efeitos">Efeitos <output id="mcfg-efeitos-v"></output></label>
+        <input id="mcfg-efeitos" type="range" min="0" max="100" step="5">
+      </div>
+      <button type="button" class="menu-volta" data-mpag="cfg">Voltar</button>
+    </div>
+    <div class="menu-pag menu-ajuda" data-p="ajuda" hidden>
+      <h3>Como jogar</h3>
+      <div class="menu-ajuda-txt">
         <div class="only-pc">
           <p><b>Andar:</b> W e S, frente e trás · A e D, para os lados · ← e →, girar. Segure o botão direito do mouse e arraste para olhar; o esquerdo só interage.</p>
           <p><b>Interagir:</b> clique numa pessoa, árvore, veio, animal, plantação, vaca ou ovelha, no quadro de avisos ou no baú, ou aperte E para o que estiver à sua frente. É preciso estar perto. O combate é automático quando o alvo está ao alcance.</p>
@@ -347,56 +413,14 @@
         <p><b>Tempo fora:</b> o jogo calcula o que aconteceu enquanto você não olhava, até 4 horas.</p>
         <p class="small only-pc">M mapa · <span class="macro-ui">G macro · R regras · </span>I equipamento · B bolsa · T postura · F poção · E interagir · Esc fecha janelas ou abre o menu</p>
       </div>
-      <div class="menu-side">
-        <h3>Tela</h3>
-        <div class="col"><button type="button" id="btn-full" data-cmd="fullscreen">Tela cheia</button></div>
-        <!-- som: a mesma configuração da tela inicial (js/som.js), aqui com o jogo aberto -->
-        <h3>Som</h3>
-        <div class="col menu-som">
-          <button type="button" id="mcfg-som" aria-pressed="true">Som: ligado</button>
-          <label for="mcfg-musica">Música <output id="mcfg-musica-v"></output></label>
-          <input id="mcfg-musica" type="range" min="0" max="100" step="5">
-          <label for="mcfg-efeitos">Efeitos <output id="mcfg-efeitos-v"></output></label>
-          <input id="mcfg-efeitos" type="range" min="0" max="100" step="5">
-        </div>
-        <h3>Jogo</h3>
-        <div class="col"><button type="button" data-cmd="title">Voltar ao menu inicial</button></div>
-        <div id="menu-ctrl" hidden>
-          <span id="ctrl-t">Controles</span>
-          <div class="seg" role="group" aria-labelledby="ctrl-t">
-            <button type="button" data-ctrl="analogico" aria-pressed="true">Analógico</button>
-            <button type="button" data-ctrl="botoes" aria-pressed="false">Botões</button>
-          </div>
-        </div>
-        <div id="menu-pad" class="only-pad">
-          <span id="cam-t">Câmera do controle</span>
-          <div class="col" role="group" aria-labelledby="cam-t">
-            <button type="button" data-inv="x" aria-pressed="false">Inverter horizontal</button>
-            <button type="button" data-inv="y" aria-pressed="false">Inverter vertical</button>
-          </div>
-          <p id="pad-info" class="hint"></p>
-        </div>
-        <div id="dev-opts" hidden>
-          <h3>Testes</h3>
-          <div class="col">
-            <button type="button" data-dbg="away30">Simular 30 min fora</button>
-            <button type="button" data-dbg="away240">Simular 4 h fora</button>
-            <button type="button" data-dbg="away600">Simular 10 h fora (teto de 4 h)</button>
-            <button type="button" data-dbg="hurt">Perder 15 de vida</button>
-            <button type="button" data-dbg="coins">Ganhar 50 moedas</button>
-            <button type="button" data-dbg="linpts">Ganhar 10 pontos de linhagem</button>
-            <button type="button" data-dbg="nivel1">Subir 1 nível</button>
-            <button type="button" data-dbg="nivel10">Subir 10 níveis</button>
-            <button type="button" data-dbg="nivel20">Subir 20 níveis</button>
-            <button type="button" data-dbg="magias">Magias de teste: desligadas</button>
-            <button type="button" data-dbg="limite">Magia limitada por: mana</button>
-            <button type="button" data-dbg="maestria">Subir 1 nível de maestria (arma da mão)</button>
-            <button type="button" data-dbg="prof">Subir 1 nível nas duas magias</button>
-            <button type="button" data-dbg="reset" class="danger">Recomeçar do zero</button>
-          </div>
-        </div>
-        <p class="hint">Progresso salvo <span id="save-onde">neste navegador</span>. Versão <span id="ver"></span>.</p>
-      </div>
+      <button type="button" class="menu-volta" data-mpag="cfg">Voltar</button>
+    </div>
+    <!-- atalhos do teclado: cada ação com até duas teclas, guardados neste navegador (js/ui.js, ATALHOS) -->
+    <div class="menu-pag" data-p="atalhos" hidden>
+      <h3>Atalhos</h3>
+      <p class="hint">Clique numa tecla e aperte a nova. Delete apaga a tecla; Esc cancela. O Esc sempre abre e fecha o menu.</p>
+      <div id="atalhos" class="atalhos"></div>
+      <div class="menu-acoes"><button type="button" id="atalhos-padrao">Restaurar o padrão</button><button type="button" class="menu-volta" data-mpag="cfg">Voltar</button></div>
     </div>
   </section>
 </div>

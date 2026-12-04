@@ -763,9 +763,9 @@
     if (openWin && openWin !== 'w-report') { return false; }
     if (camp.trava()) { return false; } // a história está mostrando algo (acordar, o puxão do fazendeiro)
     // pad.sf e pad.ss: o analógico da tela; pad.gf e pad.gs: o do controle. Todos de -1 a 1
-    var f = (keys.KeyW || keys.ArrowUp || pad.fwd ? 1 : 0) - (keys.KeyS || keys.ArrowDown || pad.back ? 1 : 0) + (pad.sf || 0) + (pad.gf || 0);
-    var s = (keys.KeyD || pad.right ? 1 : 0) - (keys.KeyA || pad.left ? 1 : 0) + (pad.ss || 0) + (pad.gs || 0);
-    var turn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
+    var f = (tecla('frente') || pad.fwd ? 1 : 0) - (tecla('tras') || pad.back ? 1 : 0) + (pad.sf || 0) + (pad.gf || 0);
+    var s = (tecla('direita') || pad.right ? 1 : 0) - (tecla('esquerda') || pad.left ? 1 : 0) + (pad.ss || 0) + (pad.gs || 0);
+    var turn = (tecla('girarEsq') ? 1 : 0) - (tecla('girarDir') ? 1 : 0);
     if (!f && !s && !turn) { return false; }
     if (sim.takeControl(st)) { toast('Macro pausada: você assumiu o controle.'); }
     view.yaw += turn * G.player.turnSpeed * dt;
@@ -2899,7 +2899,7 @@
     if (c === 'map') { if (openWin === 'w-map') { hide(); } else { openMap(); } }
     else if ((c === 'macro' || c === 'rules') && semMacro()) { return; } // a macro ainda não existe nesta parte da campanha
     else if (c === 'rules') { toggle('w-rules', renderRules); }
-    else if (c === 'menu') { devTxt(); cfgMostra(); toggle('w-menu'); }
+    else if (c === 'menu') { devTxt(); if (openWin !== 'w-menu') { menuVai('main'); } toggle('w-menu'); }
     else if (c === 'fullscreen') { toggleFull(); }
     else if (c === 'inv') { openChar('equip'); }
     else if (c === 'bag') { openChar('bag'); }
@@ -2995,19 +2995,20 @@
   function bindInput() {
     var cv = $('view');
     window.addEventListener('keydown', function (e) {
+      if (atalhoEspera && pegaAtalho(e)) { return; } // configurando um atalho: a tecla vai para ele
       // submenu de venda aberto: Esc fecha só ele e os atalhos do jogo ficam desligados
       if (sellPop || pop) { if (e.code === 'Escape') { if (sellPop) { closeSell(); } else { closePop(); } e.preventDefault(); } return; }
       if (e.target.tagName === 'INPUT' && e.target.type !== 'range') { return; } // as barras (zoom do mapa, volumes) não tiram M e Esc
       if (e.code === 'Escape' && (magiaAlvo || cfgMagia !== null && !$('magia-cfg').hidden) && !openWin) { saiAlvo(); fechaCfgMagia(); e.preventDefault(); return; }
-      if (e.code === 'Escape') { if (openWin) { hide(); } else { cmd('menu'); } e.preventDefault(); return; }
+      if (e.code === 'Escape') { if (openWin === 'w-menu' && menuPag !== 'main') { menuVolta(); } else if (openWin) { hide(); } else { cmd('menu'); } e.preventDefault(); return; }
       if (openWin === 'w-report' && (e.code === 'Enter' || e.code === 'Space')) { hide(); e.preventDefault(); return; }
-      var map = { KeyM: 'map', KeyR: 'rules', KeyT: 'stance', KeyF: 'potion', KeyG: 'macro', KeyI: 'inv', KeyB: 'bag' };
-      if (map[e.code] && !e.repeat) { cmd(map[e.code]); e.preventDefault(); return; }
+      var acao = acaoDa(e.code);
+      if (ACAO_CMD[acao] && !e.repeat && openWin !== 'w-menu') { cmd(ACAO_CMD[acao]); e.preventDefault(); return; }
       if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && mestVisivel()) { mestIdx += e.code === 'ArrowLeft' ? -1 : 1; charSig = ''; renderChar(); e.preventDefault(); return; }
       if (openWin && openWin !== 'w-report') { return; }
-      if (/^Digit[1-9]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMagia(+e.code.slice(5) - 1); e.preventDefault(); return; }
-      if (e.code === 'KeyE' && !e.repeat) { interactFront(); e.preventDefault(); return; }
-      if (/^(Key[WASD]|Arrow)/.test(e.code)) { keys[e.code] = true; e.preventDefault(); if (openWin === 'w-report') { hide(); } }
+      if (/^magia\d$/.test(acao) && !e.repeat && st && st.magias.on) { usaMagia(+acao.slice(5) - 1); e.preventDefault(); return; }
+      if (acao === 'interagir' && !e.repeat) { interactFront(); e.preventDefault(); return; }
+      if (ANDAR[acao]) { keys[e.code] = true; e.preventDefault(); if (openWin === 'w-report') { hide(); } }
     });
     window.addEventListener('keyup', function (e) { keys[e.code] = false; });
     window.addEventListener('blur', function () { keys = {}; pad = {}; });
@@ -3204,6 +3205,10 @@
     $('status').addEventListener('click', function () { if (magiaAlvo && lancaMagia(magiaAlvo, 'si')) { saiAlvo(); } });
     dm.addEventListener('click', function (e) { var b = e.target.closest('[data-barra]'); if (b) { trocaBarra(b.dataset.barra); charSig = ''; renderChar(); } });
     $('w-menu').addEventListener('click', devTap);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mpag]'), function (b) { b.addEventListener('click', function () { menuVai(b.dataset.mpag); }); });
+    $('menu-sair').addEventListener('click', function () { location.href = new URL('../', location.href).href; }); // Fechar: sai para o site (o jogo grava ao sair, no pagehide)
+    $('atalhos').addEventListener('click', function (e) { var b = e.target.closest('[data-at]'); if (!b) { return; } var q = b.dataset.at.split(':'); atalhoEspera = [q[0], +q[1]]; renderAtalhos(); });
+    $('atalhos-padrao').addEventListener('click', function () { atalhos = atalhosPadrao(); atalhoEspera = null; atalhosGrava(); renderAtalhos(); });
 
     // botões de toque: segurar = andar
     Array.prototype.forEach.call(document.querySelectorAll('#pad [data-k]'), function (b) {
@@ -3239,7 +3244,7 @@
         drawMap($('bigmap'), 560, true);
       },
       mapZoom: function (n) { mapZoomTo(+$('map-zoom').value + n); },
-      hide: function () { hide(); }, cmd: cmd, interact: interactFront, quests: toggleQuests, toast: function (t, sec) { toast(t, sec || 3); },
+      hide: function () { if (openWin === 'w-menu' && menuPag !== 'main') { menuVolta(); } else { hide(); } }, cmd: cmd, interact: interactFront, quests: toggleQuests, toast: function (t, sec) { toast(t, sec || 3); },
       move: function (f, s) { pad.gf = f; pad.gs = s; },
       look: function (x, y) { view.yaw -= x; view.pitch = Math.max(-1.1, Math.min(0.9, view.pitch - y)); lookHold = 2.5; },
       modo: function () { if (openWin === 'w-map') { mapUi(); } }, // o texto do mapa muda entre clique e botão A
@@ -3293,6 +3298,68 @@
     el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.hidden = false; cv.classList.add('over');
   }
 
+  // ---------- atalhos do teclado: cada ação com até duas teclas (e.code), guardados neste navegador; o Esc é fixo ----------
+  var ATALHOS_KEY = 'zg-vila-atalhos';
+  var ACOES = [
+    ['frente', 'Andar para frente', ['KeyW', 'ArrowUp']], ['tras', 'Andar para trás', ['KeyS', 'ArrowDown']],
+    ['esquerda', 'Andar para a esquerda', ['KeyA']], ['direita', 'Andar para a direita', ['KeyD']],
+    ['girarEsq', 'Girar para a esquerda', ['ArrowLeft']], ['girarDir', 'Girar para a direita', ['ArrowRight']],
+    ['interagir', 'Interagir', ['KeyE']], ['mapa', 'Mapa', ['KeyM']], ['equipamento', 'Equipamento', ['KeyI']], ['bolsa', 'Bolsa', ['KeyB']],
+    ['postura', 'Trocar a postura', ['KeyT']], ['pocao', 'Beber poção', ['KeyF']], ['macro', 'Macro', ['KeyG']], ['regras', 'Regras da macro', ['KeyR']]
+  ];
+  for (var mi = 1; mi <= 9; mi++) { ACOES.push(['magia' + mi, 'Barra rápida ' + mi, ['Digit' + mi]]); }
+  var ACAO_CMD = { mapa: 'map', regras: 'rules', postura: 'stance', pocao: 'potion', macro: 'macro', equipamento: 'inv', bolsa: 'bag' };
+  var ANDAR = { frente: 1, tras: 1, esquerda: 1, direita: 1, girarEsq: 1, girarDir: 1 };
+  var atalhos = atalhosLe(), atalhoEspera = null, teclaNome = {}; // atalhoEspera: [ação, posição] esperando a tecla nova; teclaNome: o que está escrito na tecla (e.key)
+  try { teclaNome = JSON.parse(localStorage.getItem(ATALHOS_KEY + '-nomes') || '{}') || {}; } catch (e) { /* sem nomes */ }
+  function atalhosPadrao() { var o = {}; ACOES.forEach(function (a) { o[a[0]] = a[2].slice(); }); return o; }
+  function atalhosLe() {
+    var o = atalhosPadrao();
+    try { var g = JSON.parse(localStorage.getItem(ATALHOS_KEY) || 'null'); if (g) { for (var k in o) { if (Array.isArray(g[k])) { o[k] = g[k].filter(function (c) { return typeof c === 'string'; }).slice(0, 2); } } } } catch (e) { /* padrão */ }
+    return o;
+  }
+  function atalhosGrava() { try { localStorage.setItem(ATALHOS_KEY, JSON.stringify(atalhos)); } catch (e) { /* vale até fechar */ } }
+  function acaoDa(code) { for (var k in atalhos) { if (atalhos[k].indexOf(code) >= 0) { return k; } } return null; }
+  function tecla(acao) { return (atalhos[acao] || []).some(function (c) { return keys[c]; }); }
+  function nomeTecla(c) {
+    if (!c) { return '—'; }
+    var m = /^Key([A-Z])$/.exec(c) || /^Digit(\d)$/.exec(c) || /^Numpad(\d)$/.exec(c); if (m) { return m[1]; }
+    return { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espaço', Enter: 'Enter', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.',
+      ControlLeft: 'Ctrl', ControlRight: 'Ctrl dir.', AltLeft: 'Alt', AltRight: 'Alt dir.', CapsLock: 'Caps Lock' }[c] || teclaNome[c] || c; // as outras: a letra que estava na tecla
+  }
+  function renderAtalhos() {
+    $('atalhos').innerHTML = ACOES.map(function (a) {
+      var t = atalhos[a[0]];
+      return '<div class="at-linha"><span>' + esc(a[1]) + '</span>' + [0, 1].map(function (i) {
+        var esp = atalhoEspera && atalhoEspera[0] === a[0] && atalhoEspera[1] === i;
+        return '<button type="button" class="tecla' + (esp ? ' espera' : '') + '" data-at="' + a[0] + ':' + i + '" data-k="at:' + a[0] + ':' + i + '">' + (esp ? 'Aperte…' : esc(nomeTecla(t[i]))) + '</button>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  // a tecla apertada vai para o atalho escolhido; se outra ação usava essa tecla, ela perde (sem duas ações na mesma tecla)
+  function pegaAtalho(e) {
+    e.preventDefault(); e.stopPropagation();
+    var a = atalhoEspera[0], i = atalhoEspera[1]; atalhoEspera = null;
+    if (e.code === 'Escape') { renderAtalhos(); return true; }
+    if (e.code === 'Delete' || e.code === 'Backspace') { atalhos[a].splice(i, 1); }
+    else {
+      for (var k in atalhos) { atalhos[k] = atalhos[k].filter(function (c) { return c !== e.code; }); }
+      if (e.key && e.key.length === 1) { teclaNome[e.code] = e.key.toUpperCase(); try { localStorage.setItem(ATALHOS_KEY + '-nomes', JSON.stringify(teclaNome)); } catch (er) { /* vale até fechar */ } }
+      var t = atalhos[a]; if (i < t.length) { t[i] = e.code; } else { t.push(e.code); }
+    }
+    atalhosGrava(); keys = {}; renderAtalhos();
+    var b = document.querySelector('[data-at="' + a + ':' + i + '"]'); if (b) { b.focus(); }
+    return true;
+  }
+  // ---------- páginas do menu (Esc): principal, configurações, som, como jogar e atalhos ----------
+  var menuPag = 'main', MENU_PAI = { cfg: 'main', som: 'cfg', ajuda: 'cfg', atalhos: 'cfg' };
+  function menuVai(p) {
+    menuPag = p; atalhoEspera = null; $('w-menu').dataset.pag = p;
+    Array.prototype.forEach.call(document.querySelectorAll('#w-menu .menu-pag'), function (d) { d.hidden = d.dataset.p !== p; });
+    if (p === 'som') { cfgMostra(); } else if (p === 'atalhos') { renderAtalhos(); }
+    var b = document.querySelector('#w-menu .menu-pag[data-p="' + p + '"] button:not([hidden])'); if (b && !isTouch) { b.focus(); }
+  }
+  function menuVolta() { menuVai(MENU_PAI[menuPag] || 'main'); }
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
     view.resize(w, h, G.settings.pixelScale * Math.min(1.5, dpr));
