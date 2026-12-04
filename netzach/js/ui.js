@@ -539,8 +539,11 @@
   function titleConfig() { titleCfg = true; $('t-list').hidden = true; $('t-cfg').hidden = false; titleRodape(false); cfgMostra(); }
   function cfgMostra() {
     if (!NZ.som) { return; }
-    var on = NZ.som.ligado(); $('cfg-som').textContent = 'Som: ' + (on ? 'ligado' : 'desligado'); $('cfg-som').setAttribute('aria-pressed', String(on));
-    ['musica', 'efeitos'].forEach(function (k) { var v = Math.round(NZ.som.volume(k) * 100); $('cfg-' + k).value = v; $('cfg-' + k + '-v').textContent = v + '%'; });
+    var on = NZ.som.ligado();
+    ['cfg-', 'mcfg-'].forEach(function (q) { // a tela inicial (cfg-) e o menu do jogo (mcfg-) mostram a mesma configuração
+      $(q + 'som').textContent = 'Som: ' + (on ? 'ligado' : 'desligado'); $(q + 'som').setAttribute('aria-pressed', String(on));
+      ['musica', 'efeitos'].forEach(function (k) { var v = Math.round(NZ.som.volume(k) * 100); $(q + k).value = v; $(q + k + '-v').textContent = v + '%'; });
+    });
   }
   // painel da conta (js/conta.js) na tela inicial: aberto, ele toma o lugar da lista de personagens
   var contaUi = null;
@@ -585,9 +588,11 @@
     // Só existe na tela inicial: com o jogo aberto, primeiro se volta ao menu inicial (e o jogo grava ao sair)
     $('t-hub').addEventListener('click', function () { location.href = new URL('../', location.href).href; });
     if (NZ.som) {
-      $('cfg-som').addEventListener('click', function () { NZ.som.ligado(!NZ.som.ligado()); cfgMostra(); });
-      ['musica', 'efeitos'].forEach(function (k) { $('cfg-' + k).addEventListener('input', function () { NZ.som.volume(k, this.value / 100); cfgMostra(); }); });
-    } else { $('t-cfg-abre').hidden = true; }
+      ['cfg-', 'mcfg-'].forEach(function (q) {
+        $(q + 'som').addEventListener('click', function () { NZ.som.ligado(!NZ.som.ligado()); cfgMostra(); });
+        ['musica', 'efeitos'].forEach(function (k) { $(q + k).addEventListener('input', function () { NZ.som.volume(k, this.value / 100); cfgMostra(); }); });
+      });
+    } else { $('t-cfg-abre').hidden = true; document.querySelector('.menu-som').hidden = true; document.querySelector('.menu-som').previousElementSibling.hidden = true; }
     // os dois botões do jogo novo: o clique vem antes do envio do formulário; Enter no nome vale o primeiro (a campanha)
     var modoNovo = 'campanha';
     Array.prototype.forEach.call(document.querySelectorAll('#new-form [data-modo]'), function (b) { b.addEventListener('click', function () { modoNovo = b.dataset.modo; }); });
@@ -2894,7 +2899,7 @@
     if (c === 'map') { if (openWin === 'w-map') { hide(); } else { openMap(); } }
     else if ((c === 'macro' || c === 'rules') && semMacro()) { return; } // a macro ainda não existe nesta parte da campanha
     else if (c === 'rules') { toggle('w-rules', renderRules); }
-    else if (c === 'menu') { devTxt(); toggle('w-menu'); }
+    else if (c === 'menu') { devTxt(); cfgMostra(); toggle('w-menu'); }
     else if (c === 'fullscreen') { toggleFull(); }
     else if (c === 'inv') { openChar('equip'); }
     else if (c === 'bag') { openChar('bag'); }

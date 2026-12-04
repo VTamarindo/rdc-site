@@ -350,6 +350,15 @@
       <div class="menu-side">
         <h3>Tela</h3>
         <div class="col"><button type="button" id="btn-full" data-cmd="fullscreen">Tela cheia</button></div>
+        <!-- som: a mesma configuração da tela inicial (js/som.js), aqui com o jogo aberto -->
+        <h3>Som</h3>
+        <div class="col menu-som">
+          <button type="button" id="mcfg-som" aria-pressed="true">Som: ligado</button>
+          <label for="mcfg-musica">Música <output id="mcfg-musica-v"></output></label>
+          <input id="mcfg-musica" type="range" min="0" max="100" step="5">
+          <label for="mcfg-efeitos">Efeitos <output id="mcfg-efeitos-v"></output></label>
+          <input id="mcfg-efeitos" type="range" min="0" max="100" step="5">
+        </div>
         <h3>Jogo</h3>
         <div class="col"><button type="button" data-cmd="title">Voltar ao menu inicial</button></div>
         <div id="menu-ctrl" hidden>
