@@ -45,7 +45,18 @@
   var raiz = eu ? new URL('.', eu).href : '', pl = document.createElement('a');
   pl.className = 'btn login-perfil'; pl.href = raiz + 'perfil.html'; pl.textContent = 'Meu perfil';
   caixa.insertBefore(pl, caixa.firstChild);
+  // atalho para o painel do dono (admin.html): só aparece para quem está na tabela admins (supabase/admin.sql)
+  var pa = document.createElement('a'), vez = 0;
+  pa.className = 'btn ghost login-perfil'; pa.href = raiz + 'admin.html'; pa.textContent = 'Painel do site'; pa.hidden = true;
+  pl.parentNode.insertBefore(pa, pl.nextSibling);
+  function dono(u) {
+    var eu = ++vez; pa.hidden = true; if (!u) { return; }
+    C.pronto.then(function () {
+      var sb = C.cliente && C.cliente(); if (!sb || eu !== vez) { return; }
+      sb.from('admins').select('user_id').eq('user_id', u.id).then(function (r) { if (eu === vez && r.data && r.data.length) { pa.hidden = false; } });
+    });
+  }
   function rotulo(u) {
-    pl.hidden = !u; lb.textContent = u ? (u.email.split('@')[0] || 'Conta') : 'Entrar'; lb.title = u ? u.email : ''; }
+    pl.hidden = !u; dono(u); lb.textContent = u ? (u.email.split('@')[0] || 'Conta') : 'Entrar'; lb.title = u ? u.email : ''; }
   rotulo(C.usuario()); C.aoMudar(rotulo);
 })();
