@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="portal.css?v=20261204-1">
-<link rel="stylesheet" href="noticia.css?v=20261123-1">
-<link rel="stylesheet" href="admin.css?v=20261204-1">
+<link rel="stylesheet" href="noticia.css?v=20261204-1">
+<link rel="stylesheet" href="admin.css?v=20261204-2">
 </head>
 <body>
 <header class="site-top">
@@ -61,7 +61,31 @@
         <label>Símbolo<input name="simbolo" maxlength="4" value="⚔" required></label>
       </div>
       <label>Resumo <small>(aparece no carrossel e na lista)</small><textarea name="resumo" rows="2" maxlength="400" required></textarea></label>
-      <label>Texto <small>(linha em branco separa parágrafos; ## título; - item; **negrito**)</small><textarea name="corpo" rows="14" maxlength="60000"></textarea></label>
+      <p class="adm-aviso" id="post-fixa" hidden>Esta notícia é <b>fixa</b>: tem tabela ou forja, e o texto fica na página própria dela. Aqui mudam só a ficha (título, resumo, data, cor, publicação). Para mudar o texto, peça ao Claude.</p>
+      <div id="post-livre">
+      <label>Abertura <small>(a frase em destaque no topo da página)</small><input name="abre" maxlength="400"></label>
+      <label>Figuras do topo <small>(até 6, separadas por vírgula; vazio = só o símbolo)</small><input name="cena" maxlength="200" list="post-figs" placeholder="lobo, soldado_lanca"></label>
+      <datalist id="post-figs"></datalist>
+      <p class="adm-aviso" id="post-figs-txt"></p>
+      <label>Foto de fundo do topo <small>(opcional)</small><input name="imagem" maxlength="400" placeholder="https://… ou caminho no site"></label>
+      <div class="adm-barra"><label class="btn ghost pf-troca">Enviar foto de fundo<input type="file" data-envia="imagem" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div>
+      <label>Texto<textarea name="corpo" rows="18" maxlength="60000"></textarea></label>
+      <div class="adm-barra"><label class="btn ghost pf-troca">Inserir imagem no texto<input type="file" data-envia="corpo" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label><a class="btn ghost" id="post-ver" target="_blank" rel="noopener" hidden>Ver a página</a></div>
+      <details class="adm-ajuda"><summary>Como formatar o texto</summary><pre>## ✦ Título da seção      (o símbolo do começo vai para o círculo)
+Parágrafo: linhas juntas. Linha em branco separa os blocos.
+- item de lista
+Antes: como era
+Agora: como ficou         (as duas linhas seguidas viram a caixa)
+&gt; nota em destaque
+![legenda](endereço da imagem)
+**negrito**
+
+## O que mudou desde então
+- 2026-12-04 o que mudou
+
+## Pontos em aberto
+- **Título** o texto (vira um cartão com Opinar)</pre></details>
+      </div>
       <label class="adm-check"><input type="checkbox" name="publicada"> Publicada <small>(desmarcado = rascunho, só você vê)</small></label>
       <div class="adm-barra"><button type="submit" class="btn">Salvar</button><button type="button" class="btn ghost" data-fecha>Cancelar</button></div>
     </form>
@@ -100,6 +124,6 @@
 <script src="config.js?v=20261110-4"></script>
 <script src="netzach/js/conta.js?v=20261204-1"></script>
 <script src="portal.js?v=20261204-2"></script>
-<script src="admin.js?v=20261204-1"></script>
+<script src="admin.js?v=20261204-2"></script>
 </body>
 </html>

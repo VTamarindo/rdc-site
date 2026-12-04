@@ -96,3 +96,24 @@ create policy "comprador ou dono lê" on public.pedidos for select to authentica
 
 -- ===== Passo 2 (só você, uma vez, depois de criar a sua conta no site): troque o e-mail e rode =====
 -- insert into public.admins (user_id) select id from auth.users where email = 'SEU-EMAIL-AQUI' on conflict do nothing;
+
+-- ===== Postagens: página fixa, abertura, figuras e imagens (rode de novo sem medo) =====
+-- fixa = true: o texto fica na página noticias/<slug>.html (feita por netzach/tools/montar_noticias.mjs), porque tem
+-- tabela ou forja; no painel só mudam título, resumo, data, cor e publicação. As outras são escritas só no painel.
+alter table public.postagens add column if not exists fixa boolean not null default false;
+alter table public.postagens add column if not exists abre text not null default '' check (char_length(abre) <= 400);
+alter table public.postagens add column if not exists cena text[] not null default '{}' check (cardinality(cena) <= 6);
+alter table public.postagens add column if not exists imagem text check (imagem is null or char_length(imagem) <= 400);
+
+-- imagens das postagens: leitura pública, só o dono envia, troca ou apaga
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('postagens', 'postagens', true, 3145728, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "postagens: dono lê" on storage.objects;
+drop policy if exists "postagens: dono grava" on storage.objects;
+drop policy if exists "postagens: dono muda" on storage.objects;
+drop policy if exists "postagens: dono apaga" on storage.objects;
+create policy "postagens: dono lê" on storage.objects for select to authenticated using (bucket_id = 'postagens' and (select public.eh_admin()));
+create policy "postagens: dono grava" on storage.objects for insert to authenticated with check (bucket_id = 'postagens' and (select public.eh_admin()));
+create policy "postagens: dono muda" on storage.objects for update to authenticated using (bucket_id = 'postagens' and (select public.eh_admin()));
+create policy "postagens: dono apaga" on storage.objects for delete to authenticated using (bucket_id = 'postagens' and (select public.eh_admin()));
