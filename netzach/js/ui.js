@@ -1899,9 +1899,11 @@
       return '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '"' + (on ? ' class="on"' : '') + '/>';
     }).join('') + '</g><g class="lin-nos">';
     Object.keys(L.nos).forEach(function (id) {
-      var n = L.nos[id], r = { s: 13, p: 7, n: 11, k: 15 }[n.t], bought = tem(id);
+      var n = L.nos[id], r = { s: 13, p: 7, n: 11, k: 15, h: 11 }[n.t], bought = tem(id);
       svg += '<g data-no="' + id + '" class="no ' + n.t + (bought ? ' on' : disp[id] ? ' avail' : '') + (linSel === id ? ' sel' : '') + '" style="--c:' + LIN_COR_NO + '">' +
-        '<circle class="hit" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 8) + '"/><circle class="dot" cx="' + n.x + '" cy="' + n.y + '" r="' + r + '"/>' +
+        '<circle class="hit" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 8) + '"/>' +
+        (n.t === 'h' ? '<polygon class="dot" points="' + [[0, -r], [r, 0], [0, r], [-r, 0]].map(function (q) { return (n.x + q[0]) + ',' + (n.y + q[1]); }).join(' ') + '"/>' // habilidade: losango
+          : '<circle class="dot" cx="' + n.x + '" cy="' + n.y + '" r="' + r + '"/>') +
         (n.t === 'k' ? '<circle class="anel" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 4) + '"/>' : '') + '</g>';
     });
     svg += '</g>';
@@ -1930,10 +1932,11 @@
         (ks.length ? '<p class="lin-soma"><b>Bônus da linhagem:</b> ' + ks.map(function (e) { return esc(effText(e, b[e])); }).join(' · ') + '</p>' : '');
     } else {
       var n = L.nos[linSel], bought = p.lin[linSel] !== undefined, why = calc.linhagem.pode(world, p, linSel), custo = calc.linhagem.custo(world, p, linSel);
-      var tipo = { s: 'O seu ponto', p: 'Nó menor', n: 'Nó notável', k: 'Pedra-chave' }[n.t], efs = Object.keys(n.ef || {}).map(function (e) { return '<li>' + esc(effText(e, n.ef[e])) + '</li>'; }).join('');
+      var tipo = { s: 'O seu ponto', p: 'Nó menor', n: 'Nó notável', k: 'Pedra-chave', h: 'Habilidade' }[n.t], efs = Object.keys(n.ef || {}).map(function (e) { return '<li>' + esc(effText(e, n.ef[e])) + '</li>'; }).join('');
       desc = '<b>' + esc(n.n || (n.ef ? Object.keys(n.ef).map(function (e) { return effText(e, n.ef[e]); })[0] : 'Nó')) + '</b>' +
         '<small>' + tipo + '</small>' + // a linhagem do nó não aparece: o jogador descobre pelo que compra
-        (efs ? '<ul class="pop-lines">' + efs + '</ul>' : '<p class="hint">' + (n.t === 's' ? 'Todo personagem começa aqui: compre para fora, encostando no que já tem.' : 'Sem efeito.') + '</p>') +
+        (n.d ? '<p class="lin-hab">' + esc(n.d) + '</p>' : '') + // habilidade: só a descrição, o efeito vem depois
+        (efs ? '<ul class="pop-lines">' + efs + '</ul>' : n.t === 'h' ? '' : '<p class="hint">' + (n.t === 's' ? 'Todo personagem começa aqui: compre para fora, encostando no que já tem.' : 'Sem efeito.') + '</p>') +
         (n.t === 's' ? '' : '<p class="hint">' + (bought ? 'Comprado (pagou ' + p.lin[linSel] + ').' : why || 'Custa ' + custo + (custo === 1 ? ' ponto.' : ' pontos.')) + '</p>');
       acao = n.t === 's' ? '' : (bought ? '<button type="button" data-lin="devolve"' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' disabled') + '>Devolver</button>' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' <span class="hint">Outros nós dependem dele.</span>') :
           '<button type="button" class="main" data-lin="compra"' + (why ? ' disabled' : '') + '>Comprar</button>');

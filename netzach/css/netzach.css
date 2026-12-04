@@ -377,6 +377,7 @@ body.pad .pad-dica { display: inline-block; }
 .lin-nome small { display: block; color: var(--dim); font-size: 12.5px; }
 #dt-linhagem .lin-txt { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-top: 6px; border-top: 1px solid rgba(74, 44, 20, .35); }
 .lin-acao { flex: none; padding-top: 6px; } .lin-acao button.main { width: 100%; }
+.lin-hab { margin: 4px 0; font-style: italic; line-height: 1.4; }
 #pn-equip .eq-subs, #dt-attr .at-desc { display: none; }
 /* tela baixa (celular deitado): nome, vida e abas numa coluna à esquerda; o conteúdo com a altura toda à direita.
    O que ainda não cabe troca de menu: Peças ou Números no equipamento, e a descrição dos atributos numa linha só */
@@ -396,7 +397,7 @@ body.pad .pad-dica { display: inline-block; }
   #dt-linhagem:not([hidden]) { grid-template-columns: minmax(0, 1fr) 190px; gap: 6px 8px; }
   #dt-linhagem .lin-topo { margin: 4px; padding: 3px 5px; gap: 3px 4px; font-size: 13px; }
   #dt-linhagem .lin-btns button { padding: 2px 7px; font-size: 13px; }
-  .lin-carta { flex: 0 0 46%; } .lin-carta .num { display: none; } .lin-carta b { font-size: 14px; } .lin-carta .arte.simb { font-size: 40px; min-height: 44px; } .lin-carta small { display: none; } .lin-nome { margin: 2px 0; font-size: 14px; }
+  .lin-carta { flex: 0 0 30%; } .lin-carta .num { display: none; } .lin-carta b { font-size: 14px; } .lin-carta .arte.simb { font-size: 40px; min-height: 44px; } .lin-carta small { display: none; } .lin-nome { margin: 2px 0; font-size: 14px; }
   #pn-equip .eq-subs { display: flex; grid-column: 1 / -1; margin: 0; }
   #pn-equip:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(140px, 180px); grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 6px 12px; }
   #pn-equip .eq-figura { display: none; }
