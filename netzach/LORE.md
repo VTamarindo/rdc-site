@@ -428,6 +428,10 @@ A lista do que o protagonista tenta, e por que falha, ainda está por fazer; ela
   Netzach já tem. As decisões que saírem dos testes são registradas em `TESTE-FECHADO.md` e passam ao GDD e a esta bíblia (a parte de história).
   Nenhuma decisão de combate ou de árvore de habilidades foi tomada ainda.
 
+## Milagres
+- **[decidido]** Tentar um milagre é muito cansativo: quem tenta fica esgotado por um tempo, aconteça o milagre ou não. É um poder enorme
+  (pode apagar um chefe da existência), por isso é um recurso extra e raro, nunca algo com que se conte, como um milagre de verdade.
+
 ## Pontos para decidir
 
 - **[a decidir, pedido do autor para não esquecer]** A **Linhagem** (árvore de habilidades) usa **cartas com nomes próprios**, inspiradas nos arcanos maiores

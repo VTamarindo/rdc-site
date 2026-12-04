@@ -771,6 +771,10 @@
         var cura = e.alvo === null, txt = e.falhou ? 'falhou' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
         if (cura) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); } else { if (!e.falhou) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : 'fogo'); }
       }
+      else if (e.type === 'milagre') {
+        if (e.ok && e.alvo) { view.hit(e.alvo); }
+        if (e.alvo) { floatAt(e.x, 0.9, e.z, e.ok ? 'apagado' : 'nada', e.ok ? 'crit' : 'errou'); } else { floatScreen(0.5, 0.6, e.ok ? 'bênção!' : 'nada', e.ok ? 'cura' : 'errou'); }
+      }
       else if (e.type === 'proficiencia') { toast('Proficiência em ' + G.magias.lista[e.id].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
       else if (e.type === 'maestria') { toast('Maestria de ' + G.weaponClasses[e.cls].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
       else if (e.type === 'quest') { toast('Missão concluída: ' + (G.quests[e.id] || G.daily.quests[e.id]).title + '.', 3); }
@@ -846,13 +850,15 @@
     if (openWin === 'w-map') { drawMap($('bigmap'), 560, true); mapUi(); }
   }
   // ---------- magias de teste (modo desenvolvedor; js/sim.js, lanca) ----------
-  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚' }, magiaOn = null;
+  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚', apagar: '✕', bencao: '☼' }, magiaOn = null;
   function magiaHud(p) {
-    var on = !!(st.magias && st.magias.on), L = G.magias.lista, ids = Object.keys(L), lim = on && st.magias.limite;
+    var on = !!(st.magias && st.magias.on), L = G.magias.lista, MI = (G.milagres || {}).lista || {}, ids = Object.keys(L), lim = on && st.magias.limite;
     if (on !== magiaOn) {
       magiaOn = on; $('magias').hidden = !on;
       $('magias').innerHTML = on ? ids.map(function (id, i) {
         return '<button type="button" data-magia="' + id + '" title="' + esc(L[id].name + ' (' + (i + 1) + '): ' + L[id].desc) + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(L[id].name.split(' ')[0]) + '<i></i></button>';
+      }).join('') + Object.keys(MI).map(function (id, i) { // milagres: teclas 3 e 4, sem mana, só a espera
+        return '<button type="button" class="milagre" data-milagre="' + id + '" title="' + esc(MI[id].name + ' (' + (i + 3) + '): ' + MI[id].desc + ' Chance pela Fé.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 3) + ' · ' + esc(MI[id].name.split(' ')[0]) + '<i></i></button>';
       }).join('') : '';
     }
     $('mana').hidden = !on || lim === 'espera';
@@ -860,6 +866,7 @@
     var mm = calc.manaMax(world, p), mana = typeof p.mana === 'number' ? p.mana : mm;
     $('mana-bar').style.width = Math.max(0, mana / mm * 100) + '%'; $('mana-t').textContent = Math.floor(mana) + ' / ' + mm + ' de mana';
     Array.prototype.forEach.call($('magias').children, function (b) {
+      if (b.dataset.milagre) { var mc = p.milCd[b.dataset.milagre] || 0; b.querySelector('i').style.height = mc / MI[b.dataset.milagre].espera * 100 + '%'; b.classList.toggle('sem', mc > 0); return; }
       var id = b.dataset.magia, d = L[id], cd = lim !== 'mana' ? (p.magCd[id] || 0) : 0;
       b.querySelector('i').style.height = cd / d.espera * 100 + '%';
       b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana));
@@ -868,6 +875,10 @@
   function usaMagia(i) {
     var id = Object.keys(G.magias.lista)[i]; if (!id || !st || !st.magias.on) { return; }
     var r = sim.lanca(st, id); if (r) { toast(r, 1.6); }
+  }
+  function usaMilagre(i) {
+    var id = Object.keys((G.milagres || {}).lista || {})[i]; if (!id || !st || !st.magias.on) { return; }
+    var r = sim.milagre(st, id); if (r) { toast(r, 1.6); }
   }
   function limiteTxt() { return { mana: 'mana', espera: 'espera', ambos: 'mana e espera' }[st.magias.limite]; }
   function devTxt() {
@@ -1395,7 +1406,10 @@
     bag: function (v) { var n = Math.floor(v + 1e-9); return '+' + n + ' casa' + (n === 1 ? '' : 's') + ' na bolsa'; },
     discount: function (v) { return '−' + pct(v) + ' no preço das compras'; },
     markup: function (v) { return '+' + pct(v) + ' no que os mercadores pagam'; },
-    rep: function (v) { return '+' + pct(v) + ' de reputação'; }
+    rep: function (v) { return '+' + pct(v) + ' de reputação'; },
+    manaRegen: function (v) { return '+' + pct(v) + ' na recuperação de mana'; },
+    magiaDano: function (v) { return '+' + pct(v - 1) + ' no dano das magias'; },
+    milagre: function (v) { return '+' + pct(v) + ' de chance de milagre'; }
   };
   function effText(key, v) { return EFFECT[key] ? EFFECT[key](v) : key + ' ' + v; }
   // o que n pontos num atributo dão, com o limite de game.json
@@ -1405,6 +1419,7 @@
       var v = n * A.per[k], cap = A.cap && A.cap[k], top = cap !== undefined && v >= cap;
       out.push(effText(k, top ? cap : v) + (top ? ' (máximo)' : ''));
     }
+    for (k in (A.mult || {})) { out.push(effText(k, Math.pow(A.mult[k], n))); } // mult: cada ponto sobre o atual
     return out.join(' · ');
   }
   // linhas de descrição de um item: números da arma, armadura, bônus
@@ -1685,6 +1700,12 @@
           '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' usos para o próximo nível' : 'Proficiência completa') + '</p>' +
           '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
+    } else if (c.milagres) { // milagres: sem maestria, só a Fé decide
+      var chm = calc.chanceMilagre(world, p);
+      body = c.milagres.filter(function (id) { return G.milagres.lista[id]; }).map(function (id) {
+        var d = G.milagres.lista[id];
+        return '<div class="mst-mag"><h4>' + esc(d.name) + '</h4><p class="hint">' + esc(d.desc) + '</p><ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo') + '</li><li>' + esc('Cada tentativa esgota: espera de ' + d.espera + ' s') + '</li></ul></div>';
+      }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">Os milagres ainda são de teste: ligue as magias no modo desenvolvedor.</p>');
     } else if (c.breve || !G.weaponClasses[c.id]) {
       body = '<div class="breve" aria-hidden="true">?</div><p class="hint">Em breve</p>';
     } else {
@@ -2815,6 +2836,7 @@
       if (map[e.code] && !e.repeat) { cmd(map[e.code]); e.preventDefault(); return; }
       if (openWin && openWin !== 'w-report') { return; }
       if (/^Digit[12]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMagia(+e.code.slice(5) - 1); e.preventDefault(); return; }
+      if (/^Digit[34]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMilagre(+e.code.slice(5) - 3); e.preventDefault(); return; }
       if (e.code === 'KeyE' && !e.repeat) { interactFront(); e.preventDefault(); return; }
       if (/^(Key[WASD]|Arrow)/.test(e.code)) { keys[e.code] = true; e.preventDefault(); if (openWin === 'w-report') { hide(); } }
     });
@@ -2973,7 +2995,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-cmd]'), function (b) { b.addEventListener('click', function () { cmd(b.dataset.cmd); b.blur(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { hide(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-dbg]'), function (b) { b.addEventListener('click', function () { debug(b.dataset.dbg); }); });
-    $('magias').addEventListener('click', function (e) { var b = e.target.closest('[data-magia]'); if (b) { usaMagia(Object.keys(G.magias.lista).indexOf(b.dataset.magia)); b.blur(); } });
+    $('magias').addEventListener('click', function (e) { var mb = e.target.closest('[data-milagre]'); if (mb) { usaMilagre(Object.keys(G.milagres.lista).indexOf(mb.dataset.milagre)); mb.blur(); return; } var b = e.target.closest('[data-magia]'); if (b) { usaMagia(Object.keys(G.magias.lista).indexOf(b.dataset.magia)); b.blur(); } });
     $('w-menu').addEventListener('click', devTap);
 
     // botões de toque: segurar = andar

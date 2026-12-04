@@ -499,11 +499,23 @@
         for (i = 0; i < N; i++) { d = world.game.items[C.novaPeca(world.game, st, 'sapatos_couro', null, [0, 0, 0, 1, 0])]; if (d.q >= 5) { alta++; } n++; }
         confere(Math.abs(alta / n - (1 - 0.96 * 0.96)) < 0.015, 'radiante ou melhor: ' + alta / n);
       });
+      teste('milagre: só ligado, a chance é a da Fé, sem meio-termo, e esperar vale mesmo falhando', function () {
+        var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], c0 = C.chanceMilagre(world, p);
+        confere(/ainda não existem/.test(sim.milagre(st, 'apagar')), 'saiu desligado');
+        st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id };
+        confere(Math.abs(c0 - 0.05) < 1e-9, 'base ' + c0); p.attr.fe = 2; confere(Math.abs(C.chanceMilagre(world, p) - 0.06) < 1e-9, 'fé');
+        p.attr.fe = 1000; confere(sim.milagre(st, 'apagar') === '' && !m.alive && p.milCd.apagar === 60, 'apagar');
+        confere(/esgotado/.test(sim.milagre(st, 'apagar')), 'sem espera');
+        p.hp = 1; p.poison = { t: 5 }; confere(sim.milagre(st, 'bencao') === '' && !p.poison, 'bênção');
+        p.attr.fe = 0; p.milCd = {}; p.hp = 1; var r = 0; st.rng = 7;
+        for (var i = 0; i < 40; i++) { p.milCd = {}; p.hp = 1; sim.milagre(st, 'bencao'); if (p.hp > 1) { r++; } }
+        confere(r < 10, 'base 5%: ' + r + ' de 40');
+      });
       teste('magia: só ligada, gasta mana ou espera, treina 1 (meio na macro) e pode falhar', function () {
         var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], M = world.game.magias;
         confere(/ainda não existem/.test(sim.lanca(st, 'bola_de_fogo')), 'saiu desligada');
         st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; m.hp = 1e6;
-        confere(st.magias.limite === 'espera', 'o limite de fábrica é ' + st.magias.limite); st.magias.limite = 'mana';
+        confere(st.magias.limite === 'mana', 'o limite de fábrica é ' + st.magias.limite);
         confere(sim.lanca(st, 'bola_de_fogo') === '' && p.mana === M.mana.base - 8 && p.prof.bola_de_fogo === 1, 'mana ' + p.mana);
         p.mana = 2; confere(/Mana/.test(sim.lanca(st, 'bola_de_fogo')) && p.prof.bola_de_fogo === 1, 'sem mana e saiu');
         st.magias.limite = 'espera'; confere(sim.lanca(st, 'bola_de_fogo') === '' && p.mana === 2 && p.magCd.bola_de_fogo === 6, 'espera');
