@@ -223,7 +223,7 @@
   <div id="cena-feito" class="parch" hidden role="status"><b id="cena-feito-t"></b><span id="cena-feito-l"></span></div>
   <div id="missao-nova" class="parch" hidden role="status"><small>Nova missão</small><b id="missao-nova-t"></b></div>
 
-  <!-- tela inicial: cobre tudo até escolher um save. Para o controle e o Esc é uma janela (foco nos botões, B volta) -->
+  <!-- tela inicial: cobre tudo até escolher um personagem. Para o controle e o Esc é uma janela (foco nos botões, B volta) -->
   <!-- uma aba só: quando o jogo abre em outra aba, esta salva, entrega o save para lá e para (js/ui.js, "uma aba só") -->
   <!-- celular em pé: o jogo é na horizontal (css: #gire) -->
   <div id="gire" aria-live="polite"><p>Gire o celular: o jogo é jogado na horizontal.</p></div>
@@ -242,8 +242,8 @@
       <p class="t-sub">em estágio inicial de desenvolvimento</p>
       <div id="t-list">
         <button type="button" id="t-cont" class="main" hidden>Continuar</button>
-        <button type="button" id="t-new" class="main">Novo jogo</button>
-        <h3>Saves</h3>
+        <button type="button" id="t-new" class="main">Criar personagem</button>
+        <h3>Personagens<span id="t-pers-n"></span></h3>
         <ul id="t-slots"></ul>
         <p id="t-msg" class="hint" hidden></p>
       </div>
@@ -262,7 +262,7 @@
         <button type="button" data-t-back>Voltar ao menu inicial</button>
       </div>
       <form id="new-form" hidden>
-        <h3>Novo jogo</h3>
+        <h3>Novo personagem</h3>
         <label for="new-name">Nome do personagem</label>
         <input id="new-name" type="text" maxlength="20" autocomplete="off" spellcheck="false" required>
         <p id="new-err" class="hint" hidden>Escolha um nome de 2 a 20 letras.</p>
@@ -273,7 +273,7 @@
         <button type="button" data-t-back>Voltar ao menu inicial</button>
       </form>
       <div id="t-del" hidden>
-        <h3>Apagar save</h3>
+        <h3>Apagar personagem</h3>
         <p id="t-del-txt"></p>
         <div class="col">
           <button type="button" data-t-back>Cancelar</button>

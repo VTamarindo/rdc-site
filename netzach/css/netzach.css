@@ -470,12 +470,10 @@ body.touch #q-toggle { min-height: 34px; }
 .t-slot b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; font-size: 17px; color: var(--wax); font-variant: small-caps; letter-spacing: .03em; }
 .t-slot span { font-size: 14px; }
 .t-slot small { font-size: 12.5px; color: var(--dim); }
-.t-slot.vazio b { color: var(--dim); }
-.t-apaga, .t-vaga { flex: none; width: 76px; }
-.t-apaga { padding: 4px 6px; font-size: 14px; color: var(--wax); }
+.t-apaga { flex: none; width: 76px; padding: 4px 6px; font-size: 14px; color: var(--wax); }
 #t-del p { margin: 6px 0 10px; }
 #t-msg { margin: 10px 0 0; }
-/* tela baixa (celular deitado): título menor e, com largura, botões à esquerda e saves à direita, para tudo caber sem rolar */
+/* tela baixa (celular deitado): título menor e, com largura, botões à esquerda e personagens à direita, para tudo caber sem rolar */
 @media (max-height: 520px) {
   .t-logo { font-size: 30px; margin: 0; } .t-sub { margin-bottom: 6px; padding-bottom: 4px; } #w-title .win { padding-top: 6px; }
   #w-title button.main { padding: 7px; margin-top: 5px; } #w-title h3 { margin-top: 6px; } .t-slot { padding: 4px 10px; }

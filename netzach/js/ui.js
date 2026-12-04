@@ -125,11 +125,13 @@
     requestAnimationFrame(frame);
   }
 
-  // ---------- save: SLOTS espaços, cada um na sua chave (saveKey-1, -2, -3), no mesmo formato do save único de antes ----------
+  // ---------- save: um por personagem, até SLOTS, cada um na sua chave (saveKey-1 ... saveKey-10), no mesmo formato do save único de antes ----------
+  // O número da chave (slot) é só onde o personagem mora; na tela inicial aparecem os personagens, não os espaços. Os 3 espaços
+  // de antes (saveKey-1 a -3) são as mesmas chaves: viram personagens sem conversão.
   // Com conta (js/conta.js), cada conta tem as suas chaves (saveKey-u<id>-1...) e elas espelham a nuvem; sem conta, saveKey-1...
   // O save leva savedAt (quando foi gravado) e cloud (o savedAt que a nuvem tinha da última vez que os dois bateram):
   // savedAt diferente de cloud = mudou aqui e falta subir. Espaço apagado com conta vira { del: true } para o apagar chegar à nuvem.
-  var SLOTS = 3, slot = 0, vitrine = null, GAME = 'netzach';
+  var SLOTS = 10, slot = 0, vitrine = null, GAME = 'netzach';
   var slotDono = '', slotCloud = null, ultimo = null; // de quem é o save aberto, o que a nuvem tem dele, e o último save gravado ({ t, json })
   function dono() { var u = window.Conta && Conta.usuario(); return u ? u.id : ''; }
   // no mapa de região (teste) os saves ficam à parte e não vão para a nuvem: o teste não mexe no progresso de verdade
@@ -186,14 +188,14 @@
   }
 
   // ---------- nuvem (só com conta) ----------
-  // Na tela inicial, nuvem() acerta os 3 espaços: o lado que mudou desde a última troca vence; se os dois mudaram, vence o
+  // Na tela inicial, nuvem() acerta os SLOTS espaços: o lado que mudou desde a última troca vence; se os dois mudaram, vence o
   // gravado por último, e o outro fica na cópia. Jogando, sobe() manda o save aberto a cada minuto, ao esconder a aba e ao sair;
   // se outro aparelho gravou esse espaço nesse meio tempo, o jogo abre a versão de lá (a daqui fica na cópia).
   var nuvemSt = '', sincronizando = null, subindo = false, NUVEM_SEG = 60, nuvemT = 0;
   function nuvemPronta() { return !MAPA_REGIAO && !!(window.Conta && Conta.online() && dono()); }
   // a nuvem guarda o save como texto: o JSON do save vai entre aspas dentro do corpo
   function corpo(t, json) { return '{"saved_at":' + t + ',"data":' + (json ? JSON.stringify(json) : 'null') + '}'; }
-  // os saves feitos sem conta neste navegador passam para a conta ao entrar: num espaço livre dela, se houver
+  // os personagens feitos sem conta neste navegador passam para a conta ao entrar: num espaço livre dela, se houver
   function juntaVisitante(uid) {
     for (var n = 1; n <= SLOTS; n++) {
       var g = ler(n, ''); if (!(g && g.state)) { continue; }
@@ -255,9 +257,9 @@
     var el = $('t-nuvem'); if (!el) { return; }
     var u = window.Conta && Conta.usuario(), t = '';
     if (u) {
-      t = nuvemSt === 'indo' ? 'Sincronizando com a nuvem…' : nuvemSt === 'off' ? 'Sem conexão com a nuvem: os saves ficam aqui e sobem quando ela voltar.' : 'Saves guardados na nuvem: aparecem em qualquer navegador em que você entrar.';
+      t = nuvemSt === 'indo' ? 'Sincronizando com a nuvem…' : nuvemSt === 'off' ? 'Sem conexão com a nuvem: os personagens ficam aqui e sobem quando ela voltar.' : 'Personagens guardados na nuvem: aparecem em qualquer navegador em que você entrar.';
     }
-    el.textContent = t; el.hidden = !t || (titleOn && $('t-list').hidden); // fora da lista de saves (jogo novo, apagar, configurações) fica escondido
+    el.textContent = t; el.hidden = !t || (titleOn && $('t-list').hidden); // fora da lista de personagens (personagem novo, apagar, configurações) fica escondido
     var onde = $('save-onde'); if (onde) { onde.textContent = u ? 'neste navegador e na sua conta' : 'neste navegador'; }
   }
   // sobe o save aberto, se mudou. fechando: a aba está indo embora (uma tacada só, sem esperar resposta).
@@ -400,7 +402,7 @@
       save(); copia(n, quem, JSON.parse(ultimo.json));
       var d = r.data; d.savedAt = +r.saved_at; d.cloud = d.savedAt; grava(n, quem, d);
       st = null; slot = 0; play(n);
-      toast('Este save foi jogado em outro aparelho: abrindo a versão mais nova.', 5);
+      toast('Este personagem foi jogado em outro aparelho: abrindo a versão mais nova.', 5);
     });
   }
   // abre um save (ou começa um novo, com nome) no espaço n; o tempo fora de cada save conta desde a última vez que ele rodou
@@ -409,7 +411,7 @@
     var saved = name ? null : load(n);
     if (!name && !saved) { showTitle(); return; }
     // save gravado por uma versão mais nova do jogo (o outro aparelho, pela nuvem): abrir aqui estragaria o progresso
-    if (saved && (saved.state.fmt || 1) > NZ.FORMATO_SAVE) { toast('Este save é de uma versão mais nova do jogo: recarregue a página para atualizar.', 5); return; }
+    if (saved && (saved.state.fmt || 1) > NZ.FORMATO_SAVE) { toast('Este personagem foi salvo por uma versão mais nova do jogo: recarregue a página para atualizar.', 5); return; }
     var env = ler(n);
     slot = n; slotDono = dono(); slotCloud = env && env.cloud !== undefined ? env.cloud : null; ultimo = null; nuvemT = 0;
     away = null; acc = 0; prev = null; dailyNext = 0; keys = {}; pad = {}; lineTxt = null;
@@ -458,15 +460,16 @@
   }
   function closeAllMarks() { $('marks').innerHTML = ''; markEls = {}; $('seta-obj').hidden = true; $('missao-nova').hidden = true; $('hover').hidden = true; $('toast').hidden = true; }
 
-  // ---------- tela inicial ----------
+  // ---------- tela inicial: os personagens (até SLOTS), cada um com o seu save ----------
   var titleOn = false, titleDel = 0, titleNew = 0, titleCfg = false;
-  // a conta, o aviso da nuvem e o botão de configurações só aparecem na primeira parte da tela inicial (a lista de saves)
+  // a conta, o aviso da nuvem e o botão de configurações só aparecem na primeira parte da tela inicial (a lista de personagens)
   function titleRodape(naLista) { $('t-conta').hidden = !naLista; $('t-cfg-abre').hidden = !naLista; $('t-hub').hidden = !naLista; if (!naLista) { $('t-nuvem').hidden = true; } else { nuvemTexto(); } }
   function slotInfo(n) {
     var s = load(n); if (!s) { return { n: n }; }
     var c = s.state.modo === 'campanha' && s.state.camp;
     return { n: n, name: s.state.player.name || 'Sem nome', lv: s.state.player.lv || 1, when: s.lastReal || 0, modo: c ? (c.fim ? 'Campanha · fim do capítulo 1' : 'Campanha · capítulo 1') : 'Modo livre' };
   }
+  function slotLivre() { for (var i = 1; i <= SLOTS; i++) { if (!load(i)) { return i; } } return 0; }
   function ago(ms) {
     var s = (clockNow() - ms) / 1000;
     if (!ms) { return ''; }
@@ -481,18 +484,17 @@
     $('hud').hidden = true; $('w-title').hidden = false; guardClicks();
     $('t-list').hidden = false; $('new-form').hidden = true; $('t-del').hidden = true; $('t-cfg').hidden = true; titleRodape(true);
     var all = [], last = null;
-    for (var i = 1; i <= SLOTS; i++) { all.push(slotInfo(i)); }
+    for (var i = 1; i <= SLOTS; i++) { var s0 = slotInfo(i); if (s0.name) { all.push(s0); } }
     $('t-slots').innerHTML = all.map(function (s) {
-      if (!s.name) { return '<li><button type="button" class="t-slot vazio" data-t-new="' + s.n + '"><b>Espaço ' + s.n + ' · vazio</b><small>Começar um jogo novo aqui</small></button><i class="t-vaga"></i></li>'; } // a vaga alinha as linhas: no controle, direita vai ao Apagar, não à linha de baixo
       if (!last || s.when > last.when) { last = s; }
-      return '<li><button type="button" class="t-slot" data-t-play="' + s.n + '"><b>' + esc(s.name) + '</b><span>' + s.modo + ' · nível ' + s.lv + ' · espaço ' + s.n + '</span><small>Jogado ' + ago(s.when) + '</small></button>' +
-        '<button type="button" class="t-apaga" data-t-del="' + s.n + '" aria-label="Apagar o save de ' + esc(s.name) + '" title="Apagar">Apagar</button></li>';
+      return '<li><button type="button" class="t-slot" data-t-play="' + s.n + '"><b>' + esc(s.name) + '</b><span>Nível ' + s.lv + ' · ' + s.modo + '</span><small>Jogado ' + ago(s.when) + '</small></button>' +
+        '<button type="button" class="t-apaga" data-t-del="' + s.n + '" aria-label="Apagar o personagem ' + esc(s.name) + '" title="Apagar">Apagar</button></li>';
     }).join('');
-    var free = all.filter(function (s) { return !s.name; })[0];
+    $('t-pers-n').textContent = all.length ? ' (' + all.length + ' de ' + SLOTS + ')' : '';
     $('t-cont').hidden = !last;
     if (last) { $('t-cont').dataset.n = last.n; $('t-cont').textContent = 'Continuar · ' + last.name + ', nível ' + last.lv; }
-    $('t-new').disabled = !free;
-    var msg = !free ? 'Os ' + SLOTS + ' espaços estão ocupados: apague um save para começar outro jogo.' : '';
+    $('t-new').disabled = all.length >= SLOTS;
+    var msg = !all.length ? 'Nenhum personagem ainda: crie o primeiro.' : all.length >= SLOTS ? 'Você já tem ' + SLOTS + ' personagens: apague um para criar outro.' : '';
     if (newVersion) { msg = 'Versão nova do protótipo (' + VERSION + '): os saves antigos recomeçaram do zero.' + (msg ? ' ' + msg : ''); }
     $('t-msg').textContent = msg; $('t-msg').hidden = !msg;
     if (contaUi && contaUi.aberto()) { contaUi.fechar(); }
@@ -507,7 +509,7 @@
   function titleAskDel(n) {
     var s = slotInfo(n); if (!s.name) { return; }
     titleDel = n; $('t-list').hidden = true; $('t-del').hidden = false; titleRodape(false);
-    $('t-del-txt').textContent = 'Apagar ' + s.name + ' (nível ' + s.lv + ', espaço ' + n + ')? Não dá para desfazer.';
+    $('t-del-txt').textContent = 'Apagar ' + s.name + ' (nível ' + s.lv + ')? Todo o progresso deste personagem some, e não dá para desfazer.';
   }
   // Esc, B ou Voltar: do nome ou da confirmação volta à lista; na lista não há para onde voltar
   function titleBack() { if (contaUi && contaUi.fechar()) { return; } if (titleNew || titleDel || titleCfg) { showTitle(); } }
@@ -517,12 +519,12 @@
     var on = NZ.som.ligado(); $('cfg-som').textContent = 'Som: ' + (on ? 'ligado' : 'desligado'); $('cfg-som').setAttribute('aria-pressed', String(on));
     ['musica', 'efeitos'].forEach(function (k) { var v = Math.round(NZ.som.volume(k) * 100); $('cfg-' + k).value = v; $('cfg-' + k + '-v').textContent = v + '%'; });
   }
-  // painel da conta (js/conta.js) na tela inicial: aberto, ele toma o lugar da lista de saves
+  // painel da conta (js/conta.js) na tela inicial: aberto, ele toma o lugar da lista de personagens
   var contaUi = null;
   function bindConta() {
     if (!window.Conta) { return; }
     contaUi = Conta.painel($('t-conta'), {
-      semConta: 'Sem conta: os saves ficam só neste navegador. Entre para levá-los a qualquer aparelho.',
+      semConta: 'Sem conta: os personagens ficam só neste navegador. Entre para levá-los a qualquer aparelho.',
       comConta: 'Conta',
       aoAbrir: function (aberto) { if (titleOn) { $('t-list').hidden = aberto; $('t-cfg-abre').hidden = aberto; $('t-hub').hidden = aberto; $('t-nuvem').hidden = aberto || !$('t-nuvem').textContent; } }
     });
@@ -538,9 +540,7 @@
       if (b.dataset.tPlay) { play(+b.dataset.tPlay); } else if (b.dataset.tNew) { titleNewGame(+b.dataset.tNew); } else if (b.dataset.tDel) { titleAskDel(+b.dataset.tDel); }
     });
     $('t-cont').addEventListener('click', function () { play(+this.dataset.n); });
-    $('t-new').addEventListener('click', function () {
-      for (var i = 1; i <= SLOTS; i++) { if (!load(i)) { titleNewGame(i); return; } }
-    });
+    $('t-new').addEventListener('click', function () { var n = slotLivre(); if (n) { titleNewGame(n); } });
     Array.prototype.forEach.call(document.querySelectorAll('[data-t-back]'), function (b) { b.addEventListener('click', titleBack); });
     $('t-del-ok').addEventListener('click', function () {
       apagaSlot(titleDel);
@@ -550,7 +550,8 @@
       e.preventDefault();
       var n = $('new-name').value.replace(/\s+/g, ' ').trim();
       if (n.length < 2 || n.length > 20) { $('new-err').textContent = 'Escolha um nome de 2 a 20 letras.'; $('new-err').hidden = false; return; }
-      if (load(titleNew)) { showTitle(); $('t-msg').textContent = 'Esse espaço acabou de receber um save da nuvem. Escolha outro.'; $('t-msg').hidden = false; return; }
+      // a nuvem pode ter trazido um personagem para esse espaço enquanto o nome era escrito: vai para outro livre
+      if (load(titleNew)) { titleNew = slotLivre(); if (!titleNew) { showTitle(); return; } }
       $('new-name').blur();
       var espaco = titleNew, modo = modoNovo;
       escurece(function () { play(espaco, n, modo); clareia(); });
@@ -2755,7 +2756,7 @@
 
   function debug(c) {
     if (c === 'reset') {
-      // apaga só o save aberto e pede o nome de novo no mesmo espaço
+      // apaga só o personagem aberto e pede o nome de novo no mesmo espaço
       var n = slot; hide(); st = null; slot = 0;
       try { localStorage.removeItem(slotKey(n)); } catch (e) { /* nada */ }
       showTitle(); titleNewGame(n); return;
@@ -2790,7 +2791,7 @@
   }
   function ligaDev() {
     devOn = true; $('dev-opts').hidden = false; $('new-livre').hidden = false; toast('Modo desenvolvedor ativado.', 3);
-    if (titleOn && !$('t-list').hidden) { $('t-msg').textContent = 'Modo desenvolvedor: o Modo livre aparece em Novo jogo.'; $('t-msg').hidden = false; }
+    if (titleOn && !$('t-list').hidden) { $('t-msg').textContent = 'Modo desenvolvedor: o Modo livre aparece em Criar personagem.'; $('t-msg').hidden = false; }
   }
 
   // ---------- entrada ----------

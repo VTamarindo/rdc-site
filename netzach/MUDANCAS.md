@@ -5,5 +5,6 @@ Na publicação (só quando o usuário pede), a notícia do site (uma página, e
 desta lista, montada com `node netzach/tools/montar_noticias.mjs`, a lista é zerada e roda `tools/publicar.ps1`. Mudanças só internas (código, ferramentas) vão no fim, em "Por dentro".
 
 ## Para o jogador
+- **Personagens em vez de saves:** o menu inicial mostra a lista dos seus personagens (nome, nível e quando jogou), com até 10 por conta. Dá para criar um personagem novo, entrar com qualquer um e apagar (com confirmação); cada um tem o seu progresso. Os saves que você já tinha viraram personagens, sem perder nada. Sem conta, os personagens ficam neste navegador.
 
 ## Por dentro
