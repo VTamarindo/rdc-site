@@ -1876,7 +1876,7 @@
   function linVB() { // enquadramento: centro e largura, no estado linVis
     if (!linVis) {
       var sv = $('lin-svg'), asp = sv && sv.getBoundingClientRect().height ? sv.getBoundingClientRect().width / sv.getBoundingClientRect().height : 1.8;
-      linVis = { cx: 0, cy: 0, w: 720 * Math.max(1, asp) }; // o grafo inteiro, com o centro (o ponto do personagem) no meio
+      linVis = { cx: 0, cy: 0, w: 960 * Math.max(1, asp) }; // o grafo inteiro, com o centro (o ponto do personagem) no meio
     }
     return linVis;
   }
