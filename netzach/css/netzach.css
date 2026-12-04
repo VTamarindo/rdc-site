@@ -157,6 +157,12 @@ body.touch #bar { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc
 body.touch #macro-line { top: auto; bottom: 240px; max-width: 92%; font-size: 13px; white-space: normal; text-align: center; }
 
 /* ---------- janelas de pergaminho ---------- */
+/* janela principal aberta (personagem, mapa, menu, regras...): o resto da interface some e o jogo, que segue rodando, fica escurecido atrás.
+   O aviso (#toast) continua, porque responde ao que se faz na janela */
+#app::before { content: ''; position: absolute; inset: 0; z-index: 4; background: rgba(12, 7, 2, .5); opacity: 0; pointer-events: none; transition: opacity .18s; }
+#app:has(> .win.principal:not([hidden]))::before { opacity: 1; }
+#app:has(> .win.principal:not([hidden])) #hud > :not(#toast) { visibility: hidden; }
+#app:has(> .win.principal:not([hidden])) > :is(#missao-nova, #cena-dica, #cena-feito) { visibility: hidden; }
 .win {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(640px, 94vw); max-height: 92vh; overflow: auto; z-index: 5;

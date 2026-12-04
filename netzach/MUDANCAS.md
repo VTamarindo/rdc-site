@@ -9,5 +9,6 @@ desta lista, montada com `node netzach/tools/montar_noticias.mjs`, a lista é ze
 - **Menu inicial mais rápido:** a tela inicial aparece logo, sem o segundo de tela preta ao abrir o jogo; o mundo 3D termina de montar enquanto você escolhe o personagem.
 - **Janela do personagem sem rolagem:** Equipamento, Bolsa, Maestria, Atributos e Linhagem cabem inteiros na tela, distribuídos na horizontal. Na Linhagem, o grafo ocupa a altura toda e a ficha do nó fica ao lado. No celular deitado, as abas ficam numa coluna à esquerda; o Equipamento troca entre Peças e Números, e a descrição do atributo tocado aparece numa linha embaixo.
 - **Uma tela para cada milagre:** no carrossel da Maestria, Apagar e Bênção divina têm cada um a sua tela.
+- **Janela aberta, tela limpa:** ao abrir o personagem, o mapa, o menu, as regras da macro ou o saque da macro, o resto da interface some (barras, mapa pequeno, registro, botões) e o jogo fica escurecido atrás, rodando normalmente.
 
 ## Por dentro

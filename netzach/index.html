@@ -83,7 +83,7 @@
   </div>
 
   <!-- janelas -->
-  <section id="w-map" class="win" hidden aria-label="Mapa">
+  <section id="w-map" class="win principal" hidden aria-label="Mapa">
     <header><h2>Mapa da vila</h2><button type="button" class="x" data-close>Fechar</button></header>
     <div class="mapbox">
       <canvas id="bigmap" width="560" height="560"></canvas>
@@ -117,7 +117,7 @@
   </section>
 
   <!-- personagem: equipamento, bolsa e atributos numa janela só (I abre no equipamento, B na bolsa) -->
-  <section id="w-char" class="win" hidden aria-label="Personagem">
+  <section id="w-char" class="win principal" hidden aria-label="Personagem">
     <header><h2 id="ch-name">Personagem</h2><button type="button" class="x" data-close>Fechar</button></header>
     <div class="ch-top">
       <div class="bar hp"><i id="ch-hp-bar"></i><span id="ch-hp"></span></div>
@@ -188,7 +188,7 @@
     </div>
   </section>
 
-  <section id="w-rules" class="win" hidden aria-label="Regras da macro">
+  <section id="w-rules" class="win principal" hidden aria-label="Regras da macro">
     <header><h2>Regras da macro</h2><button type="button" class="x" data-close>Fechar</button></header>
     <p class="hint">De cima para baixo: a primeira regra ligada que for verdadeira decide o que o personagem faz. Se nenhuma for, ele espera no centro da área.</p>
     <ol id="rules"></ol>
@@ -202,7 +202,7 @@
     <div class="row"><button type="button" id="saque-tudo" class="main">Pegar tudo</button></div>
   </section>
   <!-- o que a macro pega sozinha (botão Saque no menu da macro) -->
-  <section id="w-saque-cfg" class="win small" hidden aria-label="Saque da macro">
+  <section id="w-saque-cfg" class="win small principal" hidden aria-label="Saque da macro">
     <header><h2>Saque da macro</h2><button type="button" class="x" data-close>Fechar</button></header>
     <p class="hint">O que a macro pega sozinha quando abate um animal manso. O que estiver marcado como Deixar fica no chão, e você pode pegar depois.</p>
     <ul id="saque-cfg" class="saque-lista"></ul>
@@ -290,7 +290,7 @@
     </section>
   </div>
 
-  <section id="w-report" class="win small" hidden aria-label="Enquanto você estava fora">
+  <section id="w-report" class="win small principal" hidden aria-label="Enquanto você estava fora">
     <header><h2>Enquanto você estava fora</h2></header>
     <p id="rep-time"></p>
     <ul id="rep-list"></ul>
@@ -298,7 +298,7 @@
     <button type="button" data-close class="main">Continuar</button>
   </section>
 
-  <section id="w-menu" class="win" hidden aria-label="Menu">
+  <section id="w-menu" class="win principal" hidden aria-label="Menu">
     <header><h2><span id="dev-tap">Netzach</span> · em estágio inicial de desenvolvimento</h2><button type="button" class="x" data-close>Fechar</button></header>
     <div class="cols">
       <div>
