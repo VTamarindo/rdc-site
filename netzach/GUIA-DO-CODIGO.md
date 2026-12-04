@@ -5,8 +5,8 @@ recarregou o navegador. Textos e comentários em português.
 
 ## Regras de ouro
 1. **O dia a dia vai no ramo `dev`**; a `main` é o que está no site. Commit e push no `dev` não mudam o site.
-2. **Publicar** (só quando o dono do jogo pedir): rode os testes (abaixo), monte a notícia em `noticias.js` (na raiz) a partir
-   de `MUDANCAS.md`, zere o `MUDANCAS.md`, commite no `dev` e rode
+2. **Publicar** (só quando o dono do jogo pedir): rode os testes (abaixo), escreva a notícia em `noticias/fonte.mjs` (na raiz do site) a partir
+   de `MUDANCAS.md`, rode `node netzach/tools/montar_noticias.mjs` (monta uma página por notícia e o carrossel), zere o `MUDANCAS.md`, commite no `dev` e rode
    `powershell -ExecutionPolicy Bypass -File netzach\tools\publicar.ps1` na pasta do site (com `-Testar` ele só mostra o que iria).
    Ele troca a versão, junta o `dev` na `main` e envia. Espere uns 2 minutos e confira a versão no Menu do jogo.
 3. **Toda publicação troca a versão** (o `publicar.ps1` já faz, com `tools/versao.ps1`), senão quem já jogou fica com arquivos
@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File netzach\tools\servidor.ps1 -Root . -Por
 Depois abra `http://localhost:8080/netzach/`. Para parar, feche a janela do PowerShell (ou Ctrl+C).
 No console do navegador (F12), `NZ.debug.state()` mostra o estado do jogo (ex.: `NZ.debug.state().player.inv.moeda = 500`
 para testar lojas) e `NZ.debug.view()` a cena. O Menu tem um modo de testes escondido: clique 5 vezes seguidas na palavra
-"Netzach" no topo do Menu. O mesmo atalho no "Netzach" do menu inicial mostra o botão "Modo livre" em Novo jogo (o menu inicial só oferece a campanha).
+"Netzach" no topo do Menu. O mesmo atalho no "Netzach" do menu inicial mostra o botão "Modo livre" em Criar personagem (o menu inicial só oferece a campanha).
 
 **Testes automáticos:** com o servidor ligado, abra `http://localhost:8080/netzach/testes/`. Em segundos eles conferem os dados
 (todo item, missão, conversa, figura e cena citados existem) e a simulação (jogo novo, save que abre igual, save antigo que
@@ -39,6 +39,13 @@ instalado em 10/11 (com Pillow, numpy e scipy).
 **Erros dos jogadores:** `js/erros.js` manda cada erro de código que acontece no jogo de alguém para a tabela `erros` do
 Supabase (painel → Table Editor → erros), com versão, aparelho e onde foi. A tabela é criada por `supabase/erros.sql`.
 
+## As páginas do site
+- **Notícias:** o texto fica só em `noticias/fonte.mjs` (os campos estão explicados no topo): seções, tabelas, antes e agora,
+  pontos em aberto e o que mudou depois. `node netzach/tools/montar_noticias.mjs` gera `noticias/<slug>.html`,
+  `noticias/index.html` e `noticias.js`; não edite esses à mão. Figuras do topo: `noticias/img/` (recortes do atlas).
+- **Feedback e Quem somos:** `feedback.html` e `quem-somos.html`. O envio (`feedback.js`) vai para a tabela `feedback` do
+  Supabase; o que vem de uma notícia começa com `[Notícia: título]`. Estilo em `noticia.css`, junto de `portal.css`.
+
 ## Os arquivos
 | Arquivo | O que tem |
 |---|---|
@@ -47,7 +54,7 @@ Supabase (painel → Table Editor → erros), com versão, aparelho e onde foi. 
 | `data/game.json` | **Regras e números do jogo** (o mais fácil de mexer). Detalhes abaixo. |
 | `data/vila.json` | **Planta do mundo**: posições de tudo. Detalhes abaixo. |
 | `js/sim.js` | A simulação: combate, coleta, macro, missões, lojas, equipamento, atributos, conversão de saves antigos. Não desenha nada. |
-| `js/view.js` | O desenho 3D: construções, chão, plantações, figuras, céu, espada na mão, clique nas coisas. |
+| `js/view.js` | O desenho 3D: construções, chão, plantações, figuras, céu, espada na mão, clique nas coisas. O jogo tem de rodar sem placa de vídeo (o navegador desenha pelo processador): no `Renderer`, peças de perto para longe e o céu por último, conta de luz no vértice, três programas. Se o contexto WebGL cai, `monta` refaz tudo. |
 | `js/ui.js` | Interface: tela inicial e saves, laço do jogo, HUD, mapa, janelas, lojas, teclado, mouse e toque. |
 | `js/controle.js` | Controle (Xbox/gamepad): botões, foco nas janelas, cursor do mapa, câmera invertida. |
 | `js/campanha.js` | **Campanha** (modo história): lê `data/campanha.json`, mostra falas e escolhas, aplica os efeitos e conduz o que cada cena faz no mundo (tabela `ROTEIRO`, pelo id da cena). |
@@ -70,8 +77,23 @@ Supabase (painel → Table Editor → erros), com versão, aparelho e onde foi. 
 - **Jogador** (`player`): vida inicial e por nível (`hpBase`, `hpPerLv`), velocidade (`walkSpeed`), poção (`potionHeal`),
   XP por nível (`xpPerLevel`), pontos por nível (`pointsPerLevel`), itens e arma iniciais (`startItems`, `startEquip`).
 - **Itens** (`items`): nome, `price` (quanto o comerciante paga), `buy` (quanto a loja cobra). Armas: `dmg` [mínimo, máximo],
-  `interval` (segundos entre golpes), `reach` (alcance em metros). Roupas: `def` (defesa). `bonus` dá extras.
+  `reach` (alcance em metros). Roupas: `def` (defesa). `bonus` dá extras.
 - **Classes de arma** (`weaponClasses`): espada, machado, arco (arco usa flechas).
+- **Qualidade e raridade** (`qualidade`, `raridade`, `maestria`): os nomes de cada nível (pelo gênero do item, `g` em `items`),
+  a chance de a arma quebrar por golpe (`quebra`), a durabilidade da defesa (`dur`), o multiplicador dos modificadores
+  (`mult`), o do preço (`preco`), a cor e os pesos do sorteio no saque. A maestria tem `niveis` por classe de arma (todos começam no 1; o 2 custa `golpes`, cada um
+  `cresce` vezes o anterior; na macro o ataque vale `macro`); no último, tira `corte` da chance de quebrar e soma `critico` (`criticoMacro`
+  com a macro) ao crítico. O ritmo de cada classe e o acerto do arco ficam em `weaponClasses`. Bicho com `prepara` para antes do golpe (a finta).
+- **Magias de teste** (`magias`): mana, espera, acerto e a lista; só com `st.magias.on` (Menu → Testes, no modo desenvolvedor). Contas em
+  `js/sim.js`, `lanca`. A proficiência usa a escada da maestria. Um bicho deixa equipamento com `{ "equip": [itens], "chance" }` em `drops` (pode trazer pesos
+  `qualidade` e `raridade`). Uma missão pode dar uma peça certa com `item~qualidade~raridade` em `reward.items`.
+- **Durabilidade e conserto** (`oficina`): o desgaste por golpe recebido, os tipos de casa cuja peça quebrada vai para a bolsa
+  (`paraBolsa`), e os preços de reparar, restaurar e revender. Um NPC conserta com o serviço `{ "type": "oficina", "reparar":
+  true, "restaurar": true }`.
+- **Estoque das lojas** (`lojas` e o serviço `shop` dos NPCs): `items` = consumíveis sem limite; `fixos` = uma peça boa e comum,
+  reposta todo dia; `rotativos` = sorteados todo dia (quantidade em `lojas.quantidade`, qualidade e raridade em
+  `lojas.niveis`, pelo `nivel` da loja: `comum` ou `escolhida`); `unicos` = `{ item, chance }` por dia.
+- **Pedra de amolar** (`items`: `usos`, `afia`): quantas vezes afia e o efeito de cada uso.
 - **Atributos** (`attributes`): o efeito de cada ponto (`per`), o limite (`cap`) e a descrição mostrada no jogo (`desc`).
 - **Combate** (`combat.armorK`): quanto a defesa reduz o dano. **Posturas** (`stances`): ofensiva e defensiva.
 - **Monstros e animais** (`monsters`): vida, dano, velocidade, XP, o que deixam cair (`drops`), tempo para renascer
@@ -79,11 +101,11 @@ Supabase (painel → Table Editor → erros), com versão, aparelho e onde foi. 
   fuga dos veados.
 - **Recursos** (`nodes`): árvores e veios: tempo de coleta e o que dão.
 - **NPCs** (`npcs`): nome, fala, e o que vendem e compram (`services`: `shop` = loja, `sell` = compra do jogador).
-- **Pessoas** (`pessoas`): papel, saudações (`ola`) e assuntos (`temas`) de cada um dos 22 moradores e lojistas.
-- **Hostilidade** (`aldeoes`): **desligada desde a versão `20261109-10`**: o menu das pessoas não tem mais "Atacar" (o
-  protagonista é da vila; ver `LORE.md`), e um save gravado no meio de uma briga termina a briga ao carregar
-  (`NZ.settle`, em `js/sim.js`). O resto do sistema continua no código, sem uso. Antes: reputação perdida (por incidente e por inocente morto), multa, tempo para acalmar e a força de cada papel na luta.
-  **Morte** (`aldeoes` → `morte`): quanto tempo o corpo fica, quando chegam os substitutos de lojistas e guardas, e os nomes deles.
+- **Pessoas** (`pessoas`): nome de cada morador e, quando houver, saudações (`ola`) e assuntos (`temas`). As falas
+  provisórias saíram em 17/11; hoje ninguém tem fala própria.
+- Não há briga com a vila: o protagonista é da vila e não ataca os moradores (ver `LORE.md`). O sistema de briga, morte e
+  substitutos saiu do código em 17/11; um save antigo perde a briga, os feridos e os mortos ao carregar (`NZ.settle`,
+  em `js/sim.js`), e quem já tinha substituto fica com o nome dele (`st.nomes`).
 - **Macro** (`macro`): as regras automáticas. **Diárias** (`daily`): missões do quadro, horário de reinício e recompensas.
 - **Missões** (`quests`) e **conversas** (`dialogues`, `_textos`).
 
@@ -160,12 +182,21 @@ Coordenadas em metros: `x` cresce para o leste, `z` para o sul; o centro da pra�
 - **Céu e horários:** `js/ceu.js`, tabela `HORAS` (cores por hora do dia); montanhas em `serra`.
 - **Distância da névoa:** `js/view.js`, `fog: [45, 150]` (começa a 45 m e fecha em 150 m).
 - **Combate:** `js/sim.js`, `Sim.prototype.strike` (um golpe) e `swing`; contas do personagem em `stats`.
+- **Qualidade, raridade e quebra:** `js/sim.js`, seção "raridade e qualidade" (`variante` monta a ficha da peça `id~q~r` (`~g12` gasta, `~x` quebrada, `~u3` pedra com 3 usos)
+  em `G.items`; `registraVariantes` faz isso ao abrir um save; `novaPeca` sorteia; `chanceQuebra` e `maestria`) e
+  `Sim.prototype.usaArma` (rola a quebra e soma a maestria, em `swing`), `gastaDefesa` (em `hitPlayer`) e `quebrou`.
+  Oficina: `consertos`, `conserta`, `custoConserto`. Lojas: `estoque` e `vitrine` (o dia é `st.daily.day`). Pedra: `afia`.
+  Comparação com a peça equipada (janela do item na Bolsa): `atributos` e `atributosHtml` em `js/ui.js`, `.cmp` no CSS.
+  Na tela: `itemLines`, `corRar`, `rarStyle`, `oficinaBox` e `shopBox` em `js/ui.js`; a borda colorida é `.sell-cell.rar` e a
+  peça quebrada `.quebrada` no `css/netzach.css`.
 - **Saque no chão:** `js/sim.js`, `deixaSaque`, `pegaSaque` e `macroSaque` (o que a macro pega: `st.saqueDeixa`); tempo e
   limite em `game.json` → `saque`. Janela e botão Saque da macro em `js/ui.js` (`openSaque`, `renderSaqueCfg`); o
   saquinho no mundo em `View.prototype.saqueQuadro` (`js/view.js`).
-- **Coleta e macro:** `js/sim.js`, `finishGather`, `macroTick`, `decide` (a colheita das plantações usa a mesma coleta).
-- **Animais e guardas perseguindo:** `js/sim.js`, `mobTick` (bichos), `genteTick` (moradores em briga), `chase` e
-  `hitPlayer` (perseguir e bater, comum a todos), `foge` (moradores fugindo por um caminho) e `afasta` (ninguém em cima de outro).
+- **Música de combate:** `musicaCombate` em `js/ui.js` (quando entra e sai: `COMBATE_FIM`), `NZ.calc.perseguido` em `js/sim.js` (quem
+  conta: bicho com `aggro` em `game.json`) e a trilha em `compassoCombate`, em `js/som.js`. Sons de quebrar: `QUEBRA`, em `js/som.js`.
+- **Baile dos bichos:** `js/sim.js`, `chase`, `rodeia` (passos e pausas enquanto a barra enche) e `recua` (depois do ataque).
+- **Coleta e macro:** a macro só caça animal manso (sem `aggro`) e foge de bicho bravo (`macroTick`, fase `foge`). `js/sim.js`, `finishGather`, `macroTick`, `decide` (a colheita das plantações usa a mesma coleta).
+- **Animais perseguindo:** `js/sim.js`, `mobTick` (bichos), `chase` e `hitPlayer` (perseguir e bater).
 - **Menu das pessoas e falas:** `js/ui.js`, procure por `pessoas` e `talk`.
 - **Leite e lã:** `js/ui.js`, procure por `farm` (vacas e ovelhas); o tempo de cada animal fica em `st.farm`. Onde cada vaca e
   ovelha está em cada instante: `World.bichoEm` em `js/sim.js` (pelo relógio do jogo, o mesmo para o desenho e a macro, que
@@ -177,10 +208,12 @@ Coordenadas em metros: `x` cresce para o leste, `z` para o sul; o centro da pra�
 - **Mapa:** `js/ui.js`, `drawMap` (as salas e portas saem de `world.salas`); zoom inicial do mapa grande `MAP_OPEN` (50) e do minimapa `MINI_ZOOM` (80).
 - **Teclas:** `js/ui.js`, procure por `KeyM` (M mapa, G macro, R regras, I/B personagem, T postura, F poção, E interagir).
 - **Botões do controle:** `js/controle.js`, função `noJogo` (fora das janelas); velocidade da câmera em `OLHAR_X`/`OLHAR_Y`.
-- **Saves:** `js/ui.js`, seção "save" (3 espaços, chaves `zg-vila-proto-v1-1` a `-3`); conversão de saves antigos em
+- **Saves:** um por personagem, até 10 por conta (ou por navegador, sem conta). `js/ui.js`, seção "save" (`SLOTS`, chaves `zg-vila-proto-v1-1` a `-10`;
+  os 3 espaços de antes são as chaves 1 a 3 e viraram personagens sem conversão); a tela inicial (seção "tela inicial") lista os
+  personagens, cria (com nome), entra e apaga (com confirmação). Na nuvem, `slot` de 1 a 10 (`supabase/conta.sql`). Conversão de saves antigos em
   `js/sim.js` (`NZ.migrate`, `NZ.migrateGear`, `NZ.settle`).
 - **Uma aba só:** `js/ui.js`, seção "uma aba só". Abrir o jogo em outra aba faz a antiga salvar, subir o save para a nuvem (até 5 s), parar e passar o espaço aberto para a nova, que abre direto nele. A antiga mostra o aviso `#w-aba` (o navegador não deixa fechá-la sozinha). Só no mesmo navegador (BroadcastChannel). Em outro aparelho continua valendo a regra da nuvem acima.
-  **Com conta**, cada conta tem as suas chaves (`zg-vila-proto-v1-u<id>-1`...), que espelham a nuvem: `nuvem()` acerta os três espaços na tela inicial (vence o lado que mudou; se os dois mudaram, o gravado por último) e `sobe()` manda o save aberto a cada minuto, ao esconder a aba e ao sair. Se outro aparelho gravou o mesmo espaço enquanto ele estava aberto, o jogo abre a versão de lá. O lado que perde nunca some: fica numa cópia (`NZ.debug.copias()` no console). Os saves feitos sem conta passam para a conta ao entrar.
+  **Com conta**, cada conta tem as suas chaves (`zg-vila-proto-v1-u<id>-1`...), que espelham a nuvem: `nuvem()` acerta os espaços de todos os personagens na tela inicial (vence o lado que mudou; se os dois mudaram, o gravado por último) e `sobe()` manda o save aberto a cada minuto, ao esconder a aba e ao sair. Se outro aparelho gravou o mesmo espaço enquanto ele estava aberto, o jogo abre a versão de lá. O lado que perde nunca some: fica numa cópia (`NZ.debug.copias()` no console). Os personagens feitos sem conta passam para a conta ao entrar (num espaço livre dela).
 
 ## Arte
 **A arte nova é desenhada no Aseprite**, um arquivo por personagem, em `art/fonte/<nome>.aseprite` (o nome é o da figura:

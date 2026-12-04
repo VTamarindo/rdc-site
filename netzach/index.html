@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netzach">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="css/netzach.css?v=20261110-15">
+<link rel="stylesheet" href="css/netzach.css?v=20261123-11">
 </head>
 <body>
 <div id="app">
@@ -24,6 +24,7 @@
     <section id="status" aria-label="Status">
       <div class="row"><b id="pname"></b><span id="lv">Nível 1</span></div>
       <div class="bar hp"><i id="hp-bar"></i><span id="hp-t"></span></div>
+      <div class="bar mana" id="mana" hidden><i id="mana-bar"></i><span id="mana-t"></span></div>
       <div class="bar xp"><i id="xp-bar"></i></div>
       <div class="row small"><span id="pots"></span><span id="coins"></span><span id="bag"></span></div>
       <button id="q-toggle" type="button" aria-controls="quests" aria-expanded="true" hidden><span>Missões (<span id="q-count">0</span>)</span></button>
@@ -36,6 +37,7 @@
 
     <div id="cross"></div>
     <div id="prog" hidden><i></i></div>
+    <div id="golpe" hidden><i></i></div><!-- barra de ação: quanto falta para o próximo ataque do jogador -->
     <div id="hover" hidden></div>
     <div id="macro-line" aria-live="polite"></div>
     <div id="toast" hidden></div>
@@ -44,6 +46,7 @@
     <div id="marks"></div>
     <div id="seta-obj" hidden aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 L35 30 L20 23 L5 30 Z"/></svg><small></small></div>
 
+    <nav id="magias" aria-label="Magias" hidden></nav>
     <nav id="bar" aria-label="Ações">
       <button type="button" class="icon" data-cmd="char" aria-label="Personagem" title="Personagem (I equipamento · B bolsa)">
         <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -122,11 +125,18 @@
     <div class="tabs" role="tablist" aria-label="Personagem">
       <button type="button" role="tab" id="tab-equip" data-tab="equip" aria-controls="pn-equip" aria-selected="true">Equipamento <span class="key only-pc">I</span></button>
       <button type="button" role="tab" id="tab-bag" data-tab="bag" aria-controls="pn-bag" aria-selected="false">Bolsa <span class="key only-pc">B</span></button>
-      <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Atributos <b id="tab-pts" hidden></b></button>
+      <button type="button" role="tab" id="tab-attr" data-tab="attr" aria-controls="pn-attr" aria-selected="false">Destino <b id="tab-pts" hidden></b></button>
     </div>
     <div id="pn-equip" role="tabpanel" aria-labelledby="tab-equip">
       <div class="ch-equip">
-        <div id="eq-grid" class="eq-grid"></div>
+        <div class="eq-corpo">
+          <!-- placeholder: boneco de palito. Um dia o equipamento se encaixa nele (aparece no hub e nas zonas de PvP) -->
+          <div id="eq-figura" class="eq-figura" role="img" aria-label="Seu personagem (provisório)">
+            <svg viewBox="0 0 60 140" aria-hidden="true" focusable="false"><g fill="none" stroke="#3b2a18" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="18" r="11" fill="#e8d3a6"/><path d="M30 29v50M30 40L10 62M30 40l20 22M30 79L14 120M30 79l16 41"/></g></svg>
+            <small>provisório</small>
+          </div>
+          <div id="eq-grid" class="eq-grid"></div>
+        </div>
         <dl id="eq-stats" class="sheet stats"></dl>
       </div>
       <dl class="sheet">
@@ -143,6 +153,12 @@
       </dl>
     </div>
     <div id="pn-bag" role="tabpanel" aria-labelledby="tab-bag" hidden>
+      <div class="subtabs" id="bg-subs" role="group" aria-label="Tipo de item">
+        <button type="button" data-bsub="equip" aria-pressed="true">Equipamento</button>
+        <button type="button" data-bsub="itens" aria-pressed="false">Itens</button>
+        <button type="button" data-bsub="chave" aria-pressed="false">Itens-chave</button>
+        <button type="button" id="bg-ordena" class="ordena">Ordenar</button>
+      </div>
       <p class="row"><span id="bg-cap"></span><span id="bg-coins"></span></p>
       <div class="bar cap"><i id="bg-bar"></i></div>
       <div id="bg-board" class="sell-board"></div>
@@ -150,9 +166,18 @@
       <p id="bg-empty" class="hint" hidden>A bolsa está vazia. Corte árvores, minere veios, cace, colha as plantações e tire leite e lã para enchê-la.</p>
     </div>
     <div id="pn-attr" role="tabpanel" aria-labelledby="tab-attr" hidden>
-      <p id="at-pts" class="at-pts"></p>
-      <ul id="at-list" class="at-list"></ul>
-      <div class="at-ok"><button type="button" id="at-undo">Desfazer</button><button type="button" id="at-confirm" class="main">Confirmar</button></div>
+      <div class="subtabs" id="dt-subs" role="group" aria-label="Destino">
+        <button type="button" data-dsub="maestria" aria-pressed="true">Maestria</button>
+        <button type="button" data-dsub="attr" aria-pressed="false">Atributos</button>
+        <button type="button" data-dsub="linhagem" aria-pressed="false">Linhagem</button>
+      </div>
+      <div id="dt-maestria"></div>
+      <div id="dt-attr" hidden>
+        <p id="at-pts" class="at-pts"></p>
+        <ul id="at-list" class="at-list"></ul>
+        <div class="at-ok"><button type="button" id="at-undo">Desfazer</button><button type="button" id="at-confirm" class="main">Confirmar</button></div>
+      </div>
+      <div id="dt-linhagem" hidden></div>
     </div>
   </section>
 
@@ -172,7 +197,7 @@
   <!-- o que a macro pega sozinha (botão Saque no menu da macro) -->
   <section id="w-saque-cfg" class="win small" hidden aria-label="Saque da macro">
     <header><h2>Saque da macro</h2><button type="button" class="x" data-close>Fechar</button></header>
-    <p class="hint">O que a macro pega sozinha quando abate um bicho. O que estiver marcado como Deixar fica no chão, e você pode pegar depois.</p>
+    <p class="hint">O que a macro pega sozinha quando abate um animal manso. O que estiver marcado como Deixar fica no chão, e você pode pegar depois.</p>
     <ul id="saque-cfg" class="saque-lista"></ul>
   </section>
 
@@ -198,7 +223,7 @@
   <div id="cena-feito" class="parch" hidden role="status"><b id="cena-feito-t"></b><span id="cena-feito-l"></span></div>
   <div id="missao-nova" class="parch" hidden role="status"><small>Nova missão</small><b id="missao-nova-t"></b></div>
 
-  <!-- tela inicial: cobre tudo até escolher um save. Para o controle e o Esc é uma janela (foco nos botões, B volta) -->
+  <!-- tela inicial: cobre tudo até escolher um personagem. Para o controle e o Esc é uma janela (foco nos botões, B volta) -->
   <!-- uma aba só: quando o jogo abre em outra aba, esta salva, entrega o save para lá e para (js/ui.js, "uma aba só") -->
   <!-- celular em pé: o jogo é na horizontal (css: #gire) -->
   <div id="gire" aria-live="polite"><p>Gire o celular: o jogo é jogado na horizontal.</p></div>
@@ -217,8 +242,8 @@
       <p class="t-sub">em estágio inicial de desenvolvimento</p>
       <div id="t-list">
         <button type="button" id="t-cont" class="main" hidden>Continuar</button>
-        <button type="button" id="t-new" class="main">Novo jogo</button>
-        <h3>Saves</h3>
+        <button type="button" id="t-new" class="main">Criar personagem</button>
+        <h3>Personagens<span id="t-pers-n"></span></h3>
         <ul id="t-slots"></ul>
         <p id="t-msg" class="hint" hidden></p>
       </div>
@@ -237,7 +262,7 @@
         <button type="button" data-t-back>Voltar ao menu inicial</button>
       </div>
       <form id="new-form" hidden>
-        <h3>Novo jogo</h3>
+        <h3>Novo personagem</h3>
         <label for="new-name">Nome do personagem</label>
         <input id="new-name" type="text" maxlength="20" autocomplete="off" spellcheck="false" required>
         <p id="new-err" class="hint" hidden>Escolha um nome de 2 a 20 letras.</p>
@@ -248,7 +273,7 @@
         <button type="button" data-t-back>Voltar ao menu inicial</button>
       </form>
       <div id="t-del" hidden>
-        <h3>Apagar save</h3>
+        <h3>Apagar personagem</h3>
         <p id="t-del-txt"></p>
         <div class="col">
           <button type="button" data-t-back>Cancelar</button>
@@ -277,7 +302,7 @@
           <p><b>Mapa:</b> clique no mapa pequeno, no canto, ou aperte M. Clique num ponto: o personagem anda até lá sozinho. Andar com o teclado interrompe. A barra de zoom aproxima e afasta o mapa grande, e arrastar com o mouse move o mapa.<span class="macro-ui"> A opção Padrão, nos botões Macro e Caminhada, escolhe o que o clique no mapa faz.</span></p>
           <p class="macro-ui"><b>Macro:</b> aperte G: o mapa abre pronto, e o próximo clique marca a área onde ele trabalha sozinho. Com a macro trabalhando, G pausa, assim como andar com o teclado ou clicar numa árvore, veio ou animal. No botão Macro do mapa ficam Escolher área, Usar a área anterior e Regras. Com a macro como padrão, o clique no mapa já marca a área, e um clique com ela trabalhando muda a área; para só andar, use Caminhada e depois Caminhar.</p>
           <p class="macro-ui"><b>Regras:</b> aperte R. A primeira regra ligada que for verdadeira decide o que ele faz. Como vêm de início, ele bebe poção e descansa na praça quando a vida baixa, e volta à praça e para quando a bolsa enche.</p>
-          <p><b>Personagem:</b> I abre no equipamento e B na bolsa; o botão fica na parte de baixo da tela. No Equipamento você veste e tira armas e roupas, troca a postura (T) e bebe poção (F). Em Atributos, cada nível dá pontos para distribuir.</p>
+          <p><b>Personagem:</b> I abre no equipamento e B na bolsa; o botão fica na parte de baixo da tela. No Equipamento você veste e tira armas e roupas, troca a postura (T) e bebe poção (F). No Destino ficam a maestria, os atributos (cada nível dá pontos para distribuir) e a linhagem.</p>
         </div>
         <div class="only-pad">
           <p><b>Andar e olhar:</b> analógico esquerdo anda, inclusive para os lados, e analógico direito olha.</p>
@@ -293,11 +318,13 @@
           <p><b>Mapa:</b> toque no mapa pequeno, no canto, para abrir o mapa grande. Use a barra de zoom para aproximar e afastar, e arraste com o dedo para mover o mapa. Toque num ponto: o personagem anda até lá sozinho. Andar por conta própria interrompe.<span class="macro-ui"> A opção Padrão, nos botões Macro e Caminhada, escolhe o que o toque no mapa faz.</span></p>
           <p class="macro-ui"><b>Macro:</b> no mapa grande, toque em Macro e depois em Escolher área: o próximo toque marca onde ele trabalha sozinho. Usar a área anterior retoma o último lugar, e Pausar macro para o trabalho, assim como andar por conta própria ou tocar numa árvore, veio ou animal. Com a macro como padrão, o toque no mapa já marca a área, e um toque com ela trabalhando muda a área; para só andar, use Caminhada e depois Caminhar.</p>
           <p class="macro-ui"><b>Regras:</b> ficam no botão Macro do mapa. A primeira regra ligada que for verdadeira decide o que ele faz. Como vêm de início, ele bebe poção e descansa na praça quando a vida baixa, e volta à praça e para quando a bolsa enche.</p>
-          <p><b>Personagem:</b> o botão com o rosto, na parte de baixo da tela, abre o equipamento, a bolsa e os atributos. Lá você veste e tira armas e roupas, troca a postura, bebe poção e distribui os pontos de cada nível.</p>
+          <p><b>Personagem:</b> o botão com o rosto, na parte de baixo da tela, abre o equipamento, a bolsa e o destino (maestria, atributos e linhagem). Lá você veste e tira armas e roupas, troca a postura, bebe poção e distribui os pontos de cada nível.</p>
         </div>
-        <p><b>Animais:</b> coelhos só revidam quando atacados, e os veados correm de quem chega perto (cansam depois de um tempo). Lobos, escorpiões e serpentes atacam quem entra no território deles, e a picada da serpente e do escorpião envenena; o padre cura. Cada região tem os seus: floresta, pedregal e campina.</p>
+        <p><b>Combate:</b> a barra abaixo da mira começa vazia e enche até o próximo ataque; vermelha, o ataque sai assim que o alvo estiver ao alcance. Os bichos zanzam em volta enquanto esperam a vez deles, vêm correndo, atacam e recuam. Lobo, serpente, escorpião e troll param e se abaixam antes do golpe: saia do alcance nessa hora e você escapa.</p>
+        <p><b>Maestria:</b> cada ataque treina a classe da arma, do nível 1 ao 15; na macro, vale metade. O arco erra ou raspa muito até você treinar.</p>
+        <p><b>Animais:</b> coelhos só revidam quando atacados, e os veados correm de quem chega perto (cansam depois de um tempo). Lobos, escorpiões, serpentes e o troll atacam quem entra no território deles, e a picada da serpente e do escorpião envenena; o padre cura. Cada região tem os seus: floresta, pedregal e campina.</p>
         <p><b>Fazenda:</b> as vacas ficam no pasto e as ovelhas no aprisco, ao norte da vila. Com um balde (no ferreiro) você tira leite e com uma tesoura de tosquia (no alfaiate) tira lã; cada animal precisa de um tempo para dar de novo. Nas plantações dá para colher trigo, cebola, nabo e alho-poró. Leite, lã e colheita são vendidos na taverna, na padaria e com o alfaiate.</p>
-        <p class="macro-ui"><b>Regras da macro:</b> além de caçar, cortar e minerar, há regras para colher a plantação e para tirar leite e tosquiar dentro da área (esta só com o balde ou a tesoura na bolsa).</p>
+        <p class="macro-ui"><b>Regras da macro:</b> ela serve para juntar material e caça animais mansos. Se um bicho bravo persegue o personagem, ele foge para a praça mais próxima, descansa e volta ao trabalho. Além de caçar, cortar e minerar, há regras para colher a plantação e para tirar leite e tosquiar dentro da área (esta só com o balde ou a tesoura na bolsa).</p>
         <p class="only-xbox"><b>No Xbox:</b> se o controle mover um cursor em vez do jogo, segure o botão Menu até abrir o menu do navegador e escolha a opção de controles de jogo. Com ela ligada, o ícone de controle na barra de endereço fica azul, sem o X vermelho.</p>
         <p><b>Missões diárias:</b> aceite no quadro de avisos e coloque o material no baú ao lado. Dá para entregar aos poucos: a recompensa do quadro sai ao completar a missão, e à meia-noite a missão incompleta paga só o que foi entregue. Reiniciam todo dia às 00:01.</p>
         <p><b>Tempo fora:</b> o jogo calcula o que aconteceu enquanto você não olhava, até 4 horas.</p>
@@ -331,6 +358,11 @@
             <button type="button" data-dbg="away600">Simular 10 h fora (teto de 4 h)</button>
             <button type="button" data-dbg="hurt">Perder 15 de vida</button>
             <button type="button" data-dbg="coins">Ganhar 50 moedas</button>
+            <button type="button" data-dbg="linpts">Ganhar 10 pontos de linhagem</button>
+            <button type="button" data-dbg="magias">Magias de teste: desligadas</button>
+            <button type="button" data-dbg="limite">Magia limitada por: mana</button>
+            <button type="button" data-dbg="maestria">Subir 1 nível de maestria (arma da mão)</button>
+            <button type="button" data-dbg="prof">Subir 1 nível nas duas magias</button>
             <button type="button" data-dbg="reset" class="danger">Recomeçar do zero</button>
           </div>
         </div>
@@ -340,14 +372,14 @@
   </section>
 </div>
 
-<script src="js/erros.js?v=20261110-15"></script>
-<script src="js/conta.js?v=20261110-15"></script>
-<script src="js/sim.js?v=20261110-15"></script>
-<script src="js/ceu.js?v=20261110-15"></script>
-<script src="js/view.js?v=20261110-15"></script>
-<script src="js/controle.js?v=20261110-15"></script>
-<script src="js/som.js?v=20261110-15"></script>
-<script src="js/campanha.js?v=20261110-15"></script>
-<script src="js/ui.js?v=20261110-15"></script>
+<script src="js/erros.js?v=20261123-11"></script>
+<script src="js/conta.js?v=20261123-11"></script>
+<script src="js/sim.js?v=20261123-11"></script>
+<script src="js/ceu.js?v=20261123-11"></script>
+<script src="js/view.js?v=20261123-11"></script>
+<script src="js/controle.js?v=20261123-11"></script>
+<script src="js/som.js?v=20261123-11"></script>
+<script src="js/campanha.js?v=20261123-11"></script>
+<script src="js/ui.js?v=20261123-11"></script>
 </body>
 </html>

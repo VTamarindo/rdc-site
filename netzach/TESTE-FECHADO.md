@@ -1,0 +1,72 @@
+# Netzach · ambiente de teste fechado (registro de decisões)
+
+Arquivo isolado, para depois ser conectado ao GDD do autor (*Netzach — GDD*, 17/11/2026), que não está neste repositório.
+**Quando o GDD estiver à mão (no computador do autor), cada decisão abaixo passa para ele e, no que for história, para o `LORE.md`.**
+Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como no `LORE.md`: **[decidido]**, **[dúvida]**.
+
+## O que é
+- **[decidido]** Uma **cópia fechada** do jogo, separada do jogo de verdade e dos saves, onde o autor testa e vai decidindo mudanças.
+- **[decidido]** Ela usa **toda a lógica que já existe** no Netzach (`js/sim.js`, `data/game.json`: coelho, lobo, troll, etc.).
+  Não se cria lógica paralela nem placeholders inventados: o que o autor quiser mudar, ele fala, e só aí se muda.
+- **[decidido]** Fluxo: o autor testa → diz o que quer mudar no combate, ou que sistema quer (por exemplo, uma árvore de habilidades,
+  do jeito que ele descrever) → só então se implementa na cópia → a decisão é registrada aqui e vai para o GDD e o `LORE.md`.
+- **[decidido]** Claude **pergunta antes de criar** qualquer coisa que o autor não pediu.
+- **[decidido]** O controle de toque do celular **já existe** no jogo (analógico `#stick`, modo botões, `body.touch` em `js/ui.js`);
+  não se recria. O teste no computador é o caminho de sempre; no celular, o que já está pronto.
+
+## Como abrir (feito em 2/12/2026)
+- **`/netzach/?mapa=teste`** abre o ambiente: chão plano e quadrado (76 × 76 m, `data/teste.json`), sem rio, casas, fazenda nem moradores
+  andando; **modo desenvolvedor já ligado** (Modo livre em Novo jogo). Praça no meio com os 7 NPCs e o quadro de avisos em fila;
+  lobos, escorpiões, serpentes, veados e o troll em cantos separados; coelhos perto; árvores e veios para coletar.
+  Tudo com as regras, itens e missões de sempre (`game.json`). Saves à parte (`...-teste-...`), sem nuvem.
+- Para ver isso no celular sem o computador, o jogo precisa estar publicado (ou num preview do Cloudflare); **não foi publicado**.
+- Posições dos bichos e NPCs: só em `data/teste.json` (mude lá o que quiser mover). O que não existia no mapa de teste é só
+  geometria; nenhuma regra nova foi criada.
+
+## O que o jogo já tem e serve de base (só leitura, achado no código em 2/12/2026)
+- **Saves à parte:** `?mapa=regiao` já usa chaves de save próprias (`...-regiao-...`) que **não vão para a nuvem** (`slotKey` e `nuvemPronta`,
+  em `js/ui.js`). É o precedente de "teste que não mexe no progresso de verdade".
+- **Modo desenvolvedor:** 5 cliques em "Netzach" no Menu; `NZ.debug.state()` no console (ver `GUIA-DO-CODIGO.md`).
+- **Combate real:** `Sim.prototype.strike`/`swing`/`hitPlayer`, contas em `stats` (`js/sim.js`); números em `game.json` →
+  `combat`, `weaponClasses`, `maestria`, `attributes`, `stances`, `monsters`. Descrição em palavras: `projetos/mecanicas-do-netzach.html`.
+- **Testes automáticos:** `npm run testar` (71 passam hoje).
+
+## Decisões de design (ditas pelo autor em 2 e 3/12/2026; passar ao GDD)
+**Pilares.** Três camadas: atributos, maestria (por uso) e árvore de habilidades. Não há classe fixa: a "classe" é o resultado da build.
+
+| Assunto | Decisão | Estado |
+|---|---|---|
+| Atributos | Decidem se dá para usar um equipamento (como no Diablo) e mexem em dano, velocidade etc. **Fé** é um atributo novo: dela vêm os milagres. | decidido; a construir |
+| Maestria | Por categoria de item. Começa sem saber usar a arma: ela quebra, o que leva ao ferreiro, ao ouro e ao saque de coelho. Com o nível, a arma quebra menos e crita mais. Valem os números de hoje (400 golpes para o nível 2, cada nível custa ×1,435 do anterior, 15 níveis). | decidido; já no jogo |
+| Raspão | Vale **50%** do dano (era 1/3). Vale para o arco e para as magias. | **feito** (`game.json`: `fraco` do arco e de `magias`) |
+| Maestria e proficiência | Viram **um conceito só: maestria**. Magia e milagre também têm maestria. Resultado da magia: cheio (100%), raspão (50%) ou falha (0%). | decidido; a construir |
+| Famílias e osmose | Cada 3 golpes numa categoria dão 1 ponto nas categorias da mesma família (espada → espada de duas mãos e machado; arco → besta). Armas mistas (cetro, massa) repartem os pontos entre categorias. | decidido; a construir |
+| Famílias | Lâminas, concussão, longa distância, magia branca (cura, suporte, fortalecimento), magia escura (arcana, demoníaca...) e fé (milagres). Magia vermelha fica de fora por enquanto. Categorias: arco, besta, massa, cetro, espada, machado, martelo. | decidido |
+| Árvore | Sem classe fixa. Pontos vêm do **nível** e são ligados a um "ponto de bênção/karma" (ideia que já devia estar no Echad). Custo **proporcional**: cada ponto comprado encarece todos os próximos, e o custo só depende de quantos pontos a pessoa já tem (especializar e abrir frentes custam igual). | decidido |
+| Linhagem (a árvore) | Nome: **Linhagem**. O autor não gostou do sol de 5 raios: ficou o **estilo Path of Exile**, um grafo grande de nós que se arrasta e amplia. Cinco pontos iniciais (Guerreiro, Arqueiro, Mago, Battle Mage, Monge), um por zona; as cartas têm **nomes próprios** (não são o tarô) e aparecem ao escolher o ponto inicial. **Precisa entrar na lore.** | **feito em teste** (grafo com nós de placeholder; ver abaixo) |
+| Tela Personagem | Três abas: **Equipamento**, **Bolsa** e **Destino**. O boneco (palito, placeholder) aparece só na aba Equipamento, ao lado das peças equipadas; no futuro as peças se encaixam nele, para mostrar no hub e nas zonas de PvP. A **Bolsa** só gerencia itens e se divide em **Equipamento**, **Itens** e **Itens-chave** (missão), com o botão **Ordenar** (por tipo e por nome). O texto do item aparece ao tocar (celular) ou passar o mouse (PC). **Destino** se divide em **Maestria** (carrossel infinito por categoria, com "?" nas que ainda não existem), **Atributos** (somar e diminuir pontos, 5 por nível) e **Linhagem**. | **feito** (aba Destino e subabas, bolsa, boneco, dica do mouse) |
+| Ciclos | A cada expansão (cerca de 6 meses) o jogo reinicia as builds. Ciclo = o que se joga; expansão = ciclo novo lançado. A partir do 2º ciclo libera a viagem à **capital**, onde **treinadores** sobem a maestria da classe escolhida até um nível (5 ou 8, de 15), para a pessoa não refazer tudo. | decidido; nível do treinador em aberto |
+
+### Linhagem de teste (2/12/2026): tudo placeholder, mexa em `game.json` → `destino.linhagem`
+- 85 nós em 4 anéis de 20 + 5 pedras-chave no centro; cada setor tem um tema de bônus (efeitos que o jogo já entende: dano, vida, defesa, crítico...).
+  **Os bônus valem de verdade nos números do personagem**, para dar para testar.
+- Regras usadas (provisórias, do que foi dito): o 1º nó é um ponto inicial grátis; os outros precisam encostar num nó comprado; o custo sobe
+  a cada nó comprado (`custo.base` × (1 + `custo.cresce` × comprados), arredondado para cima); só se devolve um nó que não desliga o resto.
+- Pontos: `pontosBase` 6 + `pontosPorNivel` 3 por nível acima do 1. **Esses números não foram decididos**; no Menu → modo desenvolvedor há
+  "Ganhar 10 pontos de linhagem" para testar.
+- Código: `js/sim.js` (seção "linhagem", `NZ.calc.linhagem`, e `stats()` soma os bônus) e `js/ui.js` (`renderLinhagem`).
+
+## Em estudo (ainda não decidido)
+- **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
+- **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
+- **[dúvida]** O que o ouro faz entre um ciclo e o outro.
+- **[dúvida]** Se os nós da árvore também dão atributos.
+- **[dúvida]** Nome definitivo de "Destino" (provisório).
+- **[dúvida]** Os nomes das cartas (O Baluarte, O Caminhante, A Chama Velada, O Fio e a Chama, O Pastor) são **sugestão de Claude**; o desenho é só um símbolo. A lore decide.
+- **[dúvida]** Nenhum item do jogo é "item-chave" ainda: a aba existe vazia. Para marcar um item, é só pôr `"chave": true` nele em `game.json`.
+- **[dúvida]** A osmose entre categorias da mesma família (1 ponto a cada 3 golpes) ainda não foi feita; o carrossel só mostra a família.
+
+## Em aberto
+- **[dúvida]** A entrega ficou como `?mapa=teste` (mesmo jogo, mapa e saves de teste), escolha de Claude para poder começar; o autor confirma
+  ou pede outra forma.
+- **[dúvida]** Onde fica o GDD e em que formato, para ligar a este registro.

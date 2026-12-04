@@ -5,7 +5,8 @@
   function $(id) { return document.getElementById(id); }
 
   // endereços do config.js (os botões que não existirem na página são ignorados)
-  var z = window.SITE && window.SITE.netzachUrl;
+  var z = window.SITE && window.SITE.netzachUrl, eu = document.currentScript && document.currentScript.src;
+  if (typeof z === 'string' && z && eu) { z = new URL(z, eu).href; } // relativo à raiz do site, também nas páginas de noticias/
   if (typeof z === 'string' && z) {
     ['netzach-btn', 'netzach-top'].forEach(function (id) { if ($(id)) { $(id).href = z; } });
   }
@@ -40,6 +41,22 @@
   if (!ligada) { return; }
   $('login-breve').hidden = true;
   C.painel($('conta-portal'), { semConta: 'Entre para guardar seus saves na nuvem.', comConta: 'Conta', direto: true });
-  function rotulo(u) { lb.textContent = u ? (u.email.split('@')[0] || 'Conta') : 'Entrar'; lb.title = u ? u.email : ''; }
+  // atalho para a página do perfil, dentro da caixa da conta (só com a conta aberta)
+  var raiz = eu ? new URL('.', eu).href : '', pl = document.createElement('a');
+  pl.className = 'btn login-perfil'; pl.href = raiz + 'perfil.html'; pl.textContent = 'Meu perfil';
+  caixa.insertBefore(pl, caixa.firstChild);
+  // atalho para o painel do dono (admin.html): só aparece para quem está na tabela admins (supabase/admin.sql)
+  var pa = document.createElement('a'), vez = 0;
+  pa.className = 'btn ghost login-perfil'; pa.href = raiz + 'admin.html'; pa.textContent = 'Painel do site'; pa.hidden = true;
+  pl.parentNode.insertBefore(pa, pl.nextSibling);
+  function dono(u) {
+    var eu = ++vez; pa.hidden = true; if (!u) { return; }
+    C.pronto.then(function () {
+      var sb = C.cliente && C.cliente(); if (!sb || eu !== vez) { return; }
+      sb.from('admins').select('user_id').eq('user_id', u.id).then(function (r) { if (eu === vez && r.data && r.data.length) { pa.hidden = false; } });
+    });
+  }
+  function rotulo(u) {
+    pl.hidden = !u; dono(u); lb.textContent = u ? (u.email.split('@')[0] || 'Conta') : 'Entrar'; lb.title = u ? u.email : ''; }
   rotulo(C.usuario()); C.aoMudar(rotulo);
 })();

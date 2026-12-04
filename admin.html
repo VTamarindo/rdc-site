@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel · Romance de Cavalaria</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="portal.css?v=20261204-1">
+<link rel="stylesheet" href="noticia.css?v=20261123-1">
+<link rel="stylesheet" href="admin.css?v=20261204-1">
+</head>
+<body>
+<header class="site-top">
+  <div class="bar">
+    <a class="marca" href="./" aria-label="Romance de Cavalaria, início">
+      <img src="favicon.svg" alt="" width="28" height="28"><span>Romance de Cavalaria</span>
+    </a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Abrir o menu">&#9776;</button>
+    <nav id="nav" class="nav">
+      <a href="noticias/">Novidades</a>
+      <a href="projetos.html">Projetos</a>
+      <a href="quem-somos.html" >Quem somos</a>
+      <a href="feedback.html">Feedback</a>
+      <a class="btn" id="netzach-top" href="netzach/">Jogar Netzach</a>
+      <div class="login">
+        <button type="button" class="btn ghost" id="login-btn" aria-expanded="false" aria-controls="login-caixa">Entrar</button>
+        <!-- O formulário da conta é montado aqui por netzach/js/conta.js (Conta.painel) -->
+        <div class="login-caixa" id="login-caixa" hidden>
+          <div id="conta-portal" class="conta"></div>
+          <p class="login-breve" id="login-breve">As contas estão chegando: em breve você vai poder entrar e guardar seus saves na nuvem.</p>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap adm">
+<h1 class="titulo">Painel</h1>
+<p class="intro" id="adm-estado">Carregando…</p>
+<div id="adm-entrar" class="conta" hidden></div>
+
+<div id="adm" hidden>
+  <div class="adm-abas" role="tablist">
+    <button type="button" role="tab" data-aba="post" aria-selected="true">Postagens</button>
+    <button type="button" role="tab" data-aba="loja" aria-selected="false">Loja</button>
+    <button type="button" role="tab" data-aba="ped" aria-selected="false">Pedidos</button>
+  </div>
+
+  <section data-painel="post">
+    <div class="adm-barra"><button type="button" class="btn" id="post-novo">Nova postagem</button></div>
+    <div id="post-lista" class="adm-lista"></div>
+    <form id="post-form" class="fb-form adm-form" hidden>
+      <h2 id="post-form-tit">Nova postagem</h2>
+      <label>Título<input name="titulo" maxlength="160" required></label>
+      <label>Endereço <small>(minúsculas e hífens; não mude depois de publicar)</small><input name="slug" maxlength="80" pattern="[a-z0-9-]+" required></label>
+      <div class="adm-linha">
+        <label>Jogo<select name="jogo"><option>Netzach</option><option>Echad</option><option>O site</option><option>Outro</option></select></label>
+        <label>Data<input name="data" type="date" required></label>
+        <label>Cor<select name="tom"><option value="ouro">Ouro</option><option value="ferro">Ferro</option><option value="mata">Mata</option><option value="ceu">Céu</option><option value="sangue">Sangue</option><option value="vinho">Vinho</option></select></label>
+        <label>Símbolo<input name="simbolo" maxlength="4" value="⚔" required></label>
+      </div>
+      <label>Resumo <small>(aparece no carrossel e na lista)</small><textarea name="resumo" rows="2" maxlength="400" required></textarea></label>
+      <label>Texto <small>(linha em branco separa parágrafos; ## título; - item; **negrito**)</small><textarea name="corpo" rows="14" maxlength="60000"></textarea></label>
+      <label class="adm-check"><input type="checkbox" name="publicada"> Publicada <small>(desmarcado = rascunho, só você vê)</small></label>
+      <div class="adm-barra"><button type="submit" class="btn">Salvar</button><button type="button" class="btn ghost" data-fecha>Cancelar</button></div>
+    </form>
+  </section>
+
+  <section data-painel="loja" hidden>
+    <p class="adm-aviso">A loja está <b>fechada</b>: os itens aparecem, mas a compra só liga quando um meio de pagamento for escolhido (veja <code>loja.js</code> e <code>supabase/admin.sql</code>).</p>
+    <div class="adm-barra"><button type="button" class="btn" id="loja-novo">Novo item</button></div>
+    <div id="loja-lista" class="adm-lista"></div>
+    <form id="loja-form" class="fb-form adm-form" hidden>
+      <h2 id="loja-form-tit">Novo item</h2>
+      <label>Código <small>(minúsculas, números, - e _; não mude depois)</small><input name="id" maxlength="40" pattern="[a-z0-9_-]+" required></label>
+      <label>Nome<input name="nome" maxlength="120" required></label>
+      <div class="adm-linha">
+        <label>Categoria<select name="categoria"><option value="cosmeticos">Itens cosméticos</option><option value="licenciados">Produtos licenciados</option></select></label>
+        <label>Preço (R$)<input name="preco" type="number" min="0" step="0.01" value="0"></label>
+        <label>Estado<select name="estado"><option value="oculto">Oculto</option><option value="breve">Em breve</option><option value="venda">À venda</option><option value="esgotado">Esgotado</option></select></label>
+        <label>Ordem<input name="ordem" type="number" step="1" value="0"></label>
+      </div>
+      <label>Descrição<textarea name="texto" rows="3" maxlength="600"></textarea></label>
+      <label>Imagem <small>(caminho no site, opcional)</small><input name="imagem" maxlength="300"></label>
+      <div class="adm-barra"><button type="submit" class="btn">Salvar</button><button type="button" class="btn ghost" data-fecha>Cancelar</button></div>
+    </form>
+  </section>
+
+  <section data-painel="ped" hidden>
+    <p class="adm-aviso">Os pedidos são gravados pelo servidor quando o pagamento for ligado. Aqui você só acompanha.</p>
+    <div id="ped-lista" class="adm-lista"></div>
+  </section>
+  <p class="fb-msg" id="adm-msg" role="status" hidden></p>
+</div>
+</main>
+
+<footer>&copy; Romance de Cavalaria</footer>
+
+<script src="config.js?v=20261110-4"></script>
+<script src="netzach/js/conta.js?v=20261204-1"></script>
+<script src="portal.js?v=20261204-2"></script>
+<script src="admin.js?v=20261204-1"></script>
+</body>
+</html>

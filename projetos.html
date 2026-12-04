@@ -6,7 +6,7 @@
 <title>Projetos · Romance de Cavalaria</title>
 <meta name="description" content="Todos os jogos da franquia Romance de Cavalaria: Netzach, no ar, e Echad, em desenvolvimento.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="portal.css?v=20261110-4">
+<link rel="stylesheet" href="portal.css?v=20261204-1">
 </head>
 <body>
 <header class="site-top">
@@ -16,10 +16,10 @@
     </a>
     <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Abrir o menu">&#9776;</button>
     <nav id="nav" class="nav">
-      <a href="./#noticias">Novidades</a>
+      <a href="noticias/">Novidades</a>
       <a href="projetos.html" aria-current="page">Projetos</a>
-      <a href="./#quem-somos">Quem somos</a>
-      <a href="./#feedback">Feedback</a>
+      <a href="quem-somos.html">Quem somos</a>
+      <a href="feedback.html">Feedback</a>
       <a class="btn" id="netzach-top" href="netzach/">Jogar Netzach</a>
       <div class="login">
         <button type="button" class="btn ghost" id="login-btn" aria-expanded="false" aria-controls="login-caixa">Entrar</button>
@@ -39,12 +39,13 @@
     <p class="intro">Todos os jogos do Romance de Cavalaria, os que já estão no ar e os que ainda estão sendo feitos.</p>
     <div class="grid">
       <article class="card destaque">
-        <img class="thumb" src="prev-netzach.jpg" alt="Netzach: um cavaleiro de espada em punho diante de um dragão que incendeia a fazenda" width="320" height="200">
+        <a href="projetos/netzach.html" tabindex="-1" aria-hidden="true"><img class="thumb" src="prev-netzach.jpg" alt="Netzach: um cavaleiro de espada em punho diante de um dragão que incendeia a fazenda" width="320" height="200"></a>
         <div class="body">
-          <h2>Netzach <small>em estágio inicial de desenvolvimento</small></h2>
+          <h2><a href="projetos/netzach.html">Netzach</a> <small>em estágio inicial de desenvolvimento</small></h2>
           <span class="tag on">No ar &middot; no navegador</span>
-          <p>Uma vila cercada, em primeira pessoa. Ande pelo teclado e clique para interagir, ou marque uma área no mapa e deixe o herói caçar, cortar e minerar sozinho, mesmo com a aba fechada.</p>
-          <a class="btn" id="netzach-btn" href="netzach/">Jogar</a>
+          <p>Uma vila medieval, em primeira pessoa. Lute contra bichos que dançam em volta de você, aprenda cada arma com o uso, e marque uma área no mapa para o herói juntar material sozinho, mesmo com a aba fechada.</p>
+          <a class="btn" href="projetos/netzach.html">Conhecer</a>
+          <a class="btn ghost" id="netzach-btn" href="netzach/">Jogar</a>
         </div>
       </article>
       <article class="card">
@@ -63,7 +64,7 @@
 <footer>&copy; Romance de Cavalaria</footer>
 
 <script src="config.js?v=20261110-4"></script>
-<script src="netzach/js/conta.js?v=20261110-2"></script>
-<script src="portal.js?v=20261110-4"></script>
+<script src="netzach/js/conta.js?v=20261204-1"></script>
+<script src="portal.js?v=20261204-2"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   'use strict';
   // TODA publicação troca VERSION aqui e o ?v= no index.html: o Cloudflare guarda js e css por 4 h no navegador,
   // e com o mesmo ?v= o HTML novo roda com o código velho. SAVE_VER só muda quando o jogo deve recomeçar do zero.
-  var VERSION = '20261110-15', SAVE_VER = '20261105-3';
+  var VERSION = '20261123-11', SAVE_VER = '20261105-3';
   var $ = function (id) { return document.getElementById(id); };
   // relógio do jogo: a hora do site, contada pelo relógio interno do navegador, que não muda com a data do aparelho.
   // sem resposta do site, usa a hora do aparelho; aí as diárias só aceitam datas que avançam (ver dayNum em sim.js)
@@ -58,9 +58,10 @@
   // data/campanha.json: as cenas do roteirizador (tools/montar_campanha.ps1). Sem ele, só o modo livre
   var campanhaJSON = getJSON('data/campanha.json?v=' + VERSION).catch(function () { return null; });
   // ?mapa=regiao: o mapa de região (4 km, com relevo) que vem do editor por tools/importar_mapa.py, para teste
-  var MAPA = /[?&]mapa=regiao\b/.test(location.search) ? 'data/regiao.json' : 'data/vila.json';
+  // ?mapa=teste: ambiente de teste fechado (data/teste.json: chão plano, os bichos, NPCs e regras de sempre), com o modo desenvolvedor ligado
+  var MAPA = /[?&]mapa=regiao\b/.test(location.search) ? 'data/regiao.json' : /[?&]mapa=teste\b/.test(location.search) ? 'data/teste.json' : 'data/vila.json';
   Promise.all([getJSON('data/game.json?v=' + VERSION), getJSON(MAPA + '?v=' + VERSION), NZ.loadArt('art/', VERSION), campanhaJSON, clockSync()]).then(function (d) { start(d[0], d[1], d[2], d[3]); })
-    .catch(function (e) { $('loading').textContent = 'Não foi possível carregar os dados (' + e.message + '). Abra por um servidor, não direto do arquivo.'; });
+    .catch(function (e) { $('loading').textContent = /WebGL/.test(e.message) ? 'Este navegador está sem WebGL, que o jogo usa para desenhar. Feche o navegador inteiro e abra de novo, ou tente outro.' : 'Não foi possível carregar os dados (' + e.message + '). Abra por um servidor, não direto do arquivo.'; });
 
   function start(game, vila, art, campanha) {
     G = game; V = vila; campDados = campanha;
@@ -69,6 +70,14 @@
     slotsMigrate();
 
     view = new NZ.View($('view'), world, art);
+    // o navegador derrubou a parte gráfica: o aviso aparece e some quando ela volta (view.js, Renderer)
+    view.r.aoCair = function (caiu) {
+      clearTimeout(view.caiuT); $('loading').hidden = !caiu;
+      $('loading').textContent = caiu ? 'O navegador reiniciou a parte gráfica. Trazendo a imagem de volta…' : 'Carregando…';
+      if (caiu) { view.caiuT = setTimeout(function () { if (st) { save(); } $('loading').textContent = 'A imagem não voltou. Recarregue a página: o progresso está salvo.'; }, 8000); }
+    };
+    // o céu e as texturas são pintados depois que a tela inicial aparece, um pouco por vez
+    (function aquece() { setTimeout(function () { try { if (view.r.aquece(12)) { aquece(); } } catch (e) { /* ficam para quando aparecerem */ } }, 30); })();
     // atrás da tela inicial: o céu visto de dentro do trigo, deitado, como no começo da campanha; não é de nenhum save
     vitrine = NZ.newState(world, 1);
     vitrine.player.x = G.campanha.inicio.x; vitrine.player.z = G.campanha.inicio.z;
@@ -83,6 +92,7 @@
     $('loading').hidden = true; $('ver').textContent = VERSION;
     if (isTouch) { document.body.classList.add('touch'); $('pad').hidden = false; $('menu-ctrl').hidden = false; ctrlSet(ctrlLoad()); }
     bindInput(); bindTitle(); bindConta(); ctrl = NZ.controle(ctrlApi()); resize(); window.addEventListener('resize', resize);
+    if (MAPA === 'data/teste.json') { ligaDev(); } // ambiente de teste: já abre no modo desenvolvedor
     setInterval(clockSync, 600000); // o relógio interno pode parar com o computador suspenso
     if (isTouch) { ['touchend', 'click'].forEach(function (ev) { window.addEventListener(ev, celularCheio, true); }); }
     fullUi(); document.addEventListener('fullscreenchange', fullUi); document.addEventListener('webkitfullscreenchange', fullUi);
@@ -115,16 +125,18 @@
     requestAnimationFrame(frame);
   }
 
-  // ---------- save: SLOTS espaços, cada um na sua chave (saveKey-1, -2, -3), no mesmo formato do save único de antes ----------
+  // ---------- save: um por personagem, até SLOTS, cada um na sua chave (saveKey-1 ... saveKey-10), no mesmo formato do save único de antes ----------
+  // O número da chave (slot) é só onde o personagem mora; na tela inicial aparecem os personagens, não os espaços. Os 3 espaços
+  // de antes (saveKey-1 a -3) são as mesmas chaves: viram personagens sem conversão.
   // Com conta (js/conta.js), cada conta tem as suas chaves (saveKey-u<id>-1...) e elas espelham a nuvem; sem conta, saveKey-1...
   // O save leva savedAt (quando foi gravado) e cloud (o savedAt que a nuvem tinha da última vez que os dois bateram):
   // savedAt diferente de cloud = mudou aqui e falta subir. Espaço apagado com conta vira { del: true } para o apagar chegar à nuvem.
-  var SLOTS = 3, slot = 0, vitrine = null, GAME = 'netzach';
+  var SLOTS = 10, slot = 0, vitrine = null, GAME = 'netzach';
   var slotDono = '', slotCloud = null, ultimo = null; // de quem é o save aberto, o que a nuvem tem dele, e o último save gravado ({ t, json })
   function dono() { var u = window.Conta && Conta.usuario(); return u ? u.id : ''; }
   // no mapa de região (teste) os saves ficam à parte e não vão para a nuvem: o teste não mexe no progresso de verdade
   var MAPA_REGIAO = MAPA !== 'data/vila.json';
-  function slotKey(n, uid) { if (uid === undefined) { uid = dono(); } return G.settings.saveKey + (MAPA_REGIAO ? '-regiao' : '') + (uid ? '-u' + uid : '') + '-' + n; }
+  function slotKey(n, uid) { if (uid === undefined) { uid = dono(); } return G.settings.saveKey + (MAPA_REGIAO ? (MAPA === 'data/teste.json' ? '-teste' : '-regiao') : '') + (uid ? '-u' + uid : '') + '-' + n; }
   function ler(n, uid) { try { return JSON.parse(localStorage.getItem(slotKey(n, uid))); } catch (e) { return null; } }
   function grava(n, uid, env) { try { localStorage.setItem(slotKey(n, uid), typeof env === 'string' ? env : JSON.stringify(env)); return true; } catch (e) { return false; } }
   function carimbo(env) { return env ? Math.round(env.savedAt || env.lastReal || 0) : 0; }
@@ -176,14 +188,14 @@
   }
 
   // ---------- nuvem (só com conta) ----------
-  // Na tela inicial, nuvem() acerta os 3 espaços: o lado que mudou desde a última troca vence; se os dois mudaram, vence o
+  // Na tela inicial, nuvem() acerta os SLOTS espaços: o lado que mudou desde a última troca vence; se os dois mudaram, vence o
   // gravado por último, e o outro fica na cópia. Jogando, sobe() manda o save aberto a cada minuto, ao esconder a aba e ao sair;
   // se outro aparelho gravou esse espaço nesse meio tempo, o jogo abre a versão de lá (a daqui fica na cópia).
   var nuvemSt = '', sincronizando = null, subindo = false, NUVEM_SEG = 60, nuvemT = 0;
   function nuvemPronta() { return !MAPA_REGIAO && !!(window.Conta && Conta.online() && dono()); }
   // a nuvem guarda o save como texto: o JSON do save vai entre aspas dentro do corpo
   function corpo(t, json) { return '{"saved_at":' + t + ',"data":' + (json ? JSON.stringify(json) : 'null') + '}'; }
-  // os saves feitos sem conta neste navegador passam para a conta ao entrar: num espaço livre dela, se houver
+  // os personagens feitos sem conta neste navegador passam para a conta ao entrar: num espaço livre dela, se houver
   function juntaVisitante(uid) {
     for (var n = 1; n <= SLOTS; n++) {
       var g = ler(n, ''); if (!(g && g.state)) { continue; }
@@ -245,9 +257,9 @@
     var el = $('t-nuvem'); if (!el) { return; }
     var u = window.Conta && Conta.usuario(), t = '';
     if (u) {
-      t = nuvemSt === 'indo' ? 'Sincronizando com a nuvem…' : nuvemSt === 'off' ? 'Sem conexão com a nuvem: os saves ficam aqui e sobem quando ela voltar.' : 'Saves guardados na nuvem: aparecem em qualquer navegador em que você entrar.';
+      t = nuvemSt === 'indo' ? 'Sincronizando com a nuvem…' : nuvemSt === 'off' ? 'Sem conexão com a nuvem: os personagens ficam aqui e sobem quando ela voltar.' : 'Personagens guardados na nuvem: aparecem em qualquer navegador em que você entrar.';
     }
-    el.textContent = t; el.hidden = !t || (titleOn && $('t-list').hidden); // fora da lista de saves (jogo novo, apagar, configurações) fica escondido
+    el.textContent = t; el.hidden = !t || (titleOn && $('t-list').hidden); // fora da lista de personagens (personagem novo, apagar, configurações) fica escondido
     var onde = $('save-onde'); if (onde) { onde.textContent = u ? 'neste navegador e na sua conta' : 'neste navegador'; }
   }
   // sobe o save aberto, se mudou. fechando: a aba está indo embora (uma tacada só, sem esperar resposta).
@@ -390,7 +402,7 @@
       save(); copia(n, quem, JSON.parse(ultimo.json));
       var d = r.data; d.savedAt = +r.saved_at; d.cloud = d.savedAt; grava(n, quem, d);
       st = null; slot = 0; play(n);
-      toast('Este save foi jogado em outro aparelho: abrindo a versão mais nova.', 5);
+      toast('Este personagem foi jogado em outro aparelho: abrindo a versão mais nova.', 5);
     });
   }
   // abre um save (ou começa um novo, com nome) no espaço n; o tempo fora de cada save conta desde a última vez que ele rodou
@@ -399,7 +411,7 @@
     var saved = name ? null : load(n);
     if (!name && !saved) { showTitle(); return; }
     // save gravado por uma versão mais nova do jogo (o outro aparelho, pela nuvem): abrir aqui estragaria o progresso
-    if (saved && (saved.state.fmt || 1) > NZ.FORMATO_SAVE) { toast('Este save é de uma versão mais nova do jogo: recarregue a página para atualizar.', 5); return; }
+    if (saved && (saved.state.fmt || 1) > NZ.FORMATO_SAVE) { toast('Este personagem foi salvo por uma versão mais nova do jogo: recarregue a página para atualizar.', 5); return; }
     var env = ler(n);
     slot = n; slotDono = dono(); slotCloud = env && env.cloud !== undefined ? env.cloud : null; ultimo = null; nuvemT = 0;
     away = null; acc = 0; prev = null; dailyNext = 0; keys = {}; pad = {}; lineTxt = null;
@@ -448,15 +460,16 @@
   }
   function closeAllMarks() { $('marks').innerHTML = ''; markEls = {}; $('seta-obj').hidden = true; $('missao-nova').hidden = true; $('hover').hidden = true; $('toast').hidden = true; }
 
-  // ---------- tela inicial ----------
+  // ---------- tela inicial: os personagens (até SLOTS), cada um com o seu save ----------
   var titleOn = false, titleDel = 0, titleNew = 0, titleCfg = false;
-  // a conta, o aviso da nuvem e o botão de configurações só aparecem na primeira parte da tela inicial (a lista de saves)
+  // a conta, o aviso da nuvem e o botão de configurações só aparecem na primeira parte da tela inicial (a lista de personagens)
   function titleRodape(naLista) { $('t-conta').hidden = !naLista; $('t-cfg-abre').hidden = !naLista; $('t-hub').hidden = !naLista; if (!naLista) { $('t-nuvem').hidden = true; } else { nuvemTexto(); } }
   function slotInfo(n) {
     var s = load(n); if (!s) { return { n: n }; }
     var c = s.state.modo === 'campanha' && s.state.camp;
     return { n: n, name: s.state.player.name || 'Sem nome', lv: s.state.player.lv || 1, when: s.lastReal || 0, modo: c ? (c.fim ? 'Campanha · fim do capítulo 1' : 'Campanha · capítulo 1') : 'Modo livre' };
   }
+  function slotLivre() { for (var i = 1; i <= SLOTS; i++) { if (!load(i)) { return i; } } return 0; }
   function ago(ms) {
     var s = (clockNow() - ms) / 1000;
     if (!ms) { return ''; }
@@ -471,18 +484,17 @@
     $('hud').hidden = true; $('w-title').hidden = false; guardClicks();
     $('t-list').hidden = false; $('new-form').hidden = true; $('t-del').hidden = true; $('t-cfg').hidden = true; titleRodape(true);
     var all = [], last = null;
-    for (var i = 1; i <= SLOTS; i++) { all.push(slotInfo(i)); }
+    for (var i = 1; i <= SLOTS; i++) { var s0 = slotInfo(i); if (s0.name) { all.push(s0); } }
     $('t-slots').innerHTML = all.map(function (s) {
-      if (!s.name) { return '<li><button type="button" class="t-slot vazio" data-t-new="' + s.n + '"><b>Espaço ' + s.n + ' · vazio</b><small>Começar um jogo novo aqui</small></button><i class="t-vaga"></i></li>'; } // a vaga alinha as linhas: no controle, direita vai ao Apagar, não à linha de baixo
       if (!last || s.when > last.when) { last = s; }
-      return '<li><button type="button" class="t-slot" data-t-play="' + s.n + '"><b>' + esc(s.name) + '</b><span>' + s.modo + ' · nível ' + s.lv + ' · espaço ' + s.n + '</span><small>Jogado ' + ago(s.when) + '</small></button>' +
-        '<button type="button" class="t-apaga" data-t-del="' + s.n + '" aria-label="Apagar o save de ' + esc(s.name) + '" title="Apagar">Apagar</button></li>';
+      return '<li><button type="button" class="t-slot" data-t-play="' + s.n + '"><b>' + esc(s.name) + '</b><span>Nível ' + s.lv + ' · ' + s.modo + '</span><small>Jogado ' + ago(s.when) + '</small></button>' +
+        '<button type="button" class="t-apaga" data-t-del="' + s.n + '" aria-label="Apagar o personagem ' + esc(s.name) + '" title="Apagar">Apagar</button></li>';
     }).join('');
-    var free = all.filter(function (s) { return !s.name; })[0];
+    $('t-pers-n').textContent = all.length ? ' (' + all.length + ' de ' + SLOTS + ')' : '';
     $('t-cont').hidden = !last;
     if (last) { $('t-cont').dataset.n = last.n; $('t-cont').textContent = 'Continuar · ' + last.name + ', nível ' + last.lv; }
-    $('t-new').disabled = !free;
-    var msg = !free ? 'Os ' + SLOTS + ' espaços estão ocupados: apague um save para começar outro jogo.' : '';
+    $('t-new').disabled = all.length >= SLOTS;
+    var msg = !all.length ? 'Nenhum personagem ainda: crie o primeiro.' : all.length >= SLOTS ? 'Você já tem ' + SLOTS + ' personagens: apague um para criar outro.' : '';
     if (newVersion) { msg = 'Versão nova do protótipo (' + VERSION + '): os saves antigos recomeçaram do zero.' + (msg ? ' ' + msg : ''); }
     $('t-msg').textContent = msg; $('t-msg').hidden = !msg;
     if (contaUi && contaUi.aberto()) { contaUi.fechar(); }
@@ -497,7 +509,7 @@
   function titleAskDel(n) {
     var s = slotInfo(n); if (!s.name) { return; }
     titleDel = n; $('t-list').hidden = true; $('t-del').hidden = false; titleRodape(false);
-    $('t-del-txt').textContent = 'Apagar ' + s.name + ' (nível ' + s.lv + ', espaço ' + n + ')? Não dá para desfazer.';
+    $('t-del-txt').textContent = 'Apagar ' + s.name + ' (nível ' + s.lv + ')? Todo o progresso deste personagem some, e não dá para desfazer.';
   }
   // Esc, B ou Voltar: do nome ou da confirmação volta à lista; na lista não há para onde voltar
   function titleBack() { if (contaUi && contaUi.fechar()) { return; } if (titleNew || titleDel || titleCfg) { showTitle(); } }
@@ -507,12 +519,12 @@
     var on = NZ.som.ligado(); $('cfg-som').textContent = 'Som: ' + (on ? 'ligado' : 'desligado'); $('cfg-som').setAttribute('aria-pressed', String(on));
     ['musica', 'efeitos'].forEach(function (k) { var v = Math.round(NZ.som.volume(k) * 100); $('cfg-' + k).value = v; $('cfg-' + k + '-v').textContent = v + '%'; });
   }
-  // painel da conta (js/conta.js) na tela inicial: aberto, ele toma o lugar da lista de saves
+  // painel da conta (js/conta.js) na tela inicial: aberto, ele toma o lugar da lista de personagens
   var contaUi = null;
   function bindConta() {
     if (!window.Conta) { return; }
     contaUi = Conta.painel($('t-conta'), {
-      semConta: 'Sem conta: os saves ficam só neste navegador. Entre para levá-los a qualquer aparelho.',
+      semConta: 'Sem conta: os personagens ficam só neste navegador. Entre para levá-los a qualquer aparelho.',
       comConta: 'Conta',
       aoAbrir: function (aberto) { if (titleOn) { $('t-list').hidden = aberto; $('t-cfg-abre').hidden = aberto; $('t-hub').hidden = aberto; $('t-nuvem').hidden = aberto || !$('t-nuvem').textContent; } }
     });
@@ -528,9 +540,7 @@
       if (b.dataset.tPlay) { play(+b.dataset.tPlay); } else if (b.dataset.tNew) { titleNewGame(+b.dataset.tNew); } else if (b.dataset.tDel) { titleAskDel(+b.dataset.tDel); }
     });
     $('t-cont').addEventListener('click', function () { play(+this.dataset.n); });
-    $('t-new').addEventListener('click', function () {
-      for (var i = 1; i <= SLOTS; i++) { if (!load(i)) { titleNewGame(i); return; } }
-    });
+    $('t-new').addEventListener('click', function () { var n = slotLivre(); if (n) { titleNewGame(n); } });
     Array.prototype.forEach.call(document.querySelectorAll('[data-t-back]'), function (b) { b.addEventListener('click', titleBack); });
     $('t-del-ok').addEventListener('click', function () {
       apagaSlot(titleDel);
@@ -540,7 +550,8 @@
       e.preventDefault();
       var n = $('new-name').value.replace(/\s+/g, ' ').trim();
       if (n.length < 2 || n.length > 20) { $('new-err').textContent = 'Escolha um nome de 2 a 20 letras.'; $('new-err').hidden = false; return; }
-      if (load(titleNew)) { showTitle(); $('t-msg').textContent = 'Esse espaço acabou de receber um save da nuvem. Escolha outro.'; $('t-msg').hidden = false; return; }
+      // a nuvem pode ter trazido um personagem para esse espaço enquanto o nome era escrito: vai para outro livre
+      if (load(titleNew)) { titleNew = slotLivre(); if (!titleNew) { showTitle(); return; } }
       $('new-name').blur();
       var espaco = titleNew, modo = modoNovo;
       escurece(function () { play(espaco, n, modo); clareia(); });
@@ -605,12 +616,20 @@
   function snapPrev() {
     var o = { player: { x: st.player.x, z: st.player.z } };
     st.mobs.forEach(function (m) { o[m.id] = { x: m.x, z: m.z }; });
-    for (var id in st.gente) { var g = st.gente[id]; if (g.x !== undefined) { o['p:' + id] = { x: g.x, z: g.z }; } } // moradores em luta
     return o;
   }
   // som do campo de trigo (js/som.js, campo): a distância até o trigo mais perto e de que lado ele está em relação à câmera,
   // dez vezes por segundo. Andando dentro do trigo, o farfalhar cresce; numa casa, fica abafado. Na tela inicial (a música de
   // aventura) e no escuro do acordar da campanha (camp.escuro: as crianças rindo), nada: ele entra com a imagem
+  // música de combate: entra quando um bicho bravo persegue o jogador e sai COMBATE_FIM segundos depois do último largar.
+  // Com a aba escondida, para (o laço do jogo também para; na volta, ela entra de novo se ainda for o caso)
+  var COMBATE_FIM = 4, ultimoAggro = -1e9; // ms do relógio de verdade: o passo do quadro é limitado e, em máquina lenta, 4 s virariam muito mais
+  function musicaCombate(t) {
+    if (!NZ.som || !NZ.som.combate) { return; }
+    if (st && !camp.escuro() && calc.perseguido(world, st)) { ultimoAggro = t; NZ.som.combate(true); return; }
+    if (!st || t - ultimoAggro >= COMBATE_FIM * 1000) { NZ.som.combate(false); }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && NZ.som && NZ.som.combate) { ultimoAggro = -1e9; NZ.som.combate(false); } });
   var ambT = 0, ambPos = null, trigos = null;
   function ambiente(dt) {
     var S = NZ.som, s = st; if (!S || !S.campo) { return; }
@@ -637,7 +656,7 @@
     requestAnimationFrame(frame);
     if (aba.fechada) { return; } // passou o jogo para outra aba: nada roda nem desenha aqui
     var fdt = Math.min(0.1, (t - lastFrame) / 1000); lastFrame = t;
-    ambiente(fdt);
+    ambiente(fdt); musicaCombate(t);
     if (!st) { // tela inicial: fundo preto (#w-title), com a música de aventura; o mundo não é desenhado, e o controle só navega
       ctrl.tick(fdt);
       return;
@@ -681,7 +700,7 @@
     if (!s) { if (openWin === 'w-saque') { hide(); } return; }
     var p = st.player, livre = calc.bagCap(world, p) - calc.bagCount(world, p);
     $('saque-itens').innerHTML = Object.keys(s.itens).map(function (k) {
-      return '<li><span class="saque-ico">' + itemIcon(k) + '</span><span class="saque-nome">' + esc(qty(s.itens[k], k)) + '</span>' +
+      return '<li><span class="saque-ico">' + itemIcon(k) + '</span><span class="saque-nome"' + rarStyle(k) + '>' + esc(qty(s.itens[k], k)) + '</span>' +
         '<button type="button" data-pega="' + esc(k) + '">Pegar</button></li>';
     }).join('');
     if (!$('saque-msg').textContent) { $('saque-msg').textContent = 'Espaço na bolsa: ' + livre + '.'; }
@@ -690,9 +709,9 @@
     var s = saqueOpen && sim.saqueDe(st, saqueOpen);
     if (!s || calc.dist(st.player.x, st.player.z, s.x, s.z) > G.settings.interactRange + 1) { saqueOpen = null; hide(); }
   }
-  // o que a macro pega sozinha: tudo o que algum bicho pode deixar, cada um com Pegar ou Deixar (st.saqueDeixa)
+  // o que a macro pega sozinha: tudo o que algum animal manso pode deixar (ela não luta com bicho bravo), cada um com Pegar ou Deixar (st.saqueDeixa)
   function saquePossivel() {
-    var k = {}; Object.keys(G.monsters).forEach(function (m) { (G.monsters[m].drops || []).forEach(function (d) { k[d.item] = 1; }); });
+    var k = {}; Object.keys(G.monsters).forEach(function (m) { if (G.monsters[m].aggro > 0) { return; } (G.monsters[m].drops || []).forEach(function (d) { (d.equip || [d.item]).forEach(function (i) { k[i] = 1; }); }); });
     return Object.keys(k).filter(function (i) { return G.items[i]; }).sort(function (a, b) { return G.items[a].name.localeCompare(G.items[b].name); });
   }
   function renderSaqueCfg() {
@@ -703,12 +722,12 @@
         '<button type="button" data-cfg="' + esc(k) + '" aria-pressed="' + pega + '">' + (pega ? 'Pegar' : 'Deixar') + '</button></li>';
     }).join('');
   }
-  // a conversa fecha quando o jogador se afasta (ou quem fala cai desacordado)
+  // a conversa fecha quando o jogador se afasta
   function nearOpen() {
     var q = world.personById[npcOpen];
     if (!q) { return sim.nearNpc(st, npcOpen); }
     var pos = personPos(npcOpen);
-    return !sim.isKo(st, npcOpen) && !!pos && calc.dist(st.player.x, st.player.z, pos.x, pos.z) <= G.settings.interactRange + 1;
+    return !!pos && calc.dist(st.player.x, st.player.z, pos.x, pos.z) <= G.settings.interactRange + 1;
   }
   function angDiff(a, b) { var d = a - b; while (d > Math.PI) { d -= Math.PI * 2; } while (d < -Math.PI) { d += Math.PI * 2; } return d; }
 
@@ -738,20 +757,22 @@
       else if (e.type === 'saque' && openWin === 'w-saque') { renderSaque(); } // a macro ou o tempo mexeram no monte aberto
       else if (e.type === 'hit' && e.who === 'mob') {
         view.hit(e.id); view.shake = 0.05;
-        var m = sim.mobById(st, e.id); if (m) { floatAt(m.x, 0.7, m.z, '-' + e.n + (e.crit ? '!' : ''), e.crit ? 'crit' : ''); }
-      } else if (e.type === 'hit' && e.who === 'gente') {
-        view.hit(e.id); view.shake = 0.05;
-        floatAt(e.x, 1.5, e.z, '-' + e.n + (e.crit ? '!' : ''), e.crit ? 'crit' : '');
-      } else if (e.type === 'hostil') {
-        if (e.on && npcOpen && world.personById[npcOpen]) { hide(); } // a conversa não sobrevive à briga
-        lineTxt = null;
+        var m = sim.mobById(st, e.id); if (m) { floatAt(m.x, 0.7, m.z, e.errou ? 'errou' : '-' + e.n + (e.crit ? '!' : ''), e.errou ? 'errou' : e.raspao ? 'raspao' : e.crit ? 'crit' : ''); }
       } else if (e.type === 'hit' && e.who === 'player') {
         var h = $('hurt'); h.classList.add('on'); setTimeout(function () { h.classList.remove('on'); }, 60);
         floatScreen(0.5, 0.62, '-' + e.n + (e.crit ? '!' : ''), 'me'); view.shake = 0.12;
       } else if (e.type === 'gain') {
         floatScreen(0.5, 0.44, '+' + e.n + ' ' + G.items[e.item].name, 'gain');
       } else if (e.type === 'alert') { toast(e.text, 4); if (document.hidden) { document.title = '(!) ' + baseTitle; } }
+      else if (e.type === 'quebrou') { if (NZ.som) { NZ.som.quebra((G.items[e.item] || {}).class || 'roupa'); } }
       else if (e.type === 'level') { toast('Nível ' + st.player.lv + '!'); }
+      else if (e.type === 'esquiva') { floatScreen(0.5, 0.6, 'esquivou', 'errou'); }
+      else if (e.type === 'magia') {
+        var cura = e.alvo === null, txt = e.falhou ? 'falhou' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
+        if (cura) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); } else { if (!e.falhou) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : 'fogo'); }
+      }
+      else if (e.type === 'proficiencia') { toast('Proficiência em ' + G.magias.lista[e.id].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
+      else if (e.type === 'maestria') { toast('Maestria de ' + G.weaponClasses[e.cls].name.toLowerCase() + ': nível ' + e.lv + '!', 3); }
       else if (e.type === 'quest') { toast('Missão concluída: ' + (G.quests[e.id] || G.daily.quests[e.id]).title + '.', 3); }
     });
     if (newLog) { renderLog(); }
@@ -792,6 +813,12 @@
     else if (a && a.type === 'rest') { pr.hidden = false; pr.firstChild.style.width = (p.hp / mh * 100) + '%'; }
     else { pr.hidden = true; }
 
+    // barra de ação: enche até o próximo ataque; cheia e vermelha = o ataque sai assim que houver alvo ao alcance
+    var gp = $('golpe'), alvo = a && a.type === 'attack', max = p.atkMax || calc.stats(world, p).interval;
+    gp.hidden = !(alvo || p.luta || p.atkCd > 0);
+    if (!gp.hidden) { var f = Math.max(0, Math.min(1, 1 - (p.atkCd - acc) / max)); if (p.atkCd <= 0) { f = 1; } gp.firstChild.style.width = f * 100 + '%'; gp.classList.toggle('pronto', f >= 1); }
+    magiaHud(p);
+
     var now = performance.now(); if (now - hudT < 150) { return; } hudT = now;
     $('pname').textContent = p.name || '';
     $('lv').textContent = 'Nível ' + p.lv + ' · ' + p.rep + ' rp';
@@ -808,10 +835,6 @@
     // campanha antes do mundo aberto: sem dica de mapa; ela aparece uma vez, com a macro e a caminhada juntas, no fim do capítulo
     var hint = semMacro() ? '' : isTouch ? 'Toque no mapa pequeno, no canto, para andar ou usar a macro' : p.mapNav === 'macro' ? 'Mapa (M): clique para a macro trabalhar · Caminhada: para só andar' : 'Mapa (M): clique para andar · Macro (G): escolha a área de trabalho';
     var txt = on ? 'Macro: ' + macroText(p) : p.goto ? 'Andando até o ponto marcado no mapa' : (p.macro.stop || hint);
-    // vila em armas: a linha fica fixa, em vermelho, e conta o tempo que falta longe da vila
-    var H = st.hostil, AT = G.aldeoes.textos;
-    if (H) { busy = true; txt = H.fora > 0 ? AT.fora.replace('{s}', Math.ceil(G.aldeoes.calmaSeg - H.fora)) : AT.linha + (p.goto ? ' · andando até o ponto marcado' : ''); }
-    line.classList.toggle('hostil', !!H);
     // o que está acontecendo fica na tela; dica e aviso de parada somem depois de LINE_MS, e a dica só aparece uma vez
     if (txt !== lineTxt) { lineTxt = txt; line.textContent = txt; lineEnd = !txt || (txt === hint && hintSeen) ? 0 : now + LINE_MS; } // sem texto: a linha fica escondida
     if (!p.name && txt) { lineEnd = now + LINE_MS; } // a contagem só começa depois de criar o personagem
@@ -822,10 +845,40 @@
     drawMap($('mini'), 150, false);
     if (openWin === 'w-map') { drawMap($('bigmap'), 560, true); mapUi(); }
   }
+  // ---------- magias de teste (modo desenvolvedor; js/sim.js, lanca) ----------
+  var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚' }, magiaOn = null;
+  function magiaHud(p) {
+    var on = !!(st.magias && st.magias.on), L = G.magias.lista, ids = Object.keys(L), lim = on && st.magias.limite;
+    if (on !== magiaOn) {
+      magiaOn = on; $('magias').hidden = !on;
+      $('magias').innerHTML = on ? ids.map(function (id, i) {
+        return '<button type="button" data-magia="' + id + '" title="' + esc(L[id].name + ' (' + (i + 1) + '): ' + L[id].desc) + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(L[id].name.split(' ')[0]) + '<i></i></button>';
+      }).join('') : '';
+    }
+    $('mana').hidden = !on || lim === 'espera';
+    if (!on) { return; }
+    var mm = calc.manaMax(world, p), mana = typeof p.mana === 'number' ? p.mana : mm;
+    $('mana-bar').style.width = Math.max(0, mana / mm * 100) + '%'; $('mana-t').textContent = Math.floor(mana) + ' / ' + mm + ' de mana';
+    Array.prototype.forEach.call($('magias').children, function (b) {
+      var id = b.dataset.magia, d = L[id], cd = lim !== 'mana' ? (p.magCd[id] || 0) : 0;
+      b.querySelector('i').style.height = cd / d.espera * 100 + '%';
+      b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana));
+    });
+  }
+  function usaMagia(i) {
+    var id = Object.keys(G.magias.lista)[i]; if (!id || !st || !st.magias.on) { return; }
+    var r = sim.lanca(st, id); if (r) { toast(r, 1.6); }
+  }
+  function limiteTxt() { return { mana: 'mana', espera: 'espera', ambos: 'mana e espera' }[st.magias.limite]; }
+  function devTxt() {
+    document.querySelector('[data-dbg=magias]').textContent = 'Magias de teste: ' + (st && st.magias.on ? 'ligadas' : 'desligadas');
+    document.querySelector('[data-dbg=limite]').textContent = 'Magia limitada por: ' + (st ? limiteTxt() : 'mana');
+  }
   function macroText(p) {
     var a = p.action, ph = p.macro.phase;
     if (ph === 'retreat') { return 'vida baixa, voltando à praça'; }
     if (ph === 'full') { return 'bolsa cheia, voltando à praça'; }
+    if (ph === 'foge') { return 'bicho bravo, fugindo para a praça'; }
     if (ph === 'rest') { return 'descansando na praça'; }
     if (!a) { return 'pensando'; }
     if (a.type === 'gather') { var n = world.nodeById[a.id]; return n.kind === 'arvore' ? 'cortando árvore' : n.kind === 'veio' ? 'minerando veio' : 'colhendo ' + G.nodes[n.kind].name.toLowerCase(); }
@@ -1308,6 +1361,7 @@
     st.rules.forEach(function (r, i) {
       var def = G.macro.rules[r.id], li = document.createElement('li');
       if (!r.on) { li.className = 'off'; }
+      if (def.teste && !(st[def.teste] && st[def.teste].on)) { li.hidden = true; } // regra de teste: só com o teste ligado
       var label = esc(def.label).replace('{v}', '<input type="number" min="5" max="95" step="5" value="' + r.val + '" aria-label="Porcentagem">');
       li.innerHTML = '<label><input type="checkbox"' + (r.on ? ' checked' : '') + '> <span>' + label + '</span></label>' +
         '<button type="button" data-up aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
@@ -1354,27 +1408,102 @@
     return out.join(' · ');
   }
   // linhas de descrição de um item: números da arma, armadura, bônus
-  function itemLines(k) {
+  // soTexto: sem os números que a tabela de atributos da bolsa já mostra (atributos, abaixo)
+  function itemLines(k, soTexto) {
     var it = G.items[k], L = [], c = it.class && G.weaponClasses[it.class];
+    if (soTexto && calc.ehPeca(it)) {
+      if (c) { L.push(c.name + (c.about ? ' · ' + c.about : '')); }
+      if (it.q !== undefined) { L.push(linhaQualidade(it)); }
+      if (it.quebrada) { L.push(linhaQuebrada(it)); }
+      return L;
+    }
     if (it.dmg) {
-      L.push((c ? c.name + ' · ' : '') + 'dano ' + it.dmg[0] + '–' + it.dmg[1] + ' · um golpe a cada ' + num(it.interval, 2) + ' s · alcance ' + num(it.reach) + ' m');
+      L.push((c ? c.name + ' · ' : '') + 'dano ' + it.dmg[0] + '–' + it.dmg[1] + ' · um ataque a cada ' + num(calc.ritmo(world, st.player, it.class), 2) + ' s · alcance ' + num(it.reach) + ' m');
       if (c && c.about) { L.push(c.about); }
     }
-    if (it.def) { L.push('Defesa +' + it.def); }
+    if (it.def) { L.push('Defesa +' + num(it.def)); }
     for (var b in (it.bonus || {})) { L.push(effText(b, it.bonus[b])); }
     for (var g in (it.gather || {})) { L.push(G.nodes[g].name + ': coleta ' + pct(it.gather[g]) + ' mais rápida'); }
     if (it.stack) { L.push('Munição do arco: fica na aljava, fora da bolsa, e cada tiro gasta uma.'); }
+    if (calc.ehPeca(it) && it.q !== undefined) {
+      L.push(linhaQualidade(it));
+      if (it.quebrada) { L.push(linhaQuebrada(it)); }
+      else if (it.class) {
+        L.push('Chance de quebrar a cada golpe: ' + pctFino(calc.chanceQuebra(world, st.player, k)) +
+          ' (maestria de ' + G.weaponClasses[it.class].name.toLowerCase() + ': nível ' + calc.nivelMaestria(world, st.player, it.class).lv + ')');
+      } else {
+        var du = calc.durabilidade(G, k);
+        L.push('Durabilidade: ' + du.resta + ' de ' + du.max + ' (cada golpe recebido gasta um pouco)');
+      }
+    }
+    var pb = it.afia ? it : it.base && G.items[it.base] && G.items[it.base].afia ? G.items[it.base] : null;
+    if (pb) {
+      L.push('Afia a espada ou o machado da mão: +' + Math.round(pb.afia.mult * 100) + '% de dano nos próximos ' + pb.afia.golpes + ' golpes');
+      L.push('Usos: ' + (it.restam || pb.usos) + ' de ' + pb.usos);
+    }
     return L;
   }
+  function linhaQualidade(it) {
+    var gen = it.g || 'm', R = G.raridade.niveis[it.r || 0];
+    return 'Qualidade: ' + G.qualidade.niveis[it.q].nome[gen] + ' · raridade: ' + R.nome[gen] + (R.mult !== 1 ? ' (modificadores ' + mult(R.mult) + ')' : '');
+  }
+  function linhaQuebrada(it) {
+    return it.class ? 'Quebrada: não serve até o Ferreiro restaurar.' : 'Quebrada: não protege nem dá bônus até o Ferreiro ou o Alfaiate repararem.';
+  }
+  // ---------- atributos da peça, comparados com a equipada ----------
+  var NOME_BONUS = { melee: 'Dano corpo a corpo', ranged: 'Dano com arco', crit: 'Chance de crítico', critMult: 'Crítico (multiplicador)', hp: 'Vida máxima', regen: 'Recuperação de vida',
+    move: 'Passo', haste: 'Ritmo de ataque', xp: 'Experiência', potion: 'Cura das poções', gather: 'Ritmo de coleta', bag: 'Casas na bolsa', discount: 'Desconto nas compras', markup: 'Ganho nas vendas', rep: 'Reputação' };
+  // [{ id, nome, v, mostra (texto do valor), f (formato da diferença), menor (menos é melhor) }]. Peça quebrada: os números dela inteira
+  function atributos(k) {
+    if (G.items[k].quebrada) { k = calc.inteira(G, k); }
+    var it = G.items[k], A = [], b;
+    function n1(v) { return num(v, 1); } function n2(v) { return num(v, 2); }
+    function seg(v) { return num(v, 2) + ' s'; } function m(v) { return num(v, 1) + ' m'; }
+    function add(id, nome, v, f, menor, mostra) { A.push({ id: id, nome: nome, v: v, f: f, menor: !!menor, mostra: mostra || f(v) }); }
+    if (it.dmg) {
+      var med = (it.dmg[0] + it.dmg[1]) / 2;
+      add('dmg', 'Dano', med, n1, false, n1(it.dmg[0]) + '–' + n1(it.dmg[1]) + ' · média ' + n1(med));
+      add('interval', 'Entre ataques', calc.ritmo(world, st.player, it.class), seg, true);
+      add('reach', 'Alcance', it.reach, m);
+      add('quebra', 'Chance de quebrar', calc.chanceQuebra(world, st.player, k), pctFino, true);
+    }
+    if (it.def) { add('def', 'Defesa', it.def, n1); }
+    if (calc.ehDefesa(it)) { var du = calc.durabilidade(G, k); add('dur', 'Durabilidade', du.resta, function (v) { return String(Math.round(v)); }, false, du.resta + ' de ' + du.max); }
+    for (b in (it.bonus || {})) { add('b:' + b, NOME_BONUS[b] || b, it.bonus[b], b === 'hp' || b === 'bag' ? n1 : b === 'critMult' ? n2 : pct); }
+    for (b in (it.gather || {})) { add('g:' + b, 'Coleta: ' + G.nodes[b].name, it.gather[b], pct); }
+    return A;
+  }
+  // cur = a peça equipada na casa (ou nada: sem comparação). Verde = melhor que a equipada, vermelho = pior; igual fica na cor do texto.
+  // O que só a equipada tem aparece como zero
+  function atributosHtml(k, cur) {
+    var A = atributos(k), B = cur ? atributos(cur) : null, tem = {};
+    A.forEach(function (a) { tem[a.id] = true; });
+    (B || []).forEach(function (b) { if (!tem[b.id]) { A.push({ id: b.id, nome: b.nome, v: 0, f: b.f, menor: b.menor, mostra: b.f(0) }); } });
+    return (cur ? '<p class="hint">Comparado com ' + esc(G.items[cur].name.toLowerCase()) + ', que você usa agora:</p>' : '') + '<dl class="cmp">' + A.map(function (a) {
+      var cls = '', dif = '';
+      if (B) {
+        var o = B.filter(function (x) { return x.id === a.id; })[0], d = a.v - (o ? o.v : 0), t = a.f(Math.abs(d));
+        if (t === a.f(0)) { dif = ' <i>(=)</i>'; } // igual no que a tela mostra
+        else { cls = (d > 0) !== a.menor ? 'melhor' : 'pior'; dif = ' <i>(' + (d > 0 ? '+' : '−') + esc(t) + ')</i>'; }
+      }
+      return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + esc(a.nome) + '</dt><dd>' + esc(a.mostra) + dif + '</dd></div>';
+    }).join('') + '</dl>';
+  }
+  // a chance de quebrar é pequena: mostra com duas casas
+  function pctFino(v) { return (Math.round(v * 10000) / 100).toLocaleString('pt-BR') + '%'; }
+  // a cor da raridade (comum fica na cor do texto)
+  function corRar(k) { var it = G.items[k]; return it && it.r ? G.raridade.niveis[it.r].cor : ''; }
+  function rarStyle(k, prop) { var c = corRar(k); return c ? ' style="' + (prop || 'color') + ':' + c + '"' : ''; }
   function linesHtml(L) { return L.length ? '<ul class="pop-lines">' + L.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : ''; }
   function itemName(k, n) { var it = G.items[k]; return n === undefined || n === 1 ? it.name : (it.plural || it.name); }
   // quem na vila vende ou compra o item (para as dicas)
   function npcsWith(type, test) {
-    return Object.keys(G.npcs).filter(function (id) { return G.npcs[id].services.some(function (s) { return s.type === type && s.items.some(test); }); })
+    return Object.keys(G.npcs).filter(function (id) { return G.npcs[id].services.some(function (s) { return s.type === type && (s.items || []).concat(s.fixos || [], s.rotativos || []).some(test); }); })
       .map(function (id) { return G.npcs[id].name; });
   }
 
   var charTab = 'equip', charSig = '', attrAdd = {};
+  var bagSub = 'equip', destSub = 'maestria', mestIdx = 0, linSel = null; // subabas da bolsa e do Destino
   function openChar(tab) {
     if (openWin === 'w-char' && (!tab || tab === charTab)) { hide(); return; }
     if (openWin !== 'w-char') { attrAdd = {}; show('w-char'); $('iv-res').textContent = ''; }
@@ -1397,11 +1526,12 @@
     $('ch-hp').textContent = Math.ceil(Math.max(0, p.hp)) + ' / ' + s.hp;
     $('ch-lv').textContent = 'Nível ' + p.lv + ' · ' + p.xp + '/' + need + ' XP · ' + p.rep + ' rp';
     $('tab-pts').hidden = !p.pts; $('tab-pts').textContent = p.pts;
-    var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests]);
+    var sig = JSON.stringify([charTab, p.equip, p.inv, p.attr, p.pts, p.stance, p.lv, attrAdd, st.quests, bagSub, destSub, mestIdx, linSel, p.maestria, p.lin, p.linExtra]);
     if (sig === charSig) { return; }
     charSig = sig;
     var w = $('w-char'), at = document.activeElement, key = at && w.contains(at) && at.dataset.k; // devolve o foco a quem estava nele
-    if (charTab === 'equip') { renderEquip(s); } else if (charTab === 'bag') { renderBagTab(s); } else { renderAttr(); }
+    escondeTip();
+    if (charTab === 'equip') { renderEquip(s); } else if (charTab === 'bag') { renderBagTab(s); } else { renderDestino(); }
     if (key && !w.contains(document.activeElement)) { var el = w.querySelector('[data-k="' + key + '"]'); if (el && !el.disabled) { el.focus(); } }
   }
   function slotIcon(sl) {
@@ -1412,10 +1542,10 @@
     var p = st.player, wc = p.equip.arma && G.items[p.equip.arma].class, S = G.stances[p.stance], sd = S.dmg;
     $('eq-grid').innerHTML = calc.keys(G.equipSlots).map(function (sl) {
       var D = G.equipSlots[sl], k = p.equip[sl], it = k && G.items[k], off = D.only && wc !== D.only;
-      return '<button type="button" class="eq-cell' + (it ? '' : ' empty') + (off ? ' off' : '') + '" data-slot="' + sl + '" data-k="slot:' + sl + '" style="grid-area:' + sl + '"' +
+      return '<button type="button" class="eq-cell' + (it ? '' : ' empty') + (off ? ' off' : '') + (it && it.quebrada ? ' quebrada' : '') + '" data-slot="' + sl + '" data-k="slot:' + sl + '" style="grid-area:' + sl + '"' +
         ' aria-label="' + esc(D.name + ': ' + (it ? it.name + (it.stack ? ', ' + (p.inv[k] || 0) : '') : 'vazio')) + '">' +
         '<span class="ic">' + (it ? itemIcon(k) : slotIcon(sl)) + (it && it.stack ? '<span class="n">' + (p.inv[k] || 0) + '</span>' : '') + '</span>' +
-        '<span class="eq-t"><small>' + esc(D.name) + '</small><b>' + esc(it ? it.name : off ? 'só com arco' : 'vazio') + '</b></span></button>';
+        '<span class="eq-t"><small>' + esc(D.name) + '</small><b' + (it ? rarStyle(k) : '') + '>' + esc(it ? it.name : off ? 'só com arco' : 'vazio') + '</b></span></button>';
     }).join('');
     var avg = (s.min + s.max) / 2 * sd * (1 + s.crit * (s.critMult - 1)), cut = calc.armorCut(world, s.def);
     var arma = s.weapon ? G.items[s.weapon].name : G.player.unarmed.name + (s.noAmmo ? ' (o arco está sem flechas)' : '');
@@ -1424,12 +1554,29 @@
       ['Dano', Math.round(s.min * sd) + '–' + Math.round(s.max * sd) + ' por golpe' + (s.ranged ? ', de longe' : '') + ' (postura ' + S.name.toLowerCase() + ' ' + mult(sd) + ')'],
       ['Ritmo', 'um golpe a cada ' + num(s.interval, 2) + ' s · cerca de ' + num(avg / s.interval) + ' de dano por segundo'],
       ['Alcance', num(s.reach) + ' m'],
-      ['Crítico', pct(s.crit) + ' de chance, dano ' + mult(num(s.critMult, 2))],
-      ['Defesa', s.def + ' · a armadura tira ' + pct(cut) + ' do dano, e a postura deixa passar ' + mult(S.taken)],
+      ['Crítico', pctFino(s.crit) + ' de chance, dano ' + mult(num(s.critMult, 2)) + (s.cls && calc.maestria(world, p, s.cls) ?
+        ' (a maestria dá +' + pctFino(calc.critMaestria(world, p, s.cls, false)) + ', ou +' + pctFino(calc.critMaestria(world, p, s.cls, true)) + ' na macro)' : '')],
+      ['Defesa', num(s.def) + ' · a armadura tira ' + pct(cut) + ' do dano, e a postura deixa passar ' + mult(S.taken)],
       ['Passo', pct(s.move) + ' do normal'],
       ['Coleta', calc.keys(G.nodes).map(function (n) { return G.nodes[n].name + ' ' + num(calc.gatherSec(world, p, n)) + ' s'; }).join(' · ')],
-      ['Bolsa', s.bag + ' casas']
+      ['Bolsa', s.bag + ' casas'],
+      ['Maestria', calc.keys(G.weaponClasses).map(function (c) {
+        var m = calc.nivelMaestria(world, p, c);
+        return G.weaponClasses[c].name + ' nível ' + m.lv + (m.falta ? ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' ataques)' : ' (completa)');
+      }).join(' · ')]
     ];
+    if (s.weapon && G.weaponClasses[s.cls].acerto) {
+      var ch = calc.chances(G.weaponClasses[s.cls].acerto, calc.maestria(world, p, s.cls));
+      rows.splice(3, 0, ['Acerto', pct(ch.cheio) + ' em cheio · ' + pct(ch.raspao) + ' de raspão (' + pct(G.weaponClasses[s.cls].fraco) + ' do dano) · ' + pct(ch.erra) + ' erra']);
+    }
+    if (st.magias && st.magias.on) {
+      rows.push(['Proficiência', Object.keys(G.magias.lista).map(function (id) {
+        var m = calc.nivelMagia(world, p, id), c = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
+        return G.magias.lista[id].name + ' nível ' + m.lv + ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ', falha ' + pct(c.erra) + ')';
+      }).join(' · ')]);
+    }
+    if (s.weapon) { rows.splice(1, 0, ['Quebra', pctFino(calc.chanceQuebra(world, p, s.weapon, s.cls)) + ' de chance a cada golpe']); }
+    if (p.afiada && p.afiada.arma === s.weapon) { rows.splice(2, 0, ['Afiada', '+' + Math.round(p.afiada.mult * 100) + '% de dano por mais ' + p.afiada.n + ' golpe' + (p.afiada.n === 1 ? '' : 's')]); }
     $('eq-stats').innerHTML = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('[data-stance]'), function (b) {
       var id = b.dataset.stance;
@@ -1443,16 +1590,24 @@
   }
   function renderBagTab(s) {
     var p = st.player, cap = s.bag, used = calc.bagCount(world, p), cells = [], n = 0;
+    var cont = { equip: 0, itens: 0, chave: 0 };
     for (var k in p.inv) {
       var it = G.items[k]; if (!(p.inv[k] > 0) || !it || it.noBag) { continue; }
+      cont[bagTipo(k)]++;
+      if (bagTipo(k) !== bagSub) { continue; }
       var res = Math.min(p.inv[k], sim.reserved(st, k)); n++;
-      cells.push('<button type="button" class="sell-cell" data-item="' + k + '" data-k="bag:' + k + '" title="' + esc(it.name) + '" aria-label="' + esc(it.name + ': ' + p.inv[k] + (res ? ', ' + res + ' para missão' : '')) + '">' +
+      cells.push('<button type="button" class="sell-cell' + (corRar(k) ? ' rar' : '') + (it.quebrada ? ' quebrada' : '') + '"' + rarStyle(k, '--rar') + ' data-item="' + k + '" data-k="bag:' + k + '" title="' + esc(it.name) + '" aria-label="' + esc(it.name + ': ' + p.inv[k] + (res ? ', ' + res + ' para missão' : '')) + '">' +
         itemIcon(k) + '<span class="n">' + p.inv[k] + '</span>' + (res ? '<i class="res" aria-hidden="true"></i>' : '') + '</button>');
     }
     var all = Math.max(SELL_ROWS, Math.ceil(n / SELL_COLS)) * SELL_COLS;
     for (var i = n; i < all; i++) { cells.push('<span class="sell-cell empty"></span>'); }
     $('bg-board').innerHTML = cells.join('');
-    $('bg-empty').hidden = !!n;
+    var total = cont.equip + cont.itens + cont.chave;
+    $('bg-empty').hidden = !!total || false;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bsub]'), function (b) {
+      var id = b.dataset.bsub; b.setAttribute('aria-pressed', id === bagSub ? 'true' : 'false');
+      b.textContent = (id === 'equip' ? 'Equipamento' : id === 'itens' ? 'Itens' : 'Itens-chave') + ' (' + cont[id] + ')';
+    });
     $('bg-cap').textContent = 'Ocupado: ' + used + ' de ' + cap;
     $('bg-coins').textContent = 'Moedas: ' + (p.inv.moeda || 0);
     $('bg-bar').style.width = Math.min(100, used / cap * 100) + '%';
@@ -1460,6 +1615,7 @@
     var ex = ['Poções: ' + (p.inv.pocao || 0)], tools = calc.keys(G.items).filter(function (x) { return G.items[x].tool && p.inv[x] > 0; });
     if (tools.length) { ex.push('Ferramentas: ' + tools.map(function (x) { return G.items[x].name.toLowerCase(); }).join(', ')); }
     calc.keys(G.items).forEach(function (x) { if (G.items[x].stack && p.inv[x] > 0) { ex.push('Na aljava: ' + p.inv[x] + ' ' + itemName(x, p.inv[x]).toLowerCase()); } });
+    if (total && !n) { ex.unshift(bagSub === 'chave' ? 'Nenhum item-chave ainda' : 'Nada nesta divisão'); }
     $('bg-extra').textContent = ex.join(' · ') + '. Toque ou clique num item para ver, equipar ou soltar.'.replace('Toque ou clique', isTouch ? 'Toque' : 'Clique');
   }
   function renderAttr() {
@@ -1476,6 +1632,177 @@
     }).join('');
     $('at-undo').disabled = $('at-confirm').disabled = !spent;
     $('at-undo').parentNode.hidden = !p.pts;
+  }
+
+  // ---------- bolsa: tipo, ordenar e a dica que aparece com o mouse ----------
+  // equipamento = o que se veste ou empunha; item-chave = o que o jogo marca com chave:true (missões); o resto são itens
+  function bagTipo(k) { var it = G.items[k]; return it.chave ? 'chave' : calc.ehPeca(it) ? 'equip' : 'itens'; }
+  var TIPO_ORDEM = { itens: 0, equip: 1, chave: 2 };
+  // Ordenar: por tipo (itens, equipamento, itens-chave) e, dentro, por nome (equipamento: antes pela casa onde se veste)
+  function ordenaBolsa() {
+    var inv = st.player.inv, ks = Object.keys(inv), saved = {};
+    function chave(k) { var it = G.items[k]; return it ? [it.noBag ? -1 : TIPO_ORDEM[bagTipo(k)], bagTipo(k) === 'equip' ? it.slot || '' : '', it.name || k] : [-2, '', k]; }
+    ks.sort(function (a, b) {
+      var x = chave(a), y = chave(b);
+      return x[0] - y[0] || x[1].localeCompare(y[1], 'pt-BR') || x[2].localeCompare(y[2], 'pt-BR');
+    });
+    ks.forEach(function (k) { saved[k] = inv[k]; delete inv[k]; });
+    ks.forEach(function (k) { inv[k] = saved[k]; }); // no mesmo objeto, para quem o guardou continuar a vê-lo
+    save(); charSig = ''; renderChar(); toast('Bolsa ordenada.');
+  }
+  var tipEl = null;
+  function escondeTip() { if (tipEl) { tipEl.hidden = true; } }
+  function mostraTip(k, x, y) {
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'tip'; $('app').appendChild(tipEl); }
+    var it = G.items[k]; if (!it) { return; }
+    tipEl.innerHTML = '<b' + rarStyle(k) + '>' + esc(it.name) + '</b>' + linesHtml(itemLines(k));
+    tipEl.hidden = false;
+    var r = tipEl.getBoundingClientRect();
+    tipEl.style.left = Math.max(4, Math.min(x + 14, window.innerWidth - r.width - 4)) + 'px';
+    tipEl.style.top = Math.max(4, Math.min(y + 14, window.innerHeight - r.height - 4)) + 'px';
+  }
+  function tipItem(el) { // a chave do item sob o mouse: casa do equipamento ou item da bolsa
+    if (el.dataset.slot) { return st.player.equip[el.dataset.slot]; }
+    return el.dataset.item;
+  }
+
+  // ---------- Destino: maestria (carrossel), atributos e linhagem ----------
+  function renderDestino() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dsub]'), function (b) { b.setAttribute('aria-pressed', b.dataset.dsub === destSub ? 'true' : 'false'); });
+    $('dt-maestria').hidden = destSub !== 'maestria'; $('dt-attr').hidden = destSub !== 'attr'; $('dt-linhagem').hidden = destSub !== 'linhagem';
+    if (destSub === 'maestria') { renderMaestria(); } else if (destSub === 'attr') { renderAttr(); } else { renderLinhagem(); }
+  }
+  // carrossel infinito: depois da última categoria volta à primeira
+  function renderMaestria() {
+    var p = st.player, C = G.destino.categorias, n = C.length, M = G.maestria;
+    mestIdx = ((mestIdx % n) + n) % n;
+    var c = C[mestIdx], prev = C[(mestIdx + n - 1) % n], next = C[(mestIdx + 1) % n], body;
+    if (c.breve || !G.weaponClasses[c.id]) {
+      body = '<div class="breve" aria-hidden="true">?</div><p class="hint">Em breve</p>';
+    } else {
+      var W = G.weaponClasses[c.id], m = calc.nivelMaestria(world, p, c.id), e = calc.maestria(world, p, c.id), ch = W.acerto ? calc.chances(W.acerto, e) : null, L = [];
+      L.push('Ritmo: um ataque a cada ' + num(calc.ritmo(world, p, c.id), 2) + ' s (sem velocidade extra)');
+      L.push('Crítico: +' + pctFino(calc.critMaestria(world, p, c.id, false)) + ' (na macro, +' + pctFino(calc.critMaestria(world, p, c.id, true)) + ')');
+      L.push('A arma quebra ' + pct(1 - M.corte * e) + ' do que quebraria sem maestria');
+      if (ch) { L.push('Acerto: ' + pct(ch.cheio) + ' em cheio · ' + pct(ch.raspao) + ' de raspão (' + pct(W.fraco) + ' do dano) · ' + pct(ch.erra) + ' erra'); }
+      body = '<p class="lv">Nível <b>' + m.lv + '</b> de ' + M.niveis + '</p>' +
+        '<div class="bar"><i style="width:' + (m.falta ? Math.min(100, m.tem / (m.tem + m.falta) * 100) : 100) + '%"></i></div>' +
+        '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' ataques para o próximo nível' : 'Maestria completa') + '</p>' +
+        '<ul>' + L.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }
+    var dots = C.map(function (x, i) { return i === mestIdx ? '<b>●</b>' : '○'; }).join('');
+    $('dt-maestria').innerHTML = '<div class="mst"><div class="mst-nav">' +
+      '<button type="button" data-mest="-1" data-k="mest:-1" aria-label="Anterior: ' + esc(prev.nome) + '">‹</button>' +
+      '<div class="mst-card"><h3>' + esc(c.nome) + '</h3><div class="fam">Família: ' + esc(c.familia) + '</div>' + body + '</div>' +
+      '<button type="button" data-mest="1" data-k="mest:1" aria-label="Próxima: ' + esc(next.nome) + '">›</button></div>' +
+      '<div class="mst-dots" aria-hidden="true">' + dots + '</div></div>';
+  }
+  // ---------- Linhagem: grafo de nós estilo Path of Exile (teste). Arraste para andar, pinça ou roda para o zoom, toque num nó para ver e comprar ----------
+  var LIN_COR = ['#b9472f', '#4f8a4a', '#4a6fb0', '#8a4aa0', '#c9a24a'], linVis = null, linPtrs = {}, linMoved = false;
+  function linL() { return G.destino.linhagem; }
+  function linZona(i) { return linL().zonas[i]; }
+  function linVB() { // enquadramento: centro e largura, no estado linVis
+    if (!linVis) {
+      var ini = calc.linhagem.inicio(world, st.player), n = ini && linL().nos[ini];
+      var sv = $('lin-svg'), asp = sv && sv.getBoundingClientRect().height ? sv.getBoundingClientRect().width / sv.getBoundingClientRect().height : 1.8;
+      linVis = n ? { cx: n.x * 0.7, cy: n.y * 0.7, w: 300 } : { cx: 0, cy: 0, w: 700 * Math.max(1, asp) }; // sem ponto inicial: o grafo inteiro
+    }
+    return linVis;
+  }
+  function linAplicaVB() {
+    var svg = $('lin-svg'); if (!svg) { return; }
+    var v = linVB(), box = svg.getBoundingClientRect(), h = v.w * (box.height || 360) / (box.width || 640);
+    svg.setAttribute('viewBox', (v.cx - v.w / 2).toFixed(1) + ' ' + (v.cy - h / 2).toFixed(1) + ' ' + v.w.toFixed(1) + ' ' + h.toFixed(1));
+  }
+  function linZoom(f, ox, oy) { // ox, oy: ponto do mundo que fica parado (padrão: o centro da tela)
+    var v = linVB(), nw = Math.max(120, Math.min(1800, v.w * f)), k = nw / v.w;
+    if (ox === undefined) { ox = v.cx; oy = v.cy; }
+    v.cx = ox + (v.cx - ox) * k; v.cy = oy + (v.cy - oy) * k; v.w = nw; linAplicaVB();
+  }
+  function renderLinhagem() {
+    var L = linL(), p = st.player, pts = calc.linhagem.pontos(world, p), svg = '';
+    var disp = {}; Object.keys(L.nos).forEach(function (id) { disp[id] = !calc.linhagem.pode(world, p, id); });
+    svg += '<g class="lin-lig">' + L.liga.map(function (e) {
+      var A = L.nos[e[0]], B = L.nos[e[1]], on = p.lin[e[0]] !== undefined && p.lin[e[1]] !== undefined;
+      return '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '"' + (on ? ' class="on"' : '') + '/>';
+    }).join('') + '</g><g class="lin-nos">';
+    Object.keys(L.nos).forEach(function (id) {
+      var n = L.nos[id], r = { s: 13, p: 7, n: 11, k: 15 }[n.t], bought = p.lin[id] !== undefined;
+      svg += '<g data-no="' + id + '" class="no ' + n.t + (bought ? ' on' : disp[id] ? ' avail' : '') + (linSel === id ? ' sel' : '') + '" style="--c:' + LIN_COR[n.z] + '">' +
+        '<circle class="hit" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 8) + '"/><circle class="dot" cx="' + n.x + '" cy="' + n.y + '" r="' + r + '"/>' +
+        (n.t === 'k' ? '<circle class="anel" cx="' + n.x + '" cy="' + n.y + '" r="' + (r + 4) + '"/>' : '') + '</g>';
+    });
+    svg += '</g>';
+    $('dt-linhagem').innerHTML = '<div class="lin-topo"><span><b>' + pts.livre + '</b> de ' + pts.total + ' pontos livres' + (pts.gasto ? ' · ' + Object.keys(p.lin).length + ' nós' : '') + '</span>' +
+      '<span class="lin-btns"><button type="button" data-linz="0.7" aria-label="Aproximar">+</button><button type="button" data-linz="1.4" aria-label="Afastar">−</button>' +
+      '<button type="button" data-linz="c">Centrar</button><button type="button" data-linz="r"' + (pts.gasto ? '' : ' disabled') + '>Devolver tudo</button></span></div>' +
+      '<svg id="lin-svg" class="lin-grafo" role="group" aria-label="' + esc(L.nome) + '" preserveAspectRatio="xMidYMid meet">' + svg + '</svg><div id="lin-info"></div>';
+    linAplicaVB(); linInfo();
+  }
+  function linInfo() {
+    var L = linL(), p = st.player, box = $('lin-info'); if (!box) { return; }
+    if (!linSel || !L.nos[linSel]) {
+      var b = calc.linhagem.bonus(world, p), ks = Object.keys(b);
+      box.innerHTML = '<p class="hint">' + (calc.linhagem.inicio(world, p) ? 'Toque num nó aceso (com anel) para comprar. ' : 'Escolha um ponto inicial: os 5 nós grandes do anel de fora. ') +
+        (isTouch ? 'Arraste para andar, pinça para o zoom.' : 'Arraste para andar, roda do mouse para o zoom.') + '</p>' +
+        (ks.length ? '<p class="lin-soma"><b>Bônus da linhagem:</b> ' + ks.map(function (e) { return esc(effText(e, b[e])); }).join(' · ') + '</p>' : '');
+      return;
+    }
+    var n = L.nos[linSel], z = linZona(n.z), bought = p.lin[linSel] !== undefined, why = calc.linhagem.pode(world, p, linSel), custo = calc.linhagem.custo(world, p, linSel);
+    var tipo = { s: 'Ponto inicial', p: 'Nó menor', n: 'Nó notável', k: 'Pedra-chave' }[n.t], efs = Object.keys(n.ef || {}).map(function (e) { return '<li>' + esc(effText(e, n.ef[e])) + '</li>'; }).join('');
+    var carta = n.t === 's' ? '<div class="carta"><div class="num">' + esc(z.carta.num) + '</div><div class="arte" aria-hidden="true">' + z.carta.simbolo + '</div><b>' + esc(z.carta.nome) + '</b><small>' + esc(z.carta.lema) + '</small><div class="zona">' + esc(z.nome) + '</div></div>' : '';
+    box.innerHTML = '<div class="lin-card">' + carta + '<div class="lin-txt"><b>' + esc(n.n || (n.ef ? Object.keys(n.ef).map(function (e) { return effText(e, n.ef[e]); })[0] : 'Nó')) + '</b>' +
+      '<small>' + tipo + ' · zona ' + esc(z.nome) + '</small>' + (efs ? '<ul class="pop-lines">' + efs + '</ul>' : '<p class="hint">Sem efeito (é só o começo do caminho).</p>') +
+      '<p class="hint">' + (bought ? 'Comprado (pagou ' + p.lin[linSel] + ').' : why || (custo ? 'Custa ' + custo + (custo === 1 ? ' ponto.' : ' pontos.') : 'É grátis.')) + '</p>' +
+      (bought ? '<button type="button" data-lin="devolve"' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' disabled') + '>Devolver</button>' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' <span class="hint">Outros nós dependem dele.</span>') :
+        '<button type="button" class="main" data-lin="compra"' + (why ? ' disabled' : '') + '>Comprar</button>') + '</div></div>';
+  }
+  function linAcao(a) {
+    var p = st.player, ok = false;
+    if (a === 'compra') { ok = calc.linhagem.compra(world, p, linSel); } else if (a === 'devolve') { ok = calc.linhagem.devolve(world, p, linSel); }
+    if (ok) { save(); } charSig = ''; renderChar();
+  }
+  function bindLinhagem() {
+    var dl = $('dt-linhagem'), tap = null;
+    dl.addEventListener('click', function (e) {
+      var z = e.target.closest('[data-linz]'), a = e.target.closest('[data-lin]');
+      if (a) { linAcao(a.dataset.lin); return; }
+      if (!z) { return; }
+      if (z.dataset.linz === 'c') { linVis = null; linAplicaVB(); } else if (z.dataset.linz === 'r') { calc.linhagem.zera(st.player); linSel = null; save(); charSig = ''; renderChar(); } else { linZoom(+z.dataset.linz); }
+    });
+    // arrastar e pinça (ponteiros) no grafo; toque curto num nó = escolher o nó
+    dl.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('#lin-svg')) { return; }
+      linPtrs[e.pointerId] = { x: e.clientX, y: e.clientY }; linMoved = false; tap = e.target.closest('[data-no]');
+      if (Object.keys(linPtrs).length > 1) { linMoved = true; }
+      try { $('lin-svg').setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o arrasto só para ao sair do grafo */ }
+    });
+    dl.addEventListener('pointermove', function (e) {
+      var q = linPtrs[e.pointerId]; if (!q) { return; }
+      var svg = $('lin-svg'), box = svg.getBoundingClientRect(), v = linVB(), k = v.w / box.width, ids = Object.keys(linPtrs);
+      if (ids.length >= 2) {
+        var o = linPtrs[ids[0] === String(e.pointerId) ? ids[1] : ids[0]], d0 = Math.hypot(q.x - o.x, q.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+        if (d0 > 8 && d1 > 8) { linZoom(d0 / d1); }
+      } else {
+        var dx = e.clientX - q.x, dy = e.clientY - q.y;
+        if (!linMoved && Math.hypot(dx, dy) < 6) { return; }
+        linMoved = true; v.cx -= dx * k; v.cy -= dy * k; linAplicaVB();
+      }
+      q.x = e.clientX; q.y = e.clientY;
+    });
+    function fim(e) {
+      if (!linPtrs[e.pointerId]) { return; }
+      delete linPtrs[e.pointerId];
+      if (!linMoved && tap && e.type === 'pointerup') { linSel = tap.dataset.no; charSig = ''; renderChar(); }
+      tap = null;
+    }
+    dl.addEventListener('pointerup', fim); dl.addEventListener('pointercancel', fim);
+    dl.addEventListener('wheel', function (e) {
+      var svg = $('lin-svg'); if (!svg || !e.target.closest('#lin-svg')) { return; }
+      e.preventDefault();
+      var box = svg.getBoundingClientRect(), v = linVB(), h = v.w * box.height / box.width;
+      linZoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, v.cx - v.w / 2 + (e.clientX - box.left) / box.width * v.w, v.cy - h / 2 + (e.clientY - box.top) / box.height * h);
+    }, { passive: false });
   }
   function attrStep(id, d) {
     var p = st.player, cur = attrAdd[id] || 0;
@@ -1494,8 +1821,8 @@
   // a mesma moldura do submenu de venda; o controle a enxerga pela mesma porta (ctrlApi.sell)
   var pop = null;
   function svgIcon(body) { return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + body + '</svg>'; }
-  function popHead(icon, title, sub) {
-    return '<div class="sell-id"><span class="ic">' + icon + '</span><span class="nm"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
+  function popHead(icon, title, sub, cor) {
+    return '<div class="sell-id"><span class="ic">' + icon + '</span><span class="nm"><b' + (cor ? ' style="color:' + cor + '"' : '') + '>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
       '<button type="button" class="x" data-x>Fechar</button></div>';
   }
   function openPop(label, inner) {
@@ -1524,12 +1851,12 @@
     var p = st.player, D = G.equipSlots[sl], k = p.equip[sl], it = k && G.items[k], wc = p.equip.arma && G.items[p.equip.arma].class;
     var fits = Object.keys(p.inv).filter(function (x) { var d = G.items[x]; return d && d.slot === D.type && p.inv[x] > 0 && x !== k; });
     var sellers = npcsWith('shop', function (x) { return G.items[x].slot === D.type; });
-    var html = popHead(it ? itemIcon(k) : slotIcon(sl), it ? it.name : D.name, it ? D.name + (it.stack ? ' · ' + (p.inv[k] || 0) + ' na aljava' : '') : 'Casa vazia');
+    var html = popHead(it ? itemIcon(k) : slotIcon(sl), it ? it.name : D.name, it ? D.name + (it.stack ? ' · ' + (p.inv[k] || 0) + ' na aljava' : '') : 'Casa vazia', it ? corRar(k) : '');
     if (it) { html += linesHtml(itemLines(k)) + '<button type="button" data-un>Tirar</button>'; }
     if (D.only && wc !== D.only) { html += '<p class="sell-note">Esta casa só vale com ' + esc(G.weaponClasses[D.only].name.toLowerCase()) + ' na mão.</p>'; }
     if (fits.length) {
       html += '<h3>Da bolsa</h3>' + fits.map(function (x) {
-        return '<button type="button" class="pop-item" data-eq="' + x + '">' + itemIcon(x) + '<span><b>' + esc(G.items[x].name) + (G.items[x].stack ? ' · ' + p.inv[x] : '') + '</b><small>' + esc(itemLines(x)[0] || '') + '</small></span></button>';
+        return '<button type="button" class="pop-item" data-eq="' + x + '">' + itemIcon(x) + '<span><b' + rarStyle(x) + '>' + esc(G.items[x].name) + (G.items[x].stack ? ' · ' + p.inv[x] : '') + '</b><small>' + esc(itemLines(x)[0] || '') + '</small></span></button>';
       }).join('');
     } else {
       html += '<p class="hint">' + (sellers.length ? 'Nada na bolsa serve aqui. Quem vende: ' + esc(sellers.join(', ')) + '.' : 'Ainda não existe nada para esta casa.') + '</p>';
@@ -1542,13 +1869,15 @@
   // item da bolsa: o que é, para que serve, quem compra; equipar se for de vestir
   function openBagItem(k) {
     var p = st.player, it = G.items[k], res = Math.min(p.inv[k] || 0, sim.reserved(st, k)), slot = it.slot && !it.stack ? sim.slotFor(st, k) : null;
-    var buyers = Object.keys(G.npcs).filter(function (id) { return G.npcs[id].services.some(function (s) { return s.type === 'sell' && s.items.indexOf(k) >= 0; }); });
-    var html = popHead(itemIcon(k), it.name, (p.inv[k] || 0) + ' na bolsa' + (res ? ' · ' + res + ' para missão' : '')) + linesHtml(itemLines(k));
+    var buyers = Object.keys(G.npcs).filter(function (id) { return G.npcs[id].services.some(function (s) { return s.type === 'sell' && s.items.indexOf(it.base || k) >= 0; }); });
+    var html = popHead(itemIcon(k), it.name, (p.inv[k] || 0) + ' na bolsa' + (res ? ' · ' + res + ' para missão' : ''), corRar(k)) +
+      linesHtml(itemLines(k, true)) + (slot ? atributosHtml(k, p.equip[slot]) : '');
     if (buyers.length) { html += '<p class="hint">Quem compra: ' + esc(buyers.map(function (id) { return G.npcs[id].name; }).join(', ')) + ' (' + coins(calc.sellPrice(world, p, k, 1)) + ' cada).</p>'; }
     if (slot) {
       var cur = p.equip[slot];
       html += '<button type="button" class="main" data-eq>Equipar' + (cur ? ' no lugar de ' + esc(G.items[cur].name.toLowerCase()) : '') + '</button>';
     }
+    if (it.afia || (it.base && G.items[it.base] && G.items[it.base].afia)) { html += '<button type="button" class="main" data-afia>Afiar a arma da mão</button>'; }
     // soltar no chão: com mais de um, a mesma barra de quantidade da compra
     var tem = p.inv[k] || 0, min = Math.round(((G.saque && G.saque.dura) || 300) / 60);
     html += '<h3>Soltar no chão</h3>';
@@ -1560,6 +1889,7 @@
       (res ? ' ' + res + ' ' + (res === 1 ? 'é' : 'são') + ' para missão.' : '') + '</p><button type="button" data-drop></button>';
     var P = openPop(it.name, html), b = P.pop.querySelector('[data-eq]'), q = function (sel) { return P.pop.querySelector(sel); };
     if (b) { b.onclick = function () { gearDone(sim.equip(st, k, slot)); }; }
+    var af = q('[data-afia]'); if (af) { af.onclick = function () { gearDone(sim.afia(st, k)); }; }
     var nd = tem, range = q('[type=range]'), box = q('.num'), drop = q('[data-drop]');
     function paintDrop() {
       drop.textContent = 'Soltar ' + nd + ' ' + itemName(k, nd).toLowerCase();
@@ -1579,7 +1909,8 @@
   function lotOf(s, k) { return (s.lots && s.lots[k]) || 1; }
   function openBuy(id, s, k) {
     var p = st.player, it = G.items[k], lot = lotOf(s, k), unit = calc.buyPrice(world, p, k, lot), slot = it.slot && !it.stack ? sim.slotFor(st, k) : null;
-    var max = Math.max(1, Math.min(20, Math.floor((p.inv.moeda || 0) / unit))), cur = slot && p.equip[slot];
+    var noEstoque = s.items.indexOf(k) < 0 ? (sim.estoque(st, s).itens[k] || 0) : 20; // do estoque: só o que a loja tem
+    var max = Math.max(1, Math.min(noEstoque, 20, Math.floor((p.inv.moeda || 0) / unit))), cur = slot && p.equip[slot];
     var html = popHead(itemIcon(k), it.name, coins(unit) + (lot > 1 ? ' o feixe de ' + lot : '')) + linesHtml(itemLines(k));
     if (cur) { html += '<p class="hint">Hoje em ' + esc(G.equipSlots[slot].name.toLowerCase()) + ': ' + esc(G.items[cur].name) + (itemLines(cur)[0] ? ' (' + esc(itemLines(cur)[0]) + ')' : '') + '.</p>'; }
     if (lot > 1) {
@@ -1612,16 +1943,18 @@
     var p = st.player, wrap = document.createElement('div'), board = document.createElement('div');
     wrap.className = 'sell'; board.className = 'sell-board';
     wrap.innerHTML = '<div class="sell-top"><h3>Comprar</h3><span>Moedas: ' + (p.inv.moeda || 0) + '</span></div>';
-    s.items.forEach(function (k) {
-      var it = G.items[k], lot = lotOf(s, k), price = calc.buyPrice(world, p, k, lot), b = document.createElement('button');
-      b.type = 'button'; b.className = 'sell-cell' + ((p.inv.moeda || 0) >= price ? '' : ' off'); b.dataset.k = 'buy:' + k;
-      b.title = it.name + ' · ' + coins(price);
+    var V = sim.vitrine(st, s); // consumíveis, e o estoque do dia (fixos, rotativos, únicos)
+    V.forEach(function (o) {
+      var k = o.item, it = G.items[k], lot = lotOf(s, k), price = calc.buyPrice(world, p, k, lot), b = document.createElement('button');
+      b.type = 'button'; b.className = 'sell-cell' + ((p.inv.moeda || 0) >= price ? '' : ' off') + (corRar(k) ? ' rar' : ''); b.dataset.k = 'buy:' + k;
+      if (corRar(k)) { b.style.setProperty('--rar', corRar(k)); }
+      b.title = it.name + ' · ' + coins(price) + (o.n ? ' · ' + o.n + ' em estoque' : '');
       b.setAttribute('aria-label', 'Comprar ' + it.name + (lot > 1 ? ', feixe de ' + lot : '') + ': ' + coins(price));
-      b.innerHTML = itemIcon(k) + '<span class="n price">' + price + '</span>' + (lot > 1 ? '<span class="lot">×' + lot + '</span>' : '');
+      b.innerHTML = itemIcon(k) + '<span class="n price">' + price + '</span>' + (lot > 1 ? '<span class="lot">×' + lot + '</span>' : o.n > 1 ? '<span class="lot">' + o.n + '</span>' : '');
       b.onclick = function () { openBuy(id, s, k); };
       board.appendChild(b);
     });
-    for (var i = s.items.length; i < Math.ceil(s.items.length / SELL_COLS) * SELL_COLS; i++) { var e = document.createElement('span'); e.className = 'sell-cell empty'; board.appendChild(e); }
+    for (var i = V.length; i < Math.ceil(V.length / SELL_COLS) * SELL_COLS; i++) { var e = document.createElement('span'); e.className = 'sell-cell empty'; board.appendChild(e); }
     wrap.appendChild(board);
     return wrap;
   }
@@ -1724,8 +2057,6 @@
     var def = G.npcs[id];
     return !!(def && world.personById[id].fixed && def.services.some(function (s) { return /^(shop|sell|buy|heal)$/.test(s.type); }));
   }
-  // o que a pessoa diz com a vila em armas: quem luta ameaça, quem não luta tem medo
-  function angry(id) { var P = persona(id), A = G.aldeoes.textos; return sim.papel(id).luta ? P.hostil || A.hostil : P.medo || A.medo; }
   // tem missão ou conversa nova para dar ('!') ou missão pronta para entregar ('?')
   function pending(id) {
     var def = G.npcs[id], dlg = def && def.dialogue && G.dialogues[def.dialogue], q = def && sim.npcQuest(st, id);
@@ -1741,17 +2072,16 @@
   }
   function personMenu(id, said) {
     $('npc-acts').innerHTML = ''; sellShown = null; $('npc-res').textContent = '';
-    var mk = st.hostil ? '' : pending(id), opts = [];
-    opts.push({ text: 'Conversar' + (mk === '!' ? ' (!)' : mk === '?' ? ' (?)' : ''), fn: function () { if (st.hostil) { personMenu(id, angry(id)); } else { talk(id); } } });
+    var mk = pending(id), opts = [];
+    opts.push({ text: 'Conversar' + (mk === '!' ? ' (!)' : mk === '?' ? ' (?)' : ''), fn: function () { talk(id); } });
     if (hasTrade(id)) { opts.push({ text: 'Negociar', fn: function () { negotiate(id); } }); }
     opts.push({ text: 'Fechar', fn: hide });
-    setTalk(said || (st.hostil ? angry(id) : alterna('ola:' + id, persona(id).ola, (G.npcs[id] && G.npcs[id].idle) || 'Bom dia.')), opts);
+    setTalk(said || alterna('ola:' + id, persona(id).ola, (G.npcs[id] && G.npcs[id].idle) || 'Bom dia.'), opts);
   }
   function backTo(id) { return { text: 'Voltar', fn: function () { personMenu(id); } }; }
-  // Negociar: a loja e os serviços de sempre, abaixo da fala; com a vila em armas, ninguém vende nada
+  // Negociar: a loja e os serviços de sempre, abaixo da fala
   function negotiate(id) {
     var def = G.npcs[id];
-    if (st.hostil) { setTalk(persona(id).recusa || G.aldeoes.textos.recusa, [backTo(id)]); return; }
     setTalk(def.idle || alterna('ola:' + id, persona(id).ola), [backTo(id)]);
     renderNpcActs(id);
   }
@@ -1759,13 +2089,6 @@
   function topics(id, text) {
     var T = persona(id).temas || [];
     setTalk(text, T.map(function (t, i) { return { text: t.p, fn: function () { topics(id, alterna('tema:' + id + ':' + i, t.r)); } }; }).concat([backTo(id)]));
-  }
-  // marca a pessoa como alvo: o golpe sai sozinho quando ela estiver ao alcance (como com os bichos)
-  function target(id) {
-    var p = st.player, pos = personPos(id);
-    if (sim.takeControl(st)) { toast('Macro pausada.'); }
-    p.goto = null; p.action = { type: 'luta', id: id };
-    if (pos && calc.dist(p.x, p.z, pos.x, pos.z) > calc.stats(world, p).reach) { toast('Alvo: ' + personName(id) + '. Aproxime-se para atacar.'); }
   }
   // Conversar: primeiro a conversa marcada (Anselmo), depois a missão, e por fim os assuntos de cada um
   function talk(id, said) {
@@ -1956,7 +2279,6 @@
     var aqui = world.salaEm(st.player.x, st.player.z), naPorta = {};
     world.npcs.forEach(function (n) {
       var def = G.npcs[n.id], dlg = def.dialogue && G.dialogues[def.dialogue], q = sim.npcQuest(st, n.id), sym = '';
-      if (sim.isKo(st, n.id)) { mark(n.id, '', n.x, 2.25, n.z); return; } // morto não dá missão
       if (dlg && !st.flags[dlg.flag]) { sym = '!'; }
       else if (q && q.state === 'available') { sym = '!'; }
       else if (q && q.state === 'ready') { sym = '?'; }
@@ -1974,12 +2296,35 @@
       if (s.type === 'sell') { box.appendChild(sellBox(id, s)); return; }
       if (s.type === 'deliver') { if (sim.dailyActive(st).length) { box.appendChild(sellBox(id, s)); } return; }
       if (s.type === 'shop') { box.appendChild(shopBox(id, s)); return; }
+      if (s.type === 'oficina') { box.appendChild(oficinaBox(id, s)); return; }
       var b = document.createElement('button'); b.type = 'button';
       if (s.type === 'heal') { b.textContent = 'Pedir cura (grátis)'; }
       if (s.type === 'buy') { b.textContent = 'Comprar ' + G.items[s.item].name.toLowerCase() + ' (' + coins(calc.buyPrice(world, p, s.item)) + ')'; }
       b.onclick = function () { npcDone(id, sim.service(st, id, s)); };
       box.appendChild(b);
     });
+  }
+  // oficina: cada peça gasta ou quebrada, vestida ou na bolsa, com o preço do conserto; paga-se peça por peça
+  function oficinaBox(id, s) {
+    var p = st.player, wrap = document.createElement('div'), L = sim.consertos(st, s);
+    var oque = s.reparar && s.restaurar ? 'Reparar e restaurar' : s.reparar ? 'Reparar' : 'Restaurar';
+    wrap.className = 'sell oficina';
+    wrap.innerHTML = '<div class="sell-top"><h3>' + oque + '</h3><span>Moedas: ' + (p.inv.moeda || 0) + '</span></div>';
+    if (!L.length) {
+      wrap.innerHTML += '<p class="hint">' + (s.restaurar ? 'Nada gasto nem quebrado: ' : 'Nada gasto: ') + (s.reparar ? 'armadura gasta ou quebrada' : '') +
+        (s.reparar && s.restaurar ? ' e ' : '') + (s.restaurar ? 'arma quebrada' : '') + ' se conserta' + (s.reparar && s.restaurar ? 'm' : '') + ' aqui.</p>';
+      return wrap;
+    }
+    L.forEach(function (c) {
+      var it = G.items[c.id], du = calc.durabilidade(G, c.id), b = document.createElement('button');
+      b.type = 'button'; b.className = 'pop-item'; b.disabled = (p.inv.moeda || 0) < c.custo;
+      var estado = it.quebrada ? 'quebrad' + ((it.g || 'm').charAt(0) === 'f' ? 'a' : 'o') : 'durabilidade ' + du.resta + ' de ' + du.max;
+      b.innerHTML = itemIcon(c.id) + '<span><b' + rarStyle(c.id) + '>' + esc(G.items[calc.inteira(G, c.id)].name) + (c.n > 1 ? ' ×' + c.n : '') + '</b><small>' +
+        esc((c.slot ? 'vestid' + ((it.g || 'm').charAt(0) === 'f' ? 'a' : 'o') : 'na bolsa') + ' · ' + estado + ' · ' + (c.tipo === 'restaurar' ? 'restaurar' : 'reparar') + ' por ' + coins(c.custo)) + '</small></span>';
+      b.onclick = function () { npcDone(id, sim.service(st, id, s, { id: c.id, slot: c.slot })); charSig = ''; };
+      wrap.appendChild(b);
+    });
+    return wrap;
   }
   function npcDone(id, msg) {
     $('npc-res').textContent = msg; renderNpcActs(id); save();
@@ -2063,6 +2408,18 @@
   ITEM_ICONS.perneiras_couro = iLegs(LEATHER, LEATHER2, true);
   ITEM_ICONS.luvas_la = iGlove(WOOL, WOOL2, false);
   ITEM_ICONS.luvas_couro = iGlove(LEATHER, LEATHER2, true);
+  // pedras de amolar (o tamanho diz quantos usos) e os materiais únicos das lojas
+  function iWhet(w, h, cor, brilho) {
+    var x = 24 - w / 2, y = 26 - h / 2;
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + h / 2.4 + '" transform="rotate(-28 24 26)" fill="' + cor + '" ' + K + ' stroke-width="2.2"/>' +
+      '<path d="M' + (x + 4) + ' ' + (y + 3.5) + ' H' + (x + w - 6) + '" transform="rotate(-28 24 26)" stroke="' + brilho + '" stroke-width="1.8" stroke-linecap="round"/>';
+  }
+  ITEM_ICONS.pedra_amolar = iWhet(26, 10, '#8d8a83', '#c9c5bb');
+  ITEM_ICONS.pedra_amolar_grande = iWhet(34, 13, '#7e7a72', '#c9c5bb');
+  ITEM_ICONS.pedra_amolar_esplendida = iWhet(34, 13, '#5f7f9c', '#cfe6f7');
+  ITEM_ICONS.lingote_oricalco = '<path d="M8 36 L14 22 H34 L40 36 Z" fill="#c8743a" ' + K + ' stroke-width="2.2" stroke-linejoin="round"/><path d="M14 22 L17 17 H31 L34 22" fill="#e39a55" ' + K + ' stroke-width="2.2" stroke-linejoin="round"/><path d="M15 31 H25" stroke="#f3c08a" stroke-width="1.8" stroke-linecap="round"/>';
+  ITEM_ICONS.rubi = '<path d="M14 18 L20 11 H28 L34 18 L24 39 Z" fill="#b3202e" ' + K + ' stroke-width="2.2" stroke-linejoin="round"/><path d="M14 18 H34 M20 11 L22 18 L24 39 M28 11 L26 18" fill="none" stroke="#6e0f19" stroke-width="1.2"/><path d="M18 16 L21 13" stroke="#f3a3aa" stroke-width="1.6" stroke-linecap="round"/>';
+  ITEM_ICONS.perola = '<circle cx="24" cy="26" r="11" fill="#ece6da" ' + K + ' stroke-width="2.2"/><circle cx="20.5" cy="22" r="3.2" fill="#ffffff"/><path d="M29 32 C31 30 32 28 32 26" fill="none" stroke="#c2b9a8" stroke-width="1.6" stroke-linecap="round"/>';
   // do mato, do curral e da lavoura
   function iPelt(cloth, line, marks) {
     return '<path d="M16 7 L20 13 H28 L32 7 L35 15 C35 20 37 23 41 25 L36 29 C36 34 37 37 40 41 L31 39 L24 43 L17 39 L8 41 C11 37 12 34 12 29 L7 25 C11 23 13 20 13 15 Z" fill="' + cloth + '" ' + K + ' stroke-width="2.2" stroke-linejoin="round"/>' +
@@ -2109,6 +2466,7 @@
   ITEM_ICONS._colar = '<path d="M9 7 C9 25 17 31 24 31 C31 31 39 25 39 7" fill="none" ' + K + ' stroke-width="3.6"/><path d="M9 7 C9 25 17 31 24 31 C31 31 39 25 39 7" fill="none" stroke="#c99a3b" stroke-width="1.6" stroke-dasharray="2.4 1.6"/>' +
     '<path d="M24 30 L30 37 L24 45 L18 37 Z" fill="#7d1e16" ' + K + ' stroke-width="1.8" stroke-linejoin="round"/><path d="M24 33 L27 37 L24 41" fill="none" stroke="#e39a84" stroke-width="1"/>';
   function itemIcon(k) {
+    k = (G.items[k] && G.items[k].base) || k; // peça com qualidade e raridade: o desenho do item base
     if (ITEM_ICONS[k]) { return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + ITEM_ICONS[k] + '</svg>'; }
     return '<b class="sell-ini" aria-hidden="true">' + esc(G.items[k].name.charAt(0)) + '</b>';
   }
@@ -2117,7 +2475,11 @@
   var SELL_COLS = 5, SELL_ROWS = 2; // tamanho mínimo do tabuleiro; cresce de linha em linha se precisar
   var sellShown = null, sellPop = null;
   // o mesmo tabuleiro serve para vender (s.type 'sell') e para colocar material no baú (s.type 'deliver')
-  function boardItems(s) { return s.type === 'deliver' ? sim.dailyItems(st) : s.items; }
+  function boardItems(s) {
+    if (s.type === 'deliver') { return sim.dailyItems(st); }
+    var pecas = Object.keys(st.player.inv).filter(function (k) { var d = G.items[k]; return d && d.base && !d.quebrada && s.items.indexOf(d.base) >= 0; }); // quebrada não se vende
+    return s.items.concat(pecas);
+  }
   function boardMax(s, k) { return s.type === 'deliver' ? sim.dailyMax(st, k) : sim.sellable(st, k); }
   // só os itens que o jogador tem e este NPC aceita; as outras casas ficam vazias
   function sellBox(id, s) {
@@ -2127,7 +2489,8 @@
     wrap.innerHTML = deliver ? '<div class="sell-top"><h3>Colocar no baú</h3></div>' : '<div class="sell-top"><h3>Vender</h3><span>Moedas: ' + (p.inv.moeda || 0) + '</span></div>';
     owned.forEach(function (k) {
       var it = G.items[k], have = p.inv[k], can = boardMax(s, k), free = sim.sellable(st, k), b = document.createElement('button');
-      b.type = 'button'; b.className = 'sell-cell' + (can ? '' : ' off'); b.dataset.item = k;
+      b.type = 'button'; b.className = 'sell-cell' + (can ? '' : ' off') + (corRar(k) ? ' rar' : ''); b.dataset.item = k;
+      if (corRar(k)) { b.style.setProperty('--rar', corRar(k)); }
       b.title = it.name + (have > free ? ' (parte para missão)' : '');
       b.setAttribute('aria-label', it.name + ': ' + have + (have > free ? ', ' + (have - free) + ' para missão' : ''));
       b.innerHTML = itemIcon(k) + '<span class="n">' + have + '</span>' + (have > free ? '<i class="res" aria-hidden="true"></i>' : '');
@@ -2142,7 +2505,7 @@
     if (!owned.length) {
       var h = document.createElement('p'); h.className = 'hint';
       // armas e roupas que ele recompra entram numa palavra só, senão a lista não acaba
-      var raw = items.filter(function (k) { return !G.items[k].slot; }), gear = raw.length < items.length;
+      var raw = s.items.filter(function (k) { return !G.items[k].slot; }), gear = raw.length < s.items.length;
       h.textContent = (deliver ? 'Você não tem o material pedido. Falta: ' : 'Você não tem nada que se venda aqui. Compra: ') + raw.map(function (k) { return (G.items[k].plural || G.items[k].name).toLowerCase(); }).join(', ') +
         (gear ? (raw.length ? ' e ' : '') + 'o que ele mesmo vende, usado' : '') + '.';
       wrap.appendChild(h);
@@ -2269,8 +2632,6 @@
     if (ref.type === 'camp') { camp.interage(ref.id, d); return; }
     if (ref.type === 'npc' || ref.type === 'gente') {
       var nm = personName(ref.id);
-      if (sim.isKo(st, ref.id)) { toast(G.aldeoes.textos.desacordado.replace('{alvo}', nm)); return; }
-      if (sim.hostileTo(st, ref.id)) { target(ref.id); return; } // quem vem para cima não conversa: o clique é golpe
       var parede = sim.paredeEntre(st, ref.id); if (parede) { toast(parede); return; }
       if (d <= G.settings.interactRange + 0.5) { openPerson(ref.id); } else { toast('Aproxime-se de ' + nm + '.'); }
       return;
@@ -2311,10 +2672,10 @@
       if (d > 1.6 && (dx * fx + dz * fz) / d < 0.35) { return; }
       if (d < bd) { bd = d; best = ref; }
     }
-    // gente (parada ou andando), menos quem está desacordado
+    // gente (parada ou andando)
     function people(range) {
       world.people.forEach(function (q) {
-        var pos = personPos(q.id); if (!pos || sim.isKo(st, q.id)) { return; }
+        var pos = personPos(q.id); if (!pos) { return; }
         consider({ type: q.fixed ? 'npc' : 'gente', id: q.id }, pos.x, pos.z, range);
       });
     }
@@ -2347,7 +2708,7 @@
     if (c === 'map') { if (openWin === 'w-map') { hide(); } else { openMap(); } }
     else if ((c === 'macro' || c === 'rules') && semMacro()) { return; } // a macro ainda não existe nesta parte da campanha
     else if (c === 'rules') { toggle('w-rules', renderRules); }
-    else if (c === 'menu') { toggle('w-menu'); }
+    else if (c === 'menu') { devTxt(); toggle('w-menu'); }
     else if (c === 'fullscreen') { toggleFull(); }
     else if (c === 'inv') { openChar('equip'); }
     else if (c === 'bag') { openChar('bag'); }
@@ -2395,12 +2756,24 @@
 
   function debug(c) {
     if (c === 'reset') {
-      // apaga só o save aberto e pede o nome de novo no mesmo espaço
+      // apaga só o personagem aberto e pede o nome de novo no mesmo espaço
       var n = slot; hide(); st = null; slot = 0;
       try { localStorage.removeItem(slotKey(n)); } catch (e) { /* nada */ }
       showTitle(); titleNewGame(n); return;
     }
+    if (c === 'linpts') { st.player.linExtra = (st.player.linExtra || 0) + 10; toast('+10 pontos de linhagem.'); charSig = ''; return; }
     if (c === 'hurt') { st.player.hp = Math.max(1, st.player.hp - 15); hide(); return; }
+    if (c === 'magias') { st.magias.on = !st.magias.on; devTxt(); return; }
+    if (c === 'limite') { st.magias.limite = { mana: 'espera', espera: 'ambos', ambos: 'mana' }[st.magias.limite]; devTxt(); return; }
+    if (c === 'maestria') {
+      var cls = st.player.equip.arma && G.items[st.player.equip.arma].class; if (!cls) { toast('Sem arma na mão.'); return; }
+      var nm = calc.nivelMaestria(world, st.player, cls); if (nm.falta) { st.player.maestria[cls] = (st.player.maestria[cls] || 0) + nm.falta; }
+      toast(G.weaponClasses[cls].name + ': nível ' + calc.nivelMaestria(world, st.player, cls).lv); return;
+    }
+    if (c === 'prof') {
+      Object.keys(G.magias.lista).forEach(function (id) { var m = calc.nivelMagia(world, st.player, id); st.player.prof[id] = (st.player.prof[id] || 0) + m.falta; });
+      toast('Proficiência: nível ' + calc.nivelMagia(world, st.player, 'bola_de_fogo').lv); return;
+    }
     if (c === 'coins') { st.player.inv.moeda = (st.player.inv.moeda || 0) + 50; return; }
     var min = { away30: 30, away240: 240, away600: 600 }[c];
     if (min) { hide(); var now = clockNow(); beginAway(now - min * 60000); endAway(now); }
@@ -2418,7 +2791,7 @@
   }
   function ligaDev() {
     devOn = true; $('dev-opts').hidden = false; $('new-livre').hidden = false; toast('Modo desenvolvedor ativado.', 3);
-    if (titleOn && !$('t-list').hidden) { $('t-msg').textContent = 'Modo desenvolvedor: o Modo livre aparece em Novo jogo.'; $('t-msg').hidden = false; }
+    if (titleOn && !$('t-list').hidden) { $('t-msg').textContent = 'Modo desenvolvedor: o Modo livre aparece em Criar personagem.'; $('t-msg').hidden = false; }
   }
 
   // ---------- entrada ----------
@@ -2433,6 +2806,7 @@
       var map = { KeyM: 'map', KeyR: 'rules', KeyT: 'stance', KeyF: 'potion', KeyG: 'macro', KeyI: 'inv', KeyB: 'bag' };
       if (map[e.code] && !e.repeat) { cmd(map[e.code]); e.preventDefault(); return; }
       if (openWin && openWin !== 'w-report') { return; }
+      if (/^Digit[12]$/.test(e.code) && !e.repeat && st && st.magias.on) { usaMagia(+e.code.slice(5) - 1); e.preventDefault(); return; }
       if (e.code === 'KeyE' && !e.repeat) { interactFront(); e.preventDefault(); return; }
       if (/^(Key[WASD]|Arrow)/.test(e.code)) { keys[e.code] = true; e.preventDefault(); if (openWin === 'w-report') { hide(); } }
     });
@@ -2524,7 +2898,6 @@
       var pt = mapPoint(e), wasMacro = macroOn();
       if (mapMenu) { mapMenu = false; mapUi(); return; } // clique fora do menu só fecha o menu
       mapHover = null;
-      if (mapNext() === 'macro' && st.hostil) { toast(G.aldeoes.textos.macro, 3); return; }
       if (mapNext() === 'macro') { sim.startMacro(st, pt); mapArmed = false; hide(); toast(wasMacro ? 'Área mudada. A macro segue trabalhando lá.' : 'Área marcada. O personagem vai trabalhar lá.'); return; }
       if (sim.goTo(st, pt.x, pt.z)) { mapArmed = false; hide(); toast(wasMacro ? 'Macro pausada. Indo até o ponto marcado.' : 'Indo até o ponto marcado.'); }
     });
@@ -2539,7 +2912,7 @@
       b.addEventListener('pointerleave', mapTipOff); b.addEventListener('blur', mapTipOff);
     });
     $('mm-pick').addEventListener('click', function () { mapMenu = false; mapArmed = 'macro'; mapUi(); });
-    $('mm-prev').addEventListener('click', function () { mapMenu = false; if (sim.startMacro(st)) { mapArmed = false; hide(); toast('Macro retomada na área anterior.'); } else if (st.hostil) { mapUi(); toast(G.aldeoes.textos.macro, 3); } });
+    $('mm-prev').addEventListener('click', function () { mapMenu = false; if (sim.startMacro(st)) { mapArmed = false; hide(); toast('Macro retomada na área anterior.'); } });
     $('mm-rules').addEventListener('click', function () { mapMenu = false; mapArmed = false; show('w-rules'); renderRules(); });
     $('mm-saque').addEventListener('click', function () { mapMenu = false; mapArmed = false; show('w-saque-cfg'); renderSaqueCfg(); });
     $('saque-cfg').addEventListener('click', function (e) {
@@ -2567,6 +2940,24 @@
       var b = e.target.closest('button'); if (!b || b.disabled) { return; }
       if (b.dataset.add) { attrStep(b.dataset.add, 1); } else if (b.dataset.sub) { attrStep(b.dataset.sub, -1); }
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bsub]'), function (b) { b.addEventListener('click', function () { bagSub = b.dataset.bsub; charSig = ''; renderChar(); }); });
+    $('bg-ordena').addEventListener('click', ordenaBolsa);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dsub]'), function (b) { b.addEventListener('click', function () { destSub = b.dataset.dsub; charSig = ''; renderChar(); }); });
+    var dm = $('dt-maestria'), swX = null;
+    dm.addEventListener('click', function (e) { var b = e.target.closest('[data-mest]'); if (b) { mestIdx += +b.dataset.mest; charSig = ''; renderChar(); } });
+    dm.addEventListener('pointerdown', function (e) { swX = e.clientX; });
+    dm.addEventListener('pointerup', function (e) { // arrastar para o lado também passa o carrossel
+      if (swX !== null && Math.abs(e.clientX - swX) > 50) { mestIdx += e.clientX < swX ? 1 : -1; charSig = ''; renderChar(); }
+      swX = null;
+    });
+    bindLinhagem();
+    $('w-char').addEventListener('mouseover', function (e) { // dica do item com o mouse (no toque, o clique abre a janelinha de sempre)
+      if (lastPointer === 'touch') { return; }
+      var el = e.target.closest('[data-slot],[data-item]'), k = el && tipItem(el);
+      if (k) { mostraTip(k, e.clientX, e.clientY); } else { escondeTip(); }
+    });
+    $('w-char').addEventListener('mousemove', function (e) { if (tipEl && !tipEl.hidden) { var el = e.target.closest('[data-slot],[data-item]'), k = el && tipItem(el); if (k) { mostraTip(k, e.clientX, e.clientY); } } });
+    $('w-char').addEventListener('mouseleave', escondeTip);
     $('at-undo').addEventListener('click', function () { attrAdd = {}; renderChar(); $('tab-attr').focus(); });
     $('at-confirm').addEventListener('click', attrConfirm);
     Array.prototype.forEach.call(document.querySelectorAll('[data-stance]'), function (b) { b.addEventListener('click', function () { setStance(b.dataset.stance); }); });
@@ -2574,6 +2965,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-cmd]'), function (b) { b.addEventListener('click', function () { cmd(b.dataset.cmd); b.blur(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { hide(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-dbg]'), function (b) { b.addEventListener('click', function () { debug(b.dataset.dbg); }); });
+    $('magias').addEventListener('click', function (e) { var b = e.target.closest('[data-magia]'); if (b) { usaMagia(Object.keys(G.magias.lista).indexOf(b.dataset.magia)); b.blur(); } });
     $('w-menu').addEventListener('click', devTap);
 
     // botões de toque: segurar = andar
@@ -2654,10 +3046,9 @@
   function hoverAt(e) {
     var h = pickEvent(e), el = $('hover'), cv = $('view');
     if (!h) { el.hidden = true; cv.classList.remove('over'); return; }
-    var pos = refPos(h.ref), d = calc.dist(st.player.x, st.player.z, pos.x, pos.z), who = h.ref.type === 'npc' || h.ref.type === 'gente';
-    var g = who && st.hostil && st.gente[h.ref.id], life = h.ref.type === 'mob' ? sim.mobById(st, h.ref.id).hp : g ? g.hp : null;
+    var pos = refPos(h.ref), d = calc.dist(st.player.x, st.player.z, pos.x, pos.z);
+    var life = h.ref.type === 'mob' ? sim.mobById(st, h.ref.id).hp : null;
     el.textContent = refName(h.ref) + (life !== null ? ' · ' + Math.max(0, Math.ceil(life)) + ' de vida' : '') + ' · ' + d.toFixed(1) + ' m';
-    el.classList.toggle('hostil', who && sim.hostileTo(st, h.ref.id)); // quem vai lutar aparece em vermelho
     el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.hidden = false; cv.classList.add('over');
   }
 
