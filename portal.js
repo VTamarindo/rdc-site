@@ -41,6 +41,11 @@
   if (!ligada) { return; }
   $('login-breve').hidden = true;
   C.painel($('conta-portal'), { semConta: 'Entre para guardar seus saves na nuvem.', comConta: 'Conta', direto: true });
-  function rotulo(u) { lb.textContent = u ? (u.email.split('@')[0] || 'Conta') : 'Entrar'; lb.title = u ? u.email : ''; }
+  // atalho para a página do perfil, dentro da caixa da conta (só com a conta aberta)
+  var raiz = eu ? new URL('.', eu).href : '', pl = document.createElement('a');
+  pl.className = 'btn login-perfil'; pl.href = raiz + 'perfil.html'; pl.textContent = 'Meu perfil';
+  caixa.insertBefore(pl, caixa.firstChild);
+  function rotulo(u) {
+    pl.hidden = !u; lb.textContent = u ? (u.email.split('@')[0] || 'Conta') : 'Entrar'; lb.title = u ? u.email : ''; }
   rotulo(C.usuario()); C.aoMudar(rotulo);
 })();

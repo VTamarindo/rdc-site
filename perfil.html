@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu perfil · Romance de Cavalaria</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="portal.css?v=20261204-1">
+<link rel="stylesheet" href="noticia.css?v=20261123-1">
+<link rel="stylesheet" href="admin.css?v=20261204-1">
+</head>
+<body>
+<header class="site-top">
+  <div class="bar">
+    <a class="marca" href="./" aria-label="Romance de Cavalaria, início">
+      <img src="favicon.svg" alt="" width="28" height="28"><span>Romance de Cavalaria</span>
+    </a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Abrir o menu">&#9776;</button>
+    <nav id="nav" class="nav">
+      <a href="noticias/">Novidades</a>
+      <a href="projetos.html">Projetos</a>
+      <a href="quem-somos.html" >Quem somos</a>
+      <a href="feedback.html">Feedback</a>
+      <a class="btn" id="netzach-top" href="netzach/">Jogar Netzach</a>
+      <div class="login">
+        <button type="button" class="btn ghost" id="login-btn" aria-expanded="false" aria-controls="login-caixa">Entrar</button>
+        <!-- O formulário da conta é montado aqui por netzach/js/conta.js (Conta.painel) -->
+        <div class="login-caixa" id="login-caixa" hidden>
+          <div id="conta-portal" class="conta"></div>
+          <p class="login-breve" id="login-breve">As contas estão chegando: em breve você vai poder entrar e guardar seus saves na nuvem.</p>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap adm pf">
+<h1 class="titulo">Meu perfil</h1>
+<p class="intro" id="pf-estado">Carregando…</p>
+<div id="pf-entrar" class="conta" hidden></div>
+
+<div id="pf" hidden>
+  <div class="adm-abas" role="tablist">
+    <button type="button" role="tab" data-aba="perfil" aria-selected="true">Perfil</button>
+    <button type="button" role="tab" data-aba="contato" aria-selected="false">Contato</button>
+    <button type="button" role="tab" data-aba="config" aria-selected="false">Configurações</button>
+    <button type="button" role="tab" data-aba="pag" aria-selected="false">Pagamentos</button>
+  </div>
+
+  <form id="pf-form" class="fb-form adm-form">
+    <section data-painel="perfil">
+      <div class="pf-foto">
+        <img id="pf-img" alt="" width="96" height="96" hidden><div id="pf-letra" class="pf-letra" aria-hidden="true"></div>
+        <div><label class="btn ghost pf-troca">Trocar a foto<input type="file" id="pf-arq" accept="image/jpeg,image/png,image/webp" hidden></label>
+        <button type="button" class="btn ghost" id="pf-tira" hidden>Tirar a foto</button><p class="adm-aviso">JPG, PNG ou WebP. A foto é reduzida para 256 × 256.</p></div>
+      </div>
+      <label>Nome de exibição<input name="nome" maxlength="40" placeholder="Como você quer aparecer"></label>
+      <p class="adm-aviso">E-mail da conta: <b id="pf-email"></b></p>
+    </section>
+
+    <section data-painel="contato" hidden>
+      <label>E-mail de contato <small>(se for outro que não o da conta)</small><input name="contato_email" type="email" maxlength="200" autocomplete="email"></label>
+      <div class="adm-linha">
+        <label>Telefone / WhatsApp<input name="telefone" type="tel" maxlength="30" autocomplete="tel"></label>
+        <label>Discord<input name="discord" maxlength="40"></label>
+      </div>
+      <label class="adm-check"><input type="checkbox" name="aceita_contato"> Permito que o Romance de Cavalaria entre em contato comigo por esses meios</label>
+    </section>
+
+    <section data-painel="config" hidden>
+      <p class="adm-vazio">As configurações ainda estão sendo pensadas.</p>
+    </section>
+
+    <div class="adm-barra" id="pf-salvar"><button type="submit" class="btn">Salvar</button></div>
+  </form>
+
+  <section data-painel="pag" hidden>
+    <div class="adm-form">
+      <h2>Formas de pagamento</h2>
+      <p class="adm-aviso">Cartão, Pix e outros meios chegam junto com a loja. Os dados do cartão ficam guardados com a empresa de pagamento, nunca no nosso site.</p>
+      <button type="button" class="btn ghost" disabled>Adicionar cartão · em breve</button>
+    </div>
+    <div class="adm-form">
+      <h2>Doações</h2>
+      <p class="adm-aviso">Quer apoiar o Romance de Cavalaria? As doações ajudam a manter os jogos no ar e em desenvolvimento.</p>
+      <div class="adm-barra pf-doa"><button type="button" class="btn ghost" data-doa="1000" disabled>R$ 10</button><button type="button" class="btn ghost" data-doa="2500" disabled>R$ 25</button><button type="button" class="btn ghost" data-doa="5000" disabled>R$ 50</button><button type="button" class="btn ghost" data-doa="" disabled>Outro valor</button></div>
+      <p class="adm-aviso" id="pf-doa-st">As doações abrem assim que o meio de pagamento for ligado.</p>
+    </div>
+    <div class="adm-form">
+      <h2>Histórico</h2>
+      <div id="pf-ped" class="adm-lista"><p class="adm-vazio">Nenhuma compra ou doação ainda.</p></div>
+    </div>
+  </section>
+  <p class="fb-msg" id="pf-msg" role="status" hidden></p>
+</div>
+</main>
+
+<footer>&copy; Romance de Cavalaria</footer>
+
+<script src="config.js?v=20261110-4"></script>
+<script src="netzach/js/conta.js?v=20261204-1"></script>
+<script src="portal.js?v=20261204-1"></script>
+<script src="perfil.js?v=20261204-1"></script>
+</body>
+</html>

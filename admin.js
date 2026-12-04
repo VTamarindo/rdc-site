@@ -144,7 +144,7 @@
       if (r.error) { msg(erroTxt(r.error), true); return; }
       var l = r.data || [];
       $('ped-lista').innerHTML = l.length ? l.map(function (p) {
-        return '<div class="adm-item"><div class="txt"><b>' + esc(p.item_id || '(item apagado)') + ' · ' + reais(p.valor) + '</b><small>' + esc(new Date(p.criado_em).toLocaleString('pt-BR')) + (p.gateway ? ' · ' + esc(p.gateway) : '') + '</small></div>' +
+        return '<div class="adm-item"><div class="txt"><b>' + (p.tipo === 'doacao' ? 'Doação' : esc(p.item_id || '(item apagado)')) + ' · ' + reais(p.valor) + '</b><small>' + esc(new Date(p.criado_em).toLocaleString('pt-BR')) + (p.gateway ? ' · ' + esc(p.gateway) : '') + '</small></div>' +
           '<span class="adm-selo' + (p.status === 'pago' ? ' on' : '') + '">' + (STATUS[p.status] || esc(p.status)) + '</span></div>';
       }).join('') : '<p class="adm-vazio">Nenhum pedido ainda.</p>';
     });

@@ -1,7 +1,7 @@
 /* Romance de Cavalaria · painel do dono (admin.html) */
 .adm { max-width: 900px; }
 #adm-entrar { max-width: 360px; }
-.adm-abas { display: flex; gap: 6px; margin: 8px 0 16px; border-bottom: 1px solid var(--line); }
+.adm-abas { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0 16px; border-bottom: 1px solid var(--line); }
 .adm-abas button { font: inherit; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--mute); cursor: pointer; }
 .adm-abas button[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); }
 .adm-barra { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
@@ -21,3 +21,9 @@
 .adm-check { flex-direction: row !important; align-items: center; gap: 8px !important; }
 .adm-aviso { color: var(--mute); font-size: 14px; }
 .adm-vazio { color: var(--mute); font-style: italic; }
+/* perfil.html */
+.pf .adm-form + .adm-form { margin-top: 12px; }
+.pf-foto { display: flex; gap: 16px; align-items: center; }
+.pf-foto img, .pf-letra { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); flex: none; }
+.pf-letra { display: grid; place-items: center; font-size: 40px; color: var(--gold); background: #0f1117; }
+.pf-troca { cursor: pointer; display: inline-block; }

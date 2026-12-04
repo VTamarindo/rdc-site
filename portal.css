@@ -32,6 +32,8 @@ a { color: inherit; }
 
 .login { position: relative; }
 .login-caixa { position: absolute; right: 0; top: calc(100% + 10px); width: min(320px, calc(100vw - 32px)); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.login-perfil[hidden] { display: none; }
+.login-perfil { display: block; margin-top: 10px; text-align: center; }
 .login-breve { margin: 0; color: var(--mute); font-size: 14px; }
 /* formulário de netzach/js/conta.js */
 .conta p { margin: 0 0 10px; color: var(--mute); font-size: 14px; }
