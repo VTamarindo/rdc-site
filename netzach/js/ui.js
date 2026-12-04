@@ -1199,7 +1199,7 @@
       });
       (V.rios || []).slice(0, 1).forEach(function (Ri) { var q = Ri.pts[Math.floor(Ri.pts.length * 0.62)]; label(c, Ri.name, X(q[0]) + 16, Z(q[1]), Math.round(13 * u), true); });
       if (perto) {
-        var NOME = { igreja: 'Igreja', ferreiro: 'Ferreiro', bar: 'Bar', casa_senhor: 'Casa do senhor', padaria: 'Padaria', alfaiate: 'Alfaiate' };
+        var NOME = { igreja: 'Igreja', ferreiro: 'Ferreiro', bar: 'Bar', casa_senhor: 'Casa do Grão Alto', padaria: 'Padaria', alfaiate: 'Alfaiate' };
         // o nome fica logo ao norte da pegada, para não cobrir a porta nem o vizinho
         V.buildings.forEach(function (b, i) { if (NOME[b.type]) { label(c, NOME[b.type], X(b.x), Z(world.buildings[i].z0 - 2.2), Math.round(14 * u), false); } });
         var mor = world.buildings.filter(function (b, i) { return V.buildings[i].type === 'moradia'; });

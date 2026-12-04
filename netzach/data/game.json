@@ -298,7 +298,7 @@
   },
   "npcs": {
     "padre": {
-      "name": "Padre",
+      "name": "Padre Clemente",
       "idle": "Que a paz esteja contigo.",
       "services": [
         {
@@ -316,7 +316,7 @@
       ]
     },
     "ferreiro": {
-      "name": "Ferreiro",
+      "name": "Bolder, o ferreiro",
       "idle": "Madeira e pedra sempre têm uso aqui. E, se precisar de arma, a bigorna não para.",
       "services": [
         {
@@ -346,7 +346,7 @@
       ]
     },
     "taberneiro": {
-      "name": "Taberneiro",
+      "name": "Gunter, o taberneiro",
       "idle": "Carne e pele, eu compro.",
       "services": [
         {
@@ -376,8 +376,8 @@
       ]
     },
     "senhor": {
-      "name": "Senhor da vila",
-      "idle": "Fale depressa, forasteiro. Esta casa tem muito o que governar.",
+      "name": "Mestre Aymer",
+      "idle": "Fale depressa. Esta casa tem muito o que governar.",
       "services": []
     },
     "quadro": {
@@ -568,8 +568,8 @@
       "papel": "homem",
       "ola": ["Fale alto, a bigorna não deixa ouvir.", "Ferro bom não se apressa. Freguês apressado, sim.", "Se veio só olhar, olhe de longe das fagulhas."],
       "temas": [
-        { "p": "Como anda o trabalho?", "r": ["Ferraduras, pregos, foices. Uma espada de vez em quando, quando o senhor paga.", "O carvão encareceu. O carvoeiro diz que é o frio; eu digo que é ganância."] },
-        { "p": "Ouviu alguma coisa?", "r": ["Dizem que há lobos para os lados da floresta. Bom para mim: todo mundo quer lança.", "O intendente veio cobrar a talha de novo. Esse homem conta moeda até dormindo."] }
+        { "p": "Como anda o trabalho?", "r": ["Ferraduras, pregos, foices. Uma espada de vez em quando, quando a coroa paga.", "O carvão encareceu. O carvoeiro diz que é o frio; eu digo que é ganância."] },
+        { "p": "Ouviu alguma coisa?", "r": ["Dizem que há lobos para os lados da floresta. Bom para mim: todo mundo quer lança.", "O Ralf veio cobrar a talha de novo. Esse homem conta moeda até dormindo."] }
       ],
       "hostil": "Chegue perto, que eu lhe ensino o que um martelo faz.",
       "recusa": "Não forjo nada para quem ataca os meus vizinhos. Suma daqui."
@@ -586,30 +586,30 @@
     },
     "alfaiate": {
       "papel": "aldeao",
-      "ola": ["Godwin, às suas ordens. Essa túnica pede remendo, sabe?", "Lã de Flandres não chega aqui, mas a nossa ovelha não fica atrás.", "Cuidado com a lama. Barra de calça não se lava sozinha."],
+      "ola": ["Godwin, às suas ordens. Essa túnica pede remendo, sabe?", "Lã fina de fora não chega aqui, mas a nossa ovelha não fica atrás.", "Cuidado com a lama. Barra de calça não se lava sozinha."],
       "temas": [
-        { "p": "Como vai o ofício?", "r": ["A filha do senhor quer um manto azul. Azul! Sabe quanto custa o pastel dos tintureiros?", "Couro bom vem de pele bem curtida. Traga peles de coelho, que eu pago."] },
-        { "p": "Alguma fofoca?", "r": ["Dizem que o Cuthbert vive rondando a Casa do Senhor. Não fui eu que disse.", "A padeira e a Maud não se falam desde a Candelária. Ninguém lembra por quê."] }
+        { "p": "Como vai o ofício?", "r": ["A filha do Mestre Aymer quer um manto azul. Azul! Sabe quanto custa o pastel dos tintureiros?", "Couro bom vem de pele bem curtida. Traga peles de coelho, que eu pago."] },
+        { "p": "Alguma fofoca?", "r": ["Dizem que o Cuthbert vive rondando a Casa do Grão Alto. Não fui eu que disse.", "A padeira e a Maud não se falam desde a Candelária. Ninguém lembra por quê."] }
       ],
       "medo": "Socorro! Guardas!",
       "recusa": "Não costuro para bandido. Vá embora, por favor."
     },
     "anselmo": {
       "papel": "escudeiro",
-      "ola": ["Senhor {nome}. Mantenha a espada limpa e o olho aberto.", "Sir Aymer quer a estrada vigiada. Eu vigio.", "Treino com o Brand ao amanhecer. Ele ainda ganha. Por enquanto."],
+      "ola": ["Senhor {nome}. Mantenha a espada limpa e o olho aberto.", "Mestre Aymer quer a estrada vigiada. Eu vigio.", "Treino com o Brand ao amanhecer. Ele ainda ganha. Por enquanto."],
       "temas": [
-        { "p": "O que faz um escudeiro?", "r": ["Cuido das armas e do cavalo do meu senhor, e aprendo a não morrer. Isso leva anos.", "Um dia serei armado cavaleiro. Até lá, carrego o escudo dos outros."] },
-        { "p": "Algum perigo por aqui?", "r": ["Os coelhos do campo andam mais bravos do que deviam. Não ria: já mordem.", "Do portão para fora, a lei do senhor fica mais fraca a cada passo."] }
+        { "p": "O que faz um escudeiro?", "r": ["Cuido das armas e dos cavalos da casa, e aprendo a não morrer. Isso leva anos.", "Um dia serei armado cavaleiro. Até lá, carrego o escudo dos outros."] },
+        { "p": "Algum perigo por aqui?", "r": ["Os coelhos do campo andam mais bravos do que deviam. Não ria: já mordem.", "Do portão para fora, a lei do rei fica mais fraca a cada passo."] }
       ],
-      "hostil": "Em guarda! Pela vila e pelo meu senhor!"
+      "hostil": "Em guarda! Pela vila e pelo rei!"
     },
     "faz_velho": {
       "name": "Velho Osric",
       "papel": "aldeao",
       "ola": ["Hein? Fale mais alto, a orelha já não é a mesma.", "Sessenta invernos nesta terra, e ela ainda me dá trabalho.", "No meu tempo, o nabo crescia do tamanho de uma cabeça."],
       "temas": [
-        { "p": "Como vai a horta?", "r": ["Alho-poró, cebola e nabo. A lebre come metade, o senhor leva a outra.", "Terra boa é a que foi bem estercada. O resto é conversa de padre."] },
-        { "p": "Como era a vila antigamente?", "r": ["Antes da casa de pedra do senhor, isto aqui era só lama e porco.", "Vi três senhores passarem por aquela casa. Este, ao menos, não enforca ninguém às segundas."] }
+        { "p": "Como vai a horta?", "r": ["Alho-poró, cebola e nabo. A lebre come metade, o rei leva a outra.", "Terra boa é a que foi bem estercada. O resto é conversa de padre."] },
+        { "p": "Como era a vila antigamente?", "r": ["Antes da Casa do Grão Alto, isto aqui era só lama e porco.", "Vi três intendentes passarem por aquela casa. Este, ao menos, não enforca ninguém às segundas."] }
       ],
       "medo": "Me deixe! Sou velho demais para isso!"
     },
@@ -618,7 +618,7 @@
       "papel": "homem",
       "ola": ["Bom dia. O campo não se ara sozinho.", "Se quer conversar, ande comigo. Parado eu não fico.", "Braço forte, costas doendo. É a vida."],
       "temas": [
-        { "p": "Como vai o trigo?", "r": ["Se não chover demais em agosto, comemos o inverno inteiro.", "Trabalho três dias na terra do senhor e o resto na minha. A minha cresce mais torta, não sei por quê."] },
+        { "p": "Como vai o trigo?", "r": ["Se não chover demais em agosto, comemos o inverno inteiro.", "Trabalho três dias na terra do rei e o resto na minha. A minha cresce mais torta, não sei por quê."] },
         { "p": "Algum boato?", "r": ["O moleiro rouba no peso. Todo mundo sabe, ninguém prova.", "Ouvi uivo do lado da floresta. Não deixo meus meninos irem lá."] }
       ],
       "hostil": "Você mexeu com a vila errada!"
@@ -626,22 +626,22 @@
     "faz_gordo": {
       "name": "Hob, o lavrador",
       "papel": "homem",
-      "ola": ["Ah, um rosto novo! Já comeu? Eu já. Duas vezes.", "Hob, ao seu dispor. Se for para carregar peso, procure outro.", "Dizem que a taverna tem ensopado hoje. Dizem, e eu acredito."],
+      "ola": ["Ah, você! Já comeu? Eu já. Duas vezes.", "Hob, ao seu dispor. Se for para carregar peso, procure outro.", "Dizem que a taverna tem ensopado hoje. Dizem, e eu acredito."],
       "temas": [
         { "p": "O que se come por aqui?", "r": ["Pão escuro, sopa de nabo e, nos dias santos, um pedaço de toucinho. Abençoados os dias santos.", "O ensopado do taberneiro leva coelho quando há coelho. Quando não há, leva fé."] },
-        { "p": "Novidades?", "r": ["A padeira queimou a fornada na quinta. Foi o pão mais barato da semana.", "O intendente anda contando os porcos de todo mundo. Já escondi o meu."] }
+        { "p": "Novidades?", "r": ["A padeira queimou a fornada na quinta. Foi o pão mais barato da semana.", "O Ralf anda contando os porcos de todo mundo. Já escondi o meu."] }
       ],
       "hostil": "Agora você vai ver, desordeiro!"
     },
     "faz_jovem": {
       "name": "Alric, o lavrador",
       "papel": "homem",
-      "ola": ["Bom dia! Você é de fora, não é? Como é lá?", "Um dia ainda vou ver Winchester. Ou ao menos a feira de sábado.", "Se o senhor deixasse, eu iria com você caçar."],
+      "ola": ["Bom dia! Você que anda pela floresta: como é lá depois do riacho?", "Um dia ainda vou ver a capital. Ou ao menos a feira de sábado.", "Se o Mestre Aymer deixasse, eu iria com você caçar."],
       "temas": [
-        { "p": "Quer sair da vila?", "r": ["Sou servo da gleba: a terra é do senhor, e eu sou da terra. Mas sonhar não paga talha.", "Dizem que quem vive um ano e um dia numa cidade fica livre. Um ano é muito tempo longe da minha mãe."] },
-        { "p": "Algum boato?", "r": ["O Cuthbert gosta da filha do senhor. Vai acabar no tronco, isso sim.", "Os soldados juram que viram um veado branco na campina. Os soldados juram muita coisa."] }
+        { "p": "Quer sair da vila?", "r": ["Sou servo da gleba: a terra é do rei, e eu sou da terra. Mas sonhar não paga talha.", "Dizem que quem vive um ano e um dia numa cidade fica livre. Um ano é muito tempo longe da minha mãe."] },
+        { "p": "Algum boato?", "r": ["O Cuthbert gosta da filha do Mestre Aymer. Vai acabar no tronco, isso sim.", "Os soldados juram que viram um veado branco na campina. Os soldados juram muita coisa."] }
       ],
-      "hostil": "Pela vila! Peguem o forasteiro!"
+      "hostil": "Pela vila! Peguem!"
     },
     "mulher_cesta": {
       "name": "Edith",
@@ -649,14 +649,14 @@
       "ola": ["Bom dia. Não posso parar muito, os ovos não se vendem sozinhos.", "Cuidado, a cesta está cheia. Se quebrar, você paga.", "Que Deus o guarde. E guarde também as minhas galinhas."],
       "temas": [
         { "p": "O que leva na cesta?", "r": ["Ovos, um queijo e um pouco de lã para fiar à noite.", "Pão para o meu marido no campo. Se eu demorar, ele come a terra."] },
-        { "p": "Alguma notícia?", "r": ["A Maud diz que viu luz na Casa do Senhor de madrugada. A Maud vê muita coisa.", "Vai ter casamento depois da colheita, se o padre aprovar os proclamas."] }
+        { "p": "Alguma notícia?", "r": ["A Maud diz que viu luz na Casa do Grão Alto de madrugada. A Maud vê muita coisa.", "Vai ter casamento depois da colheita, se o padre aprovar os proclamas."] }
       ],
       "medo": "Socorro! Alguém chame os soldados!"
     },
     "mulher_tranca": {
       "name": "Maud",
       "papel": "aldeao",
-      "ola": ["Bom dia. Você é o forasteiro de quem todos falam?", "Ouvi dizer que você caça coelhos. Ainda bem: comeram minhas couves.", "Pare um instante e conte uma novidade. Aqui nada acontece."],
+      "ola": ["Bom dia. Você que anda por toda parte: alguma novidade?", "Ouvi dizer que você caça coelhos. Ainda bem: comeram minhas couves.", "Pare um instante e conte uma novidade. Aqui nada acontece."],
       "temas": [
         { "p": "Do que todos falam?", "r": ["De você, do tempo e do preço do sal. Nessa ordem, esta semana.", "A padeira diz que a farinha do moinho vem com areia. Eu digo que vem com mentira."] },
         { "p": "Como é a vida aqui?", "r": ["Fiar, cozinhar, buscar água, cuidar dos meninos. E ouvir os homens reclamarem do cansaço.", "Na noite de São João tem fogueira e dança na praça. É a única noite em que o padre finge não ver."] }
@@ -674,11 +674,11 @@
       "medo": "Deus me proteja de gente como você!"
     },
     "padeira": {
-      "name": "Agnes, a padeira",
+      "name": "Clara, a padeira",
       "papel": "aldeao",
-      "ola": ["Pão quente, pão escuro, pão de ontem. Escolha o seu.", "O forno é do senhor e serve a todos, mas quem acende sou eu.", "Bom dia! Cheira bem, não é? É a fornada da manhã."],
+      "ola": ["Pão quente, pão escuro, pão de ontem. Escolha o seu.", "O forno é do rei e serve a todos, mas quem acende sou eu.", "Bom dia! Cheira bem, não é? É a fornada da manhã."],
       "temas": [
-        { "p": "Como funciona o forno?", "r": ["Todo mundo assa no forno do senhor e paga um pão de cada vinte. É a lei, não fui eu que fiz.", "Acordo antes do galo. O galo, aliás, acorda por minha causa."] },
+        { "p": "Como funciona o forno?", "r": ["Todo mundo assa no forno do rei e paga um pão de cada vinte. É a lei, não fui eu que fiz.", "Acordo antes do galo. O galo, aliás, acorda por minha causa."] },
         { "p": "Alguma fofoca?", "r": ["A Maud anda dizendo que minha farinha tem areia. Areia tem é na língua dela.", "O Hob compra pão duas vezes por dia e jura que é para a família."] }
       ],
       "medo": "Me solte! Socorro!",
@@ -687,9 +687,9 @@
     "menino_a": {
       "name": "Tom",
       "papel": "crianca",
-      "ola": ["Você tem espada! Deixa eu segurar? Só um pouquinho?", "Aposto que eu corro mais que você!", "Minha mãe diz para não falar com estranho. Mas você nem parece tão estranho."],
+      "ola": ["Você tem espada! Deixa eu segurar? Só um pouquinho?", "Aposto que eu corro mais que você!", "Minha mãe diz para não falar com quem anda armado. Mas você é da vila, então pode."],
       "temas": [
-        { "p": "Do que vocês brincam?", "r": ["De cavaleiro e dragão. O Wat é sempre o dragão porque é o menor.", "De pular a vala da Casa do Senhor. Mas não conte pro soldado."] },
+        { "p": "Do que vocês brincam?", "r": ["De cavaleiro e dragão. O Wat é sempre o dragão porque é o menor.", "De pular a vala da Casa do Grão Alto. Mas não conte pro soldado."] },
         { "p": "Sabe algum segredo?", "r": ["O Godric cochila encostado no escudo quando o sol esquenta.", "Tem um buraco na cerca do aprisco. As ovelhas ainda não descobriram."] }
       ],
       "medo": "Mãe! Mãããe!"
@@ -707,72 +707,72 @@
     "menina": {
       "name": "Elsie",
       "papel": "crianca",
-      "ola": ["Oi! Eu colhi margaridas, quer uma?", "Os meninos não me deixam ser cavaleiro. Então eu sou a rainha.", "Você tem cara de quem viajou muito."],
+      "ola": ["Oi! Eu colhi margaridas, quer uma?", "Os meninos não me deixam ser cavaleiro. Então eu sou a rainha.", "Você sempre volta da floresta com folha no cabelo."],
       "temas": [
         { "p": "O que está fazendo?", "r": ["Contando as voltas na praça. Já foram cento e... perdi a conta.", "Vigiando os meninos. Minha mãe mandou, e eles não sabem."] },
-        { "p": "Conhece todo mundo?", "r": ["A Mãe Hilda faz um chá que tira dor de barriga. É ruim, mas funciona.", "A filha do senhor sorriu para mim na missa. Ela tem fitas no cabelo."] }
+        { "p": "Conhece todo mundo?", "r": ["A Mãe Hilda faz um chá que tira dor de barriga. É ruim, mas funciona.", "A filha do Mestre Aymer sorriu para mim na missa. Ela tem fitas no cabelo."] }
       ],
       "medo": "Não! Me deixe!"
     },
     "soldado_lanca": {
       "name": "Brand, o soldado",
       "papel": "soldado",
-      "ola": ["Circulando. A estrada é do senhor, e eu sou os olhos dele.", "Arma na bainha dentro da vila. É a regra.", "Hum. Forasteiro. Estou de olho em você."],
+      "ola": ["Circulando. A estrada é do rei, e eu sou os olhos dele.", "Arma na bainha dentro da vila. É a regra.", "Hum. Você de novo. Estou de olho."],
       "temas": [
-        { "p": "Como é a patrulha?", "r": ["Do portão à Casa do Senhor e de volta, vinte vezes por dia. Meus pés sabem o caminho de cor.", "O ladrão de galinhas foi o pior inimigo que tivemos este ano. E ele fugiu."] },
+        { "p": "Como é a patrulha?", "r": ["Do portão à Casa do Grão Alto e de volta, vinte vezes por dia. Meus pés sabem o caminho de cor.", "O ladrão de galinhas foi o pior inimigo que tivemos este ano. E ele fugiu."] },
         { "p": "Há perigos lá fora?", "r": ["Bandidos na estrada do sul, dizem. Lobos na floresta, isso eu sei.", "Se for sair pelo portão, leve poção. O padre vende."] }
       ],
-      "hostil": "Em nome do senhor, renda-se!"
+      "hostil": "Em nome do rei, renda-se!"
     },
     "soldado_escudo": {
       "name": "Godric, o soldado",
       "papel": "soldado",
-      "ola": ["Bom dia. Não, eu não estava dormindo. Estava vigiando de olhos fechados.", "O Brand fala pelos dois. Eu só seguro o escudo.", "Paz, forasteiro. Por enquanto."],
+      "ola": ["Bom dia. Não, eu não estava dormindo. Estava vigiando de olhos fechados.", "O Brand fala pelos dois. Eu só seguro o escudo.", "Paz. Por enquanto."],
       "temas": [
-        { "p": "Gosta de ser soldado?", "r": ["Melhor que arar. A comida é a mesma, mas o escudo não dá erva daninha.", "O senhor paga em pão, cerveja e um par de botas por ano. As botas deste ano ainda não vieram."] },
-        { "p": "Algum boato?", "r": ["O intendente guarda mais moeda do que diz. Não fui eu que disse, e eu nego.", "O escudeiro Anselmo treina sozinho de madrugada. Vai acabar melhor que nós dois."] }
+        { "p": "Gosta de ser soldado?", "r": ["Melhor que arar. A comida é a mesma, mas o escudo não dá erva daninha.", "A coroa paga em pão, cerveja e um par de botas por ano. As botas deste ano ainda não vieram."] },
+        { "p": "Algum boato?", "r": ["O Ralf guarda mais moeda do que diz. Não fui eu que disse, e eu nego.", "O escudeiro Anselmo treina sozinho de madrugada. Vai acabar melhor que nós dois."] }
       ],
       "hostil": "Escudo erguido! Daqui você não passa!"
     },
     "rapaz": {
       "name": "Cuthbert",
       "papel": "homem",
-      "ola": ["Ei. Você viu a filha do senhor passar por aqui?", "Não estou rondando nada. Estou só... andando.", "Dizem que você luta bem. Eu também lutaria, se tivesse espada."],
+      "ola": ["Ei. Você viu a filha do Mestre Aymer passar por aqui?", "Não estou rondando nada. Estou só... andando.", "Dizem que você luta bem. Eu também lutaria, se tivesse espada."],
       "temas": [
-        { "p": "Por que anda tanto?", "r": ["Pensando. Um homem pensa melhor andando. E a Casa do Senhor fica no caminho.", "Meu pai quer que eu case com a filha do moleiro. Não quero casar com moinho nenhum."] },
-        { "p": "Algum boato?", "r": ["O senhor vai a Winchester depois da colheita e deixa o intendente mandando. Coitados de nós.", "Dizem que tem um tesouro enterrado perto do pedregal. Dizem também que quem procura não volta."] }
+        { "p": "Por que anda tanto?", "r": ["Pensando. Um homem pensa melhor andando. E a Casa do Grão Alto fica no caminho.", "Meu pai quer que eu case com a filha do moleiro. Não quero casar com moinho nenhum."] },
+        { "p": "Algum boato?", "r": ["O Mestre Aymer vai levar o grão à capital depois da colheita e deixa o Ralf mandando. Coitados de nós.", "Dizem que tem um tesouro enterrado perto do pedregal. Dizem também que quem procura não volta."] }
       ],
-      "hostil": "Agora é comigo, forasteiro!"
+      "hostil": "Agora é comigo!"
     },
     "filha_senhor": {
-      "name": "Dona Isolda",
+      "name": "Isolda",
       "papel": "aldeao",
-      "ola": ["Bom dia. Meu pai diz que não devo falar com viajantes. Meu pai diz muita coisa.", "Que tecido é esse da sua capa? Não é daqui.", "Ando em volta da casa todos os dias. É o mais longe que me deixam ir."],
+      "ola": ["Bom dia. Meu pai diz que não devo ficar de conversa na estrada. Meu pai diz muita coisa.", "Essa capa já viu mais remendo que as do Godwin.", "Ando em volta da casa todos os dias. É o mais longe que me deixam ir."],
       "temas": [
-        { "p": "Como é a vida na Casa do Senhor?", "r": ["Bordar, rezar e ouvir o intendente ler as contas. Às vezes eu queria ser a padeira.", "Meu pai quer me casar com um barão de Wessex. Nunca vi o barão. Dizem que ainda tem dentes."] },
+        { "p": "Como é a vida na Casa do Grão Alto?", "r": ["Bordar, rezar e ouvir o Ralf ler as contas. Às vezes eu queria ser a padeira.", "Meu pai quer me casar com um barão da corte. Nunca vi o barão. Dizem que ainda tem dentes."] },
         { "p": "Conhece o Cuthbert?", "r": ["Quem? Não. Quer dizer... ele cumprimenta. É educado. Por que pergunta?", "Não diga ao meu pai que você perguntou isso."] }
       ],
       "medo": "Guardas! Protejam a casa do meu pai!"
     },
     "senhor": {
-      "name": "Sir Aymer, senhor da vila",
+      "name": "Mestre Aymer, intendente da coroa",
       "papel": "aldeao",
-      "ola": ["Hum. O forasteiro. Dizem que é útil. Prove.", "Esta terra é minha por concessão do rei, e quem nela vive me deve respeito.", "Fale depressa. Tenho as contas da colheita para ouvir."],
+      "ola": ["Hum. Dizem que você é útil. Prove.", "Esta terra é do rei, e eu respondo por ela. Quem nela vive responde a mim.", "Fale depressa. Tenho as contas da colheita para ouvir."],
       "temas": [
-        { "p": "Como vão as terras?", "r": ["A colheita será boa se os servos trabalharem e o céu ajudar. Do céu cuida o padre; dos servos, o intendente.", "O rei pede escudagem, o bispo pede dízimo, e todos pedem a mim."] },
-        { "p": "Precisa de ajuda?", "r": ["O quadro da praça diz o que a vila precisa. Quem ajuda a vila ajuda a mim.", "Mantenha a estrada livre de bandidos e talvez eu lembre o seu nome."] }
+        { "p": "Como vão as terras?", "r": ["A colheita será boa se os servos trabalharem e o céu ajudar. Do céu cuida o padre; dos servos, cuido eu.", "O rei pede escudagem, o bispo pede dízimo, e todos pedem a mim."] },
+        { "p": "Precisa de ajuda?", "r": ["O quadro da praça diz o que a vila precisa. Quem ajuda a vila ajuda a mim.", "Mantenha a estrada livre de bandidos, e eu lembro disso na hora da talha."] }
       ],
       "medo": "Soldados! Prendam esse homem!"
     },
     "intendente": {
-      "name": "Mestre Ralf, o intendente",
+      "name": "Ralf, o braço direito",
       "papel": "homem",
-      "ola": ["Nome? Ofício? Deve alguma coisa ao senhor? Todo mundo deve.", "Três porcos, duas vacas, um ganso... ah, desculpe, estava contando.", "Se veio reclamar da talha, a fila começa no padre e termina em mim."],
+      "ola": ["Nome? Ofício? Deve alguma coisa à coroa? Todo mundo deve.", "Três porcos, duas vacas, um ganso... ah, desculpe, estava contando.", "Se veio reclamar da talha, a fila começa no padre e termina em mim."],
       "temas": [
-        { "p": "O que faz um intendente?", "r": ["Cobro a renda, conto a colheita, vigio o forno e o moinho. Ninguém me convida para as festas.", "Escrevo tudo neste rolo. O que está no rolo é verdade; o que não está não aconteceu."] },
-        { "p": "Alguma novidade?", "r": ["O senhor quer um celeiro novo. Madeira e pedra, muita. O quadro de avisos explica.", "Alguém anda escondendo porcos. Eu vou descobrir quem. Eu sempre descubro."] }
+        { "p": "O que faz o braço direito?", "r": ["Cobro a renda, conto a colheita, vigio o forno e o moinho. O Mestre Aymer assina; eu faço. Ninguém me convida para as festas.", "Escrevo tudo neste rolo. O que está no rolo é verdade; o que não está não aconteceu."] },
+        { "p": "Alguma novidade?", "r": ["O Mestre Aymer quer um celeiro novo. Madeira e pedra, muita. O quadro de avisos explica.", "Alguém anda escondendo porcos. Eu vou descobrir quem. Eu sempre descubro."] }
       ],
-      "hostil": "Isso vai lhe custar caro, forasteiro! Peguem-no!"
+      "hostil": "Isso vai lhe custar caro! Peguem!"
     }
   },
   "daily": {

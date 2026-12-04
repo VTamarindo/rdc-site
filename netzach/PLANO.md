@@ -142,7 +142,7 @@ Assim você trabalha "um em cada" e o jogo continua leve.
 - Arte: **à mão, no Aseprite.** O `gerar_arte.py` fica só para as figuras ainda não redesenhadas.
 - Direções: **4** (frente, costas e lado; o outro lado é espelhado).
 - Publicação: **ramo `dev`** para o dia a dia; o `dev` entra na `main` (e no site) **só quando o usuário pedir**, não todo dia.
-- Tamanho do mapa inteiro: **2 × 2 km** (uns 10 minutos andando de ponta a ponta). O bloco (Fase 2) é técnico.
+- Tamanho do mapa inteiro: **4 × 4 km** (decidido em 16/11; antes era 2 × 2 km). O bloco (Fase 2) é técnico.
 - O plano inteiro foi aprovado, para seguir na ordem sugerida.
 
 ## Andamento

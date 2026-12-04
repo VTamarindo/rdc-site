@@ -2689,23 +2689,84 @@ def t_bulbos(px):
             px[x, y] = tuple(max(0, min(255, c[i] + v)) for i in range(3)) + (255,)
 
 def t_brasao(px):
-    """escudo do senhor (recortado por alfa): campo vermelho, faixa dourada e o feixe de trigo que paga a vila"""
-    borda, ouro, sombra = hx('d9b24a'), hx('e8c860'), hx('a07a28')
+    """bandeira e escudo de Charcoantigo (recortado por alfa): o pelicano branco curvando o pescoço sobre os filhotes, que
+    ele alimenta com o próprio peito (a propaganda da coroa), sobre ondas, num campo escuro com borda de ouro"""
+    borda, ouro_s = hx('d9b24a'), hx('a07a28')
+    campo, campo2 = hx('1f2b3c'), hx('192433')
+    branco, prata, sombra = hx('eef0f2'), hx('c4cad2'), hx('8e98a6')
+    bico, ninho, sangue = hx('d8b25a'), hx('6a4a2a'), hx('b0302a')
+    dentro = set()
     for y in range(2, 62):
         m = 28 if y < 34 else int(28 * (1 - ((y - 34) / 28) ** 2) ** .5)
         for x in range(32 - m, 32 + m):
             b = x - (32 - m) < 3 or (32 + m) - x <= 3 or y < 5 or y > 58
-            px[x, y] = borda if b else hx('8a2a26') if x < 32 else hx('74211f')
-    for y in range(13, 20):
-        for x in range(8, 56): px[x, y] = ouro if y < 18 else sombra
-    for x, y0 in ((24, 26), (32, 24), (40, 26)):  # três espigas atadas
-        for y in range(y0 + 8, 52):
-            q = x + (x - 32) * max(0, y - 43) // 12 - (x - 32) * max(0, 41 - y) // 40
-            px[q, y] = ouro; px[q + 1, y] = sombra
-        for j in range(0, 14):  # a espiga, em grãos alternados
-            px[x - 2 + j % 2, y0 + j] = ouro; px[x, y0 + j] = hx('f2d878'); px[x + 1, y0 + j] = ouro; px[x + 2 - j % 2, y0 + j] = sombra
-    for x in range(22, 43):
-        for y in (40, 41, 42): px[x, y] = ouro if y < 42 else sombra
+            px[x, y] = borda if b else (campo if x < 32 else campo2)
+            if not b:
+                dentro.add((x, y))
+
+    def pt(x, y, c):
+        x, y = int(round(x)), int(round(y))
+        if (x, y) in dentro:
+            px[x, y] = c
+
+    def elipse(cx, cy, rx, ry, c):
+        for y in range(int(cy - ry), int(cy + ry) + 1):
+            for x in range(int(cx - rx), int(cx + rx) + 1):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                    pt(x, y, c)
+
+    def linha(ax, ay, bx, by, c, g=1):
+        n = int(max(abs(bx - ax), abs(by - ay)) * 2) + 1
+        for k in range(n + 1):
+            t = k / n
+            x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+            for dx in range(g):
+                for dy in range(g):
+                    pt(x + dx, y + dy, c)
+
+    # ondas
+    for y in range(47, 58):
+        for x in range(4, 60):
+            o = math.sin((x + (y // 3) * 4) / 3.2)
+            if (y - 47) % 4 == 0 and o > 0.1:
+                pt(x, y, hx('7fa6c8'))
+            elif (y - 47) % 4 == 1 and o > 0.5:
+                pt(x, y, hx('4d7396'))
+    # ninho e os três filhotes de bico aberto
+    elipse(27, 44, 11, 2.6, ninho)
+    linha(17, 44, 37, 44, dark(ninho), 1)
+    for cx in (21, 27, 33):
+        elipse(cx, 40, 2.4, 2.2, branco)
+        pt(cx, 37, bico); pt(cx, 36, bico); pt(cx - 1, 36, bico)
+    def tri(ax, ay, bx, by, cx, cy, c):
+        for y in range(int(min(ay, by, cy)), int(max(ay, by, cy)) + 1):
+            for x in range(int(min(ax, bx, cx)), int(max(ax, bx, cx)) + 1):
+                d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by)
+                d2 = (x - cx) * (by - cy) - (bx - cx) * (y - cy)
+                d3 = (x - ax) * (cy - ay) - (cx - ax) * (y - ay)
+                if not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0)):
+                    pt(x, y, c)
+
+    # asa erguida atrás do corpo, com as penas marcadas
+    tri(33, 27, 47, 7, 51, 25, prata)
+    tri(36, 27, 46, 11, 48, 25, branco)
+    for k in range(4):
+        linha(38 + k * 2.5, 26, 46 + k, 10 + k * 3.5, sombra)
+    # corpo
+    elipse(36, 31, 11, 7.5, branco)
+    elipse(39, 34, 8, 3.5, prata)
+    linha(44, 30, 50, 34, sombra, 2)  # cauda
+    linha(33, 37, 31, 42, bico, 2); linha(39, 37, 39, 42, bico, 2)  # pernas até o ninho
+    # pescoço curto e curvado; a cabeça desce até o peito
+    for k in range(9):
+        a = math.pi * (0.55 + k * 0.1)
+        elipse(29 + 5 * math.cos(a), 24 - 6 * math.sin(a), 2.4, 2.4, branco)
+    elipse(23.5, 24, 3, 2.8, branco)
+    pt(22, 23, hx('20242a'))
+    linha(22, 26, 28, 31, bico, 2)  # o bico no peito
+    # as gotas do peito ferido, caindo sobre os filhotes
+    for x, y in ((28, 33), (27, 36), (25, 38)):
+        pt(x, y, sangue)
 
 
 # ---------------- troll (desenho do usuário, 9/11/2026) ----------------
