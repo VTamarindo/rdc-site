@@ -1017,7 +1017,8 @@
     }
     var foge = def.arrancada && e.arr > 0 && p.anda && d > def.reach + 0.5; // jogador fugindo na arrancada: vai atrás, sem rodear
     if (e.atkCd <= 0) { e.longe = false; e.afasta = 0; } // recarregou: volta a engajar
-    if (e.atkCd > 0 && !smart && (d < def.reach + 3.2 || e.longe) && !foge) { this.rodeia(e, p, def, dt, d, st); return; }
+    // barra enchendo: ronda, de qualquer distância (ao agrar, chega rondando em vez de vir correndo e parar do nada)
+    if (e.atkCd > 0 && !smart && !foge) { this.rodeia(e, p, def, dt, d, st); return; }
     var perto = def.reach * (def.chega || 1); // chega: fração do alcance a que o bicho se aproxima antes do bote (o golpe ainda vale até reach)
     if (d <= perto) {
       e.path = null;
@@ -1046,9 +1047,19 @@
   // qualquer em volta do jogador, para, anda de novo... Quando a barra enche, chase vem correndo e ataca
   Sim.prototype.rodeia = function (e, p, def, dt, d, st) {
     var B = e.baile;
-    // afastar (isca): sorteado depois de um golpe; chegada a hora, sai de perto e fica rondando longe até o ataque recarregar
-    if (e.afasta > 0 && (e.afasta -= dt) <= 0) { e.longe = true; B = e.baile = { fase: 'afasta', t: 1.2 + rnd(st) * 0.8, desvio: (rnd(st) - 0.5) * 1.2 }; }
+    // afastar (isca): sorteado depois de um golpe; chegada a hora, sorteia onde parar (afasta.chances: perto do jogador, na
+    // distância atual, bem mais longe, ou entre a atual e a mais longe) e fica rondando de um lado para o outro até o ataque
+    // recarregar. Parando perto ou na distância atual, pode se afastar de novo; mais longe, não
+    if (e.afasta > 0 && (e.afasta -= dt) <= 0) {
+      var AF = def.afasta || {}, ch = AF.chances || [0.2, 0.3, 0.3, 0.2], L = AF.longe || 3.5, r = rnd(st), k = 0;
+      while (k < 3 && r >= ch[k]) { r -= ch[k]; k++; }
+      var D = k === 0 ? def.reach + 0.8 + rnd(st) * 0.7 : k === 1 ? d : k === 2 ? d + L : d + rnd(st) * L;
+      e.longe = true;
+      B = e.baile = { fase: 'afasta', t: 3, D: D, de: k < 2, desvio: (rnd(st) - 0.5) * 0.6 };
+    }
+    if (B && B.fase === 'afasta' && Math.abs(d - B.D) < 0.15) { B.t = 0; }
     if (!B || (B.t -= dt) < 1e-6) {
+      if (B && B.fase === 'afasta' && B.de) { e.afasta = def.isca && rnd(st) < def.isca ? 1 + rnd(st) * 2 : 0; } // parou perto ou onde estava: pode se afastar de novo
       // depois de andar ou recuar, para; depois de parar, anda
       if (!B || B.fase === 'para') {
         B = { fase: 'anda', t: (rnd(st) < 0.5 ? 2 : 3) * 0.2, lado: rnd(st) < 0.5 ? -1 : 1, r: def.reach + 0.8 + rnd(st) * 1.6, v: 0.5 + rnd(st) * 0.3 };
@@ -1056,8 +1067,10 @@
       e.baile = B;
     }
     var a = Math.atan2(e.x - p.x, e.z - p.z);
-    if (B.fase === 'recua' || B.fase === 'afasta') {
-      this.passo(e, a + B.desvio, def.speed * (B.fase === 'afasta' ? 0.7 : 0.8) * dt, 0.15, CERCO);
+    if (B.fase === 'afasta') { // até a distância sorteada (B.D), para trás ou para a frente
+      this.passo(e, a + B.desvio + (B.D < d ? Math.PI : 0), Math.min(def.speed * 0.7 * dt, Math.abs(d - B.D)), 0.15, CERCO);
+    } else if (B.fase === 'recua') {
+      this.passo(e, a + B.desvio, def.speed * 0.8 * dt, 0.15, CERCO);
     } else if (B.fase === 'anda' && e.longe) { // longe: vai de um lado para o outro onde está, sem manter distância do jogador
       if (this.passo(e, a + B.lado * Math.PI / 2, def.speed * B.v * dt, 0.15, CERCO) === null) { B.lado = -B.lado; }
     } else if (B.fase === 'anda') {

@@ -114,6 +114,11 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   árvores, pedras, arbustos, coelhos, pasto e os outros bichos. A praça continua existindo como zona segura e lugar de acordar.
   O mapa antigo está no histórico do git, se precisar voltar.
 
+### Rondar ao agrar e onde o troll para ao se afastar (5/12/2026)
+- **[decidido]** Qualquer bicho bravo, ao agrar, não vem mais correndo para parar do nada a uma distância: começa a rondar de onde está até o primeiro ataque (a arrancada do troll atrás de quem foge continua).
+- **[decidido]** Ao se afastar depois de um golpe (isca, 30%), o troll para: perto do jogador 20%, na distância atual 30%, mais longe 30%, entre a atual e a mais longe 20%. Parando perto ou na atual, pode se afastar de novo; mais longe (ou no meio), não.
+- **[dúvida]** Números provisórios meus: "mais longe" = distância atual + 3,5 m; "perto" = 0,8 a 1,5 m além do alcance; a nova chance de se afastar usa a mesma isca (30%, 1 a 3 s depois); a parada intermediária também não se afasta de novo.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
