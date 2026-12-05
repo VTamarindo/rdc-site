@@ -528,18 +528,19 @@
         try { for (var i = 0; i < 3000; i++) { p.magCd = {}; p.hp = 5; p.prof.revitalizar = q; sim.lanca(st, 'revitalizar'); } } finally { sim.emit = em; }
         [0.2, 0.6, 0.2].forEach(function (c, k) { confere(Math.abs(r[k] / 3000 - c) < 0.03, 'nível 0: ' + r); });
       });
-      teste('milagre Apagar: base x Fé x multiplicador da criatura / nível (coelho 17,5% sem Fé), apaga de uma vez', function () {
+      teste('milagre Apagar: base x Fé x multiplicador da criatura x diferença de nível (coelho 17,5% no nível 1), apaga de uma vez', function () {
         var st = novo(), p = st.player, G = world.game;
         confere(Math.abs(C.chanceMilagre(world, p, 'coelho') - 0.175) < 1e-9, 'coelho ' + C.chanceMilagre(world, p, 'coelho'));
         confere(Math.abs(C.chanceMilagre(world, p) - G.milagres.chance.base) < 1e-9, 'sem criatura');
         confere(C.chanceMilagre(world, p, 'troll') < C.chanceMilagre(world, p, 'lobo'), 'troll mais fácil que lobo');
-        var tr = G.monsters.troll, nv = tr.nivel, antes = C.chanceMilagre(world, p, 'troll');
-        try { tr.nivel = 2; confere(Math.abs(C.chanceMilagre(world, p, 'troll') - antes * nv / 2) < 1e-9, 'troll de nível 2 não cedeu mais'); } finally { tr.nivel = nv; }
+        confere(C.fatorNivel(world, 0) === 1 && Math.abs(C.fatorNivel(world, -5) - 1 / 32) < 1e-12 && Math.abs(C.fatorNivel(world, 20) - 10) < 1e-9, 'fator: ' + [C.fatorNivel(world, -5), C.fatorNivel(world, 20)]);
+        var antes = C.chanceMilagre(world, p, 'lobo'); p.lv = 22; // lobo nível 2: 20 abaixo
+        confere(Math.abs(C.chanceMilagre(world, p, 'lobo') - antes * 2 * 10) < 1e-9, 'lobo 20 abaixo: ' + C.chanceMilagre(world, p, 'lobo')); p.lv = 1;
         confere(C.nivelBicho(G.monsters.coelho) === 1 && C.nivelBicho(G.monsters.lobo) === 2 && C.nivelBicho(G.monsters.troll) === 5, 'níveis');
         p.attr.fe = 2; confere(C.chanceMilagre(world, p, 'coelho') > 0.175, 'a Fé não somou'); p.attr.fe = 0;
         st.magias.on = true;
         var m = st.mobs.filter(function (x) { return x.alive && x.kind === 'coelho'; })[0], vivos = 0, n = 2000;
-        for (var i = 0; i < n; i++) { m.alive = true; m.hp = G.monsters.coelho.hp; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; p.milCd = {}; sim.milagre(st, 'apagar'); if (m.alive) { vivos++; confere(m.hp === G.monsters.coelho.hp, 'falhou e tirou vida'); } }
+        for (var i = 0; i < n; i++) { m.alive = true; m.hp = G.monsters.coelho.hp; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; p.milCd = {}; p.lv = 1; p.xp = 0; sim.milagre(st, 'apagar'); if (m.alive) { vivos++; confere(m.hp === G.monsters.coelho.hp, 'falhou e tirou vida'); } }
         confere(Math.abs(1 - vivos / n - 0.175) < 0.03, 'apagou ' + (1 - vivos / n));
       });
       teste('cura com alvo escolhido: em si, num bicho ferido, recusa quem está cheio ou longe; barra rápida no save', function () {

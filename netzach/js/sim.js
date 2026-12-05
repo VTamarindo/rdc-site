@@ -701,12 +701,18 @@
   function nivelMagia(w, p, id) { return nivelDe(w.game, (p.prof && p.prof[id]) || 0); }
   function proficiencia(w, p, id) { return efeitoMaestria(w.game, nivelMagia(w, p, id).lv); }
   function nivelBicho(k) { return k && k.nivel > 0 ? k.nivel : 1; } // nível da criatura (monsters.*.nivel)
+  // milagre e diferença de nível (d = nível do jogador - nível da criatura): criatura abaixo cede mais (soma porNivelAbaixo por nível),
+  // acima cede muito menos (multiplica por porNivelAcima por nível); do mesmo nível, 1
+  function fatorNivel(w, d) {
+    var D = w.game.milagres.diferenca || {}, ab = typeof D.porNivelAbaixo === 'number' ? D.porNivelAbaixo : 0.45, ac = typeof D.porNivelAcima === 'number' ? D.porNivelAcima : 0.5;
+    return d >= 0 ? 1 + d * ab : Math.pow(ac, -d);
+  }
   // chance de um milagre acontecer: a base vezes a Fé (cada ponto, +5% sobre a chance atual), sem meio-termo (milagres.chance). Numa criatura (kind), vezes o multiplicador
-  // de milagres dela (monsters.milagre, 1 se faltar) dividido pelo nível dela elevado a milagres.nivelPeso; até milagres.teto
+  // de milagres dela (monsters.milagre, 1 se faltar) e pela diferença de nível (fatorNivel); até milagres.teto
   function chanceMilagre(w, p, kind) {
     var M = w.game.milagres; if (!M) { return 0; }
     var c = M.chance.base * stats(w, p).milagre, k = kind && w.game.monsters[kind];
-    if (k) { c *= (typeof k.milagre === 'number' ? k.milagre : 1) / Math.pow(nivelBicho(k), typeof M.nivelPeso === 'number' ? M.nivelPeso : 1); }
+    if (k) { c *= (typeof k.milagre === 'number' ? k.milagre : 1) * fatorNivel(w, p.lv - nivelBicho(k)); }
     return Math.min(typeof M.teto === 'number' ? M.teto : 1, c);
   }
   function manaMax(w, p) { var M = w.game.magias.mana; return M.base + (p.lv - 1) * M.porNivel; }
@@ -1000,7 +1006,9 @@
       while (e.path && e.path.length && dist(e.x, e.z, e.path[0].x, e.path[0].z) < 0.3) { e.path.shift(); }
       if (e.path && e.path.length) { tx = e.path[0].x; tz = e.path[0].z; direct = false; }
     } else if (smart) { e.path = null; }
-    var dd = dist(e.x, e.z, tx, tz), step = Math.min(def.speed * dt, direct ? d - def.reach * 0.9 : dd);
+    // investida: indo dar o golpe, o bicho corre um pouco mais que a speed dele (combat.investida, 1 se faltar)
+    var inv = w.game.combat.investida || 1;
+    var dd = dist(e.x, e.z, tx, tz), step = Math.min(def.speed * inv * dt, direct ? d - def.reach * 0.9 : dd);
     if (dd > 0.001 && step > 0) {
       if (smart) { this.nudge(e, (tx - e.x) / dd * step, (tz - e.z) / dd * step, 0.15); }
       else { this.passo(e, Math.atan2(tx - e.x, tz - e.z), step, 0.15, CERCO); } // bicho contorna árvore e pedra no caminho
@@ -2063,6 +2071,6 @@
   NZ.newState = newState;
   NZ.calc = { maxHp: maxHp, stats: stats, mobStats: mobStats, armorCut: armorCut, bagCount: bagCount, bagCap: bagCap, buyPrice: buyPrice, sellPrice: sellPrice,
     perseguido: perseguido, potionHeal: potionHeal, gatherSec: gatherSec, ehPeca: ehPeca, variante: variante, varId: varId, registraVariantes: registraVariantes,
-    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, nivelBicho: nivelBicho, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
+    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, nivelBicho: nivelBicho, fatorNivel: fatorNivel, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
     linhagem: { pontos: linPontos, custo: linCusto, pode: linPode, compra: linCompra, podeDevolver: linPodeDevolver, devolve: linDevolve, zera: linZera, bonus: linBonus, inicio: linInicio, afinidade: linAfinidade, tem: linTem } };
 })(window.NZ = window.NZ || {});

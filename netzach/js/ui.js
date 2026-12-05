@@ -1830,7 +1830,7 @@
         var naBarra = st.magias.barra.indexOf(id) >= 0;
         return '<div class="mst-mag"><p class="hint">' + esc(d.desc) + '</p>' +
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + naBarra + '">' + (naBarra ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
-          '<ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo' + (d.tipo === 'apagar' ? ', vezes o multiplicador da criatura e dividido pelo nível dela:' : '')) + '</li>' +
+          '<ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo' + (d.tipo === 'apagar' ? ', vezes o multiplicador da criatura e a diferença de nível (mais abaixo de você, mais fácil):' : '')) + '</li>' +
           (d.tipo === 'apagar' ? chancesMilagre(p) : '') + '<li>' + esc('Cada tentativa esgota: espera de ' + d.espera + ' s') + '</li></ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">Os milagres ainda são de teste: ligue as magias no modo desenvolvedor.</p>');
     } else if (c.breve || !G.weaponClasses[c.id]) {
