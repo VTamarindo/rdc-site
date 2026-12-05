@@ -1706,8 +1706,8 @@
       if (P.gate) { cerca.add(porteira(P)); }
     }
     var P = V.pasture;
-    [P].concat(V.folds || []).forEach(cercado);
-    cerca.add(cocho(P.x1 - 4, P.z0 + 2.2)); cerca.add(fardo(P.x1 - 2.2, P.z0 + 4.5)); cerca.add(fardo(P.x1 - 3.4, P.z0 + 4.8)); cerca.add(fardo(P.x1 - 2.8, P.z0 + 4.6, 0.6));
+    [P].concat(V.folds || []).filter(Boolean).forEach(cercado);
+    if (P) { cerca.add(cocho(P.x1 - 4, P.z0 + 2.2)); cerca.add(fardo(P.x1 - 2.2, P.z0 + 4.5)); cerca.add(fardo(P.x1 - 3.4, P.z0 + 4.8)); cerca.add(fardo(P.x1 - 2.8, P.z0 + 4.6, 0.6)); }
     (V.folds || []).forEach(function (f) { cerca.add(cocho(f.x1 - 3, f.z0 + 2)); });
     L.funde(cerca);
     // pedregal: pedras soltas e moitas; com a figura 'arbusto', a moita vira dois planos em cruz no lote

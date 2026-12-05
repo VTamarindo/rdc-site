@@ -109,6 +109,11 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   o troll volta para casa com a vida cheia e fica 6 s sem atacar, igual a quando passa da guia (`leash`); "encostar" é estar a até
   0,5 além do alcance.
 
+### Mapa de teste só com o troll (5/12/2026)
+- **[decidido]** O mapa de teste (`data/teste.json`) ficou só com as paredes (a mata do limite) e o troll: sem moradores, quadro de avisos,
+  árvores, pedras, arbustos, coelhos, pasto e os outros bichos. A praça continua existindo como zona segura e lugar de acordar.
+  O mapa antigo está no histórico do git, se precisar voltar.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.

@@ -1,5 +1,5 @@
 {
- "_nota": "AMBIENTE DE TESTE FECHADO (abrir com ?mapa=teste). Chão plano e quadrado de 76 x 76 m, sem rio, construções, fazenda nem moradores andando. Usa os bichos, NPCs, itens, missões e regras que já existem no jogo (data/game.json); só o lugar muda. Os saves daqui são à parte e não vão para a nuvem. Posições: lobos NO, escorpiões NE... (ver spots). Tudo que o autor decidir testando vai para TESTE-FECHADO.md.",
+ "_nota": "AMBIENTE DE TESTE FECHADO (abrir com ?mapa=teste). Chão plano e quadrado de 76 x 76 m, sem rio, construções, fazenda nem moradores andando. Só as paredes (limite) e o troll (5/12/2026: o resto foi tirado para testar o combate). Usa os bichos, itens e regras que já existem no jogo (data/game.json); só o lugar muda. Os saves daqui são à parte e não vão para a nuvem. Posições: lobos NO, escorpiões NE... (ver spots). Tudo que o autor decidir testando vai para TESTE-FECHADO.md.",
  "bounds": 120,
  "limite": [
   [
@@ -49,82 +49,12 @@
  "folds": [],
  "fields": [],
  "buildings": [],
- "pasture": {
-  "x0": -36,
-  "x1": -32,
-  "z0": -36,
-  "z1": -32,
-  "gate": {
-   "side": "south",
-   "from": -1,
-   "to": 1
-  }
- },
  "spawn": {
   "x": 0,
   "z": 3
  },
- "npcs": [
-  {
-   "id": "padre",
-   "x": -8.5,
-   "z": -9.5
-  },
-  {
-   "id": "alfaiate",
-   "x": -5.5,
-   "z": -9.5
-  },
-  {
-   "id": "ferreiro",
-   "x": -2.5,
-   "z": -9.5
-  },
-  {
-   "id": "taberneiro",
-   "x": 0.5,
-   "z": -9.5
-  },
-  {
-   "id": "padeira",
-   "x": 3.5,
-   "z": -9.5
-  },
-  {
-   "id": "senhor",
-   "x": 6.5,
-   "z": -9.5
-  },
-  {
-   "id": "anselmo",
-   "x": 9.5,
-   "z": -9.5
-  }
- ],
- "props": [
-  {
-   "id": "quadro_missoes",
-   "name": "Quadro de avisos",
-   "npc": "quadro",
-   "x": -3.5,
-   "z": -14.5,
-   "w": 1,
-   "d": 2,
-   "h": 2.45,
-   "rot": 0
-  },
-  {
-   "id": "bau_missoes",
-   "name": "Baú",
-   "npc": "bau",
-   "x": -1.5,
-   "z": -14.5,
-   "w": 1,
-   "d": 1,
-   "h": 1,
-   "rot": 0
-  }
- ],
+ "npcs": [],
+ "props": [],
  "walkers": [],
  "trails": {},
  "interiores": {},
@@ -184,34 +114,6 @@
    ],
    "spots": [
     {
-     "kind": "lobos",
-     "name": "Lobos",
-     "x": -26,
-     "z": -26,
-     "r": 6
-    },
-    {
-     "kind": "escorpioes",
-     "name": "Escorpiões",
-     "x": 26,
-     "z": -26,
-     "r": 7
-    },
-    {
-     "kind": "cobras",
-     "name": "Serpentes",
-     "x": 26,
-     "z": 26,
-     "r": 7
-    },
-    {
-     "kind": "cervos",
-     "name": "Veados",
-     "x": -26,
-     "z": 26,
-     "r": 9
-    },
-    {
      "kind": "trolls",
      "name": "Troll",
      "x": 0,
@@ -221,147 +123,9 @@
    ]
   }
  ],
- "trees": [
-  [
-   -30,
-   -8,
-   1.0
-  ],
-  [
-   -32,
-   0,
-   1.0
-  ],
-  [
-   -30,
-   8,
-   1.0
-  ],
-  [
-   -34,
-   -14,
-   1.0
-  ],
-  [
-   -34,
-   14,
-   1.0
-  ],
-  [
-   -20,
-   -12,
-   1.0
-  ],
-  [
-   -22,
-   12,
-   1.0
-  ],
-  [
-   -18,
-   0,
-   1.0
-  ]
- ],
- "rocks": [
-  [
-   30,
-   -6
-  ],
-  [
-   32,
-   0
-  ],
-  [
-   30,
-   6
-  ],
-  [
-   34,
-   -12
-  ],
-  [
-   34,
-   12
-  ],
-  [
-   22,
-   -10
-  ],
-  [
-   22,
-   10
-  ]
- ],
- "boulders": [
-  [
-   -14,
-   22,
-   2
-  ],
-  [
-   14,
-   22,
-   2
-  ],
-  [
-   -14,
-   -24,
-   2
-  ],
-  [
-   14,
-   -24,
-   2
-  ]
- ],
- "bushes": [
-  [
-   -10,
-   20,
-   1.0
-  ],
-  [
-   10,
-   20,
-   1.0
-  ],
-  [
-   0,
-   22,
-   1.0
-  ],
-  [
-   -6,
-   -22,
-   1.0
-  ],
-  [
-   6,
-   -22,
-   1.0
-  ]
- ],
- "rabbits": [
-  [
-   -8,
-   16
-  ],
-  [
-   8,
-   16
-  ],
-  [
-   -16,
-   10
-  ],
-  [
-   16,
-   10
-  ],
-  [
-   0,
-   18
-  ]
- ]
+ "trees": [],
+ "rocks": [],
+ "boulders": [],
+ "bushes": [],
+ "rabbits": []
 }

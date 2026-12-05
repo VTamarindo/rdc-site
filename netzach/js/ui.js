@@ -1316,7 +1316,7 @@
     V.fields.forEach(function (f) {
       (f.strips || [f]).forEach(function (s) { canteiro(f.x0, f.x1, s.z0, s.z1, TINTA[s.kind][0], TINTA[s.kind][1]); });
     });
-    var P = V.pasture, cercados = [P].concat(V.folds || []);
+    var P = V.pasture, cercados = [P].concat(V.folds || []).filter(Boolean);
     cercados.forEach(function (Q) {
       var q0 = Q.x0 + 0.5, q1 = Q.x1 - 0.5, r0 = Q.z0 + 0.5, r1 = Q.z1 - 0.5, g = Q.gate || {};
       c.fillStyle = 'rgba(110,140,50,.2)'; rect(q0, r0, q1, r1);
@@ -1412,7 +1412,7 @@
       c.beginPath(); c.arc(X(n.x), Z(n.z), Math.max(2, k * 0.5), 0, 7); c.fill(); c.stroke();
     });
     // missões diárias disponíveis: o mesmo ! dos NPCs, sobre o quadro de avisos
-    if (dailyOpen()) {
+    if (dailyOpen() && dailyBoard()) { // um mapa sem quadro de avisos (o de teste) não tem o !
       var qd = dailyBoard();
       c.save(); c.font = 'bold ' + (big ? 22 : 15) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 3; c.strokeStyle = '#f1e2bb'; c.fillStyle = '#a8730f';
@@ -2556,7 +2556,7 @@
     mark('camp:carroca', '', 0, 0, 0); // campanha: a carroça ganha '!' quando é hora de levar o trigo
     camp.marcas().forEach(function (m) { mark(m.id, m.sym, m.x, m.y, m.z); });
     var qd = dailyBoard();
-    mark(qd.id, dailyOpen() ? '!' : '', qd.x, 2.75, qd.z);
+    if (qd) { mark(qd.id, dailyOpen() ? '!' : '', qd.x, 2.75, qd.z); }
     // quem está dentro de uma sala: com o jogador fora, a marca fica acima da porta (várias na mesma porta, lado a lado)
     var aqui = world.salaEm(st.player.x, st.player.z), naPorta = {};
     world.npcs.forEach(function (n) {

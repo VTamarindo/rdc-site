@@ -104,7 +104,7 @@
     });
 
     // a vila não tem mais cerca: só o pasto e o aprisco são cercados, nas células da borda, abertos na porteira
-    [vila.pasture].concat(vila.folds || []).forEach(function (P) { self.cercado(P); });
+    [vila.pasture].concat(vila.folds || []).filter(Boolean).forEach(function (P) { self.cercado(P); }); // o pasto é opcional (o mapa de teste não tem)
     // os dois mourões do portão, um de cada lado da estrada
     var gt = vila.gate;
     if (gt) { this.block(gt.x - gt.w / 2 - 0.5, gt.z); this.block(gt.x + gt.w / 2 + 0.5, gt.z); }
