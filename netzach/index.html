@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netzach">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="css/netzach.css?v=20261204-2">
+<link rel="stylesheet" href="css/netzach.css?v=20261205-1">
 </head>
 <body>
 <div id="app">
@@ -37,7 +37,15 @@
 
     <div id="cross"></div>
     <div id="prog" hidden><i></i></div>
-    <div id="golpe" hidden><i></i></div><!-- barra de ação: quanto falta para o próximo ataque do jogador -->
+    <div id="golpe" hidden aria-hidden="true"><!-- ícone de ação: o anel enche até o próximo ataque do jogador; cheio, brilha -->
+      <svg viewBox="0 0 48 48" focusable="false">
+        <path class="rastro" d="M9 30 A17 17 0 0 1 20 10 M12 35 A14 14 0 0 1 17 17" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M36 9 L39 12 L22 29 L19 26 Z" fill="#dfe6ee" stroke="#2b1709" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M16 23 L25 32" stroke="#d9b45a" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M20.5 27.5 L13 35" stroke="#5a341a" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="12" cy="36" r="2.3" fill="#d9b45a" stroke="#2b1709" stroke-width="1"/>
+      </svg>
+    </div>
     <div id="hover" hidden></div>
     <div id="macro-line" aria-live="polite"></div>
     <div id="toast" hidden></div>
@@ -401,7 +409,7 @@
           <p class="macro-ui"><b>Regras:</b> ficam no botão Macro do mapa. A primeira regra ligada que for verdadeira decide o que ele faz. Como vêm de início, ele bebe poção e descansa na praça quando a vida baixa, e volta à praça e para quando a bolsa enche.</p>
           <p><b>Personagem:</b> o botão com o rosto, na parte de baixo da tela, abre o equipamento, a bolsa e o destino (maestria, atributos e linhagem). Lá você veste e tira armas e roupas, troca a postura, bebe poção e distribui os pontos de cada nível.</p>
         </div>
-        <p><b>Combate:</b> a barra abaixo da mira começa vazia e enche até o próximo ataque; vermelha, o ataque sai assim que o alvo estiver ao alcance. Os bichos zanzam em volta enquanto esperam a vez deles, vêm correndo, atacam e recuam. Lobo, serpente, escorpião e troll param e se abaixam antes do golpe: saia do alcance nessa hora e você escapa.</p>
+        <p><b>Combate:</b> o ícone da espada, embaixo, enche até o próximo ataque; brilhando, o ataque sai assim que o alvo estiver ao alcance. Os bichos zanzam em volta enquanto esperam a vez deles, vêm correndo, atacam e recuam. Lobo, serpente, escorpião e troll param e se abaixam antes do golpe: saia do alcance nessa hora e você escapa.</p>
         <p><b>Maestria:</b> cada ataque treina a classe da arma, do nível 1 ao 15; na macro, vale metade. O arco erra ou raspa muito até você treinar.</p>
         <p><b>Animais:</b> coelhos só revidam quando atacados, e os veados correm de quem chega perto (cansam depois de um tempo). Lobos, escorpiões, serpentes e o troll atacam quem entra no território deles, e a picada da serpente e do escorpião envenena; o padre cura. Cada região tem os seus: floresta, pedregal e campina.</p>
         <p><b>Fazenda:</b> as vacas ficam no pasto e as ovelhas no aprisco, ao norte da vila. Com um balde (no ferreiro) você tira leite e com uma tesoura de tosquia (no alfaiate) tira lã; cada animal precisa de um tempo para dar de novo. Nas plantações dá para colher trigo, cebola, nabo e alho-poró. Leite, lã e colheita são vendidos na taverna, na padaria e com o alfaiate.</p>

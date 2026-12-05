@@ -82,9 +82,19 @@ button.main { width: 100%; margin-top: 8px; padding: 10px; font-size: 17px; }
 #cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.7); box-shadow: 0 0 2px #000; pointer-events: none; }
 #prog { left: 50%; top: calc(50% + 18px); width: 120px; margin-left: -60px; height: 7px; background: rgba(40, 20, 5, .6); border: 1px solid #2a1508; pointer-events: none; }
 #prog i { display: block; height: 100%; width: 0; background: linear-gradient(#e0b04a, #a8730f); }
-#golpe { left: 50%; top: calc(50% + 32px); width: 120px; margin-left: -60px; height: 9px; background: rgba(40, 20, 5, .6); border: 1px solid #2a1508; pointer-events: none; }
-#golpe i { display: block; height: 100%; width: 0; background: linear-gradient(#c8d2dc, #77818c); }
-#golpe.pronto i { background: linear-gradient(#e0574a, #8e1c14); }
+#golpe { left: 50%; bottom: 74px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; pointer-events: none; --f: 0;
+  background: radial-gradient(#4a2a12, #22120a); border: 2px solid #2a1508; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+#golpe::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(200, 210, 220, .5) calc(var(--f) * 1turn), transparent 0); }
+#golpe svg { position: absolute; inset: 6px; width: 40px; height: 40px; opacity: .55; transition: opacity .15s; }
+#golpe .rastro { stroke: #c8d2dc; opacity: .5; }
+#golpe.pronto { border-color: #f0c14a; animation: golpe-brilho 1.2s ease-in-out infinite; }
+#golpe.pronto::before { background: rgba(240, 193, 74, .45); }
+#golpe.pronto svg { opacity: 1; animation: golpe-pronto .35s ease-out; }
+#golpe.pronto .rastro { stroke: #ffe39a; opacity: .9; }
+@keyframes golpe-brilho { 0%, 100% { box-shadow: 0 0 6px 1px rgba(240, 193, 74, .55); } 50% { box-shadow: 0 0 16px 5px rgba(255, 214, 110, .85); } }
+@keyframes golpe-pronto { 0% { transform: scale(1.35) rotate(-12deg); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { #golpe.pronto, #golpe.pronto svg { animation: none; } }
+body.touch #golpe { bottom: 132px; }
 #magias { left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px; }
 #magias button { position: relative; width: 62px; height: 54px; padding: 2px; font-size: 12px; line-height: 1.1; overflow: hidden; }
 #magias button b { display: block; font-size: 18px; }

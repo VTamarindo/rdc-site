@@ -927,10 +927,10 @@
     else if (a && a.type === 'rest') { pr.hidden = false; pr.firstChild.style.width = (p.hp / mh * 100) + '%'; }
     else { pr.hidden = true; }
 
-    // barra de ação: enche até o próximo ataque; cheia e vermelha = o ataque sai assim que houver alvo ao alcance
+    // ícone de ação: o anel enche até o próximo ataque; cheio e brilhando = o ataque sai assim que houver alvo ao alcance
     var gp = $('golpe'), alvo = a && a.type === 'attack', max = p.atkMax || calc.stats(world, p).interval;
     gp.hidden = !(alvo || p.luta || p.atkCd > 0);
-    if (!gp.hidden) { var f = Math.max(0, Math.min(1, 1 - (p.atkCd - acc) / max)); if (p.atkCd <= 0) { f = 1; } gp.firstChild.style.width = f * 100 + '%'; gp.classList.toggle('pronto', f >= 1); }
+    if (!gp.hidden) { var f = Math.max(0, Math.min(1, 1 - (p.atkCd - acc) / max)); if (p.atkCd <= 0) { f = 1; } gp.style.setProperty('--f', f.toFixed(3)); gp.classList.toggle('pronto', f >= 1); }
     magiaHud(p);
 
     var now = performance.now(); if (now - hudT < 150) { return; } hudT = now;
