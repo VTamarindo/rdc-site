@@ -1014,7 +1014,8 @@
       else { e.atkCd = def.interval - def.prepara + sobra; this.recua(st, e); this.emit(st, { type: 'esquiva', id: e.id }); }
       return;
     }
-    if (e.atkCd > 0 && !smart && d < def.reach + 3.2) { this.rodeia(e, p, def, dt, d, st); return; }
+    var foge = def.arrancada && e.arr > 0 && p.anda && d > def.reach + 0.5; // jogador fugindo na arrancada: vai atrás, sem rodear
+    if (e.atkCd > 0 && !smart && d < def.reach + 3.2 && !foge) { this.rodeia(e, p, def, dt, d, st); return; }
     var perto = def.reach * (def.chega || 1); // chega: fração do alcance a que o bicho se aproxima antes do bote (o golpe ainda vale até reach)
     if (d <= perto) {
       e.path = null;
@@ -1503,7 +1504,8 @@
       if (def.arrancada) {
         var A = def.arrancada;
         if (typeof m.arr !== 'number' || dist(m.x, m.z, p.x, p.z) <= def.reach + 0.5) { m.arr = A.sec; m.desiste = A.desiste; }
-        else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else { m.desiste -= dt; }
+        else if (!p.anda) { /* parado por perto: segue a luta, os tempos não correm */ }
+        else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else { m.desiste -= dt; } // só correm com o jogador fugindo
         if (m.desiste <= 0 || w.naZonaSegura(p.x, p.z)) {
           m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; m.arr = null; m.baile = null; return;
         }
