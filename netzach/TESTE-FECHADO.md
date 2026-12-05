@@ -91,6 +91,7 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 ### Finta e alcance do troll (ditos pelo autor em 5/12/2026)
 - **[decidido]** Na finta (o tempo em que o bicho arma o bote, `prepara`), ele fica vermelho, além de abaixar.
 - **[decidido]** O troll chega 20% mais perto antes de atacar, mas o alcance continua 2,1 (`chega` 0,8 em `fauna.troll`).
+  Esses 20% são a **janela de esquiva**: durante a finta, quem sair do alcance escapa do golpe.
 
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
