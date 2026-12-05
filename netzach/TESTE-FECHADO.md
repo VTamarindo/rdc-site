@@ -95,10 +95,10 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   Para dar tempo de reagir, a finta do troll passou de 0,18 s para 0,4 s (`prepara`). Depois, em 5/12, para 0,25 s: 0,4 s deixava fugir fácil demais.
 - **[decidido]** Troll: +15% de dano (8–12 para 9,2–13,8) e +30% na recarga do ataque (3 s para 3,9 s).
   Depois, a recarga foi para **8 s**: com 3,9 s, quem fugia um pouco já levava o próximo golpe recarregado.
-- **[decidido]** Troll errático: entre um golpe e outro, às vezes se afasta devagar de propósito; se o jogador vier atrás, ele volta de
-  surpresa sem esperar a recarga (a finta vermelha continua, então ainda dá para esquivar). `isca` em `monsters.troll`.
-- **[dúvida]** Números da isca, de Claude: 35% de chance a cada pausa, recua por 1,4 s a 45% da velocidade, e o bote vem quando o jogador
-  encurta 0,5 da distância.
+- **[decidido]** Troll errático (refeito em 5/12): depois de tentar um golpe, há 30% de chance de, entre 1 e 3 s depois, ele se
+  afastar e ficar rondando longe, de um lado para o outro, e só voltar a engajar quando o ataque recarrega. Não é armadilha: ir atrás
+  dele não dispara nada; a ideia é a imprevisibilidade e obrigar o jogador a ir atrás dele, baixando a guarda. `isca` em `monsters.troll`.
+- **[dúvida]** Números de Claude: afasta-se por 1,2 a 2 s a 70% da velocidade dele; enquanto ronda longe, a perseguição não conta para desistir.
 - **[decidido]** Troll, arrancada: ao partir para cima do jogador, corre 20% mais rápido que ele por 3 s (era 10%); depois persegue mais 5 s e desiste.
   Depois de tentar um golpe (acertando ou não), o troll desacelera e só ganha nova arrancada quando o ataque recarrega.
   Os tempos só correm com o jogador fugindo (andando e fora do alcance); fugindo na arrancada, o troll vai direto atrás, sem rodear.

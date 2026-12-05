@@ -1016,7 +1016,8 @@
       return;
     }
     var foge = def.arrancada && e.arr > 0 && p.anda && d > def.reach + 0.5; // jogador fugindo na arrancada: vai atrás, sem rodear
-    if (e.atkCd > 0 && !smart && d < def.reach + 3.2 && !foge) { this.rodeia(e, p, def, dt, d, st); return; }
+    if (e.atkCd <= 0) { e.longe = false; e.afasta = 0; } // recarregou: volta a engajar
+    if (e.atkCd > 0 && !smart && (d < def.reach + 3.2 || e.longe) && !foge) { this.rodeia(e, p, def, dt, d, st); return; }
     var perto = def.reach * (def.chega || 1); // chega: fração do alcance a que o bicho se aproxima antes do bote (o golpe ainda vale até reach)
     if (d <= perto) {
       e.path = null;
@@ -1045,22 +1046,20 @@
   // qualquer em volta do jogador, para, anda de novo... Quando a barra enche, chase vem correndo e ataca
   Sim.prototype.rodeia = function (e, p, def, dt, d, st) {
     var B = e.baile;
+    // afastar (isca): sorteado depois de um golpe; chegada a hora, sai de perto e fica rondando longe até o ataque recarregar
+    if (e.afasta > 0 && (e.afasta -= dt) <= 0) { e.longe = true; B = e.baile = { fase: 'afasta', t: 1.2 + rnd(st) * 0.8, desvio: (rnd(st) - 0.5) * 1.2 }; }
     if (!B || (B.t -= dt) < 1e-6) {
       // depois de andar ou recuar, para; depois de parar, anda
-      if (B && B.fase === 'para' && def.isca && rnd(st) < def.isca) {
-        B = { fase: 'isca', t: 1.4, d0: d }; // isca: afasta-se devagar, de olho no jogador
-      } else if (!B || B.fase === 'para') {
+      if (!B || B.fase === 'para') {
         B = { fase: 'anda', t: (rnd(st) < 0.5 ? 2 : 3) * 0.2, lado: rnd(st) < 0.5 ? -1 : 1, r: def.reach + 0.8 + rnd(st) * 1.6, v: 0.5 + rnd(st) * 0.3 };
       } else { B = { fase: 'para', t: 0.4 + Math.floor(rnd(st) * 3) * 0.2 }; }
       e.baile = B;
     }
     var a = Math.atan2(e.x - p.x, e.z - p.z);
-    if (B.fase === 'isca') {
-      // o bicho recua, então a distância só cai se o jogador vier atrás: aí ele volta de surpresa, sem esperar a recarga
-      if (d < B.d0 - 0.5) { e.atkCd = 0; e.baile = null; e.face = Math.atan2(p.x - e.x, p.z - e.z); return; }
-      this.passo(e, a, def.speed * 0.45 * dt, 0.15, CERCO);
-    } else if (B.fase === 'recua') {
-      this.passo(e, a + B.desvio, def.speed * 0.8 * dt, 0.15, CERCO);
+    if (B.fase === 'recua' || B.fase === 'afasta') {
+      this.passo(e, a + B.desvio, def.speed * (B.fase === 'afasta' ? 0.7 : 0.8) * dt, 0.15, CERCO);
+    } else if (B.fase === 'anda' && e.longe) { // longe: vai de um lado para o outro onde está, sem manter distância do jogador
+      if (this.passo(e, a + B.lado * Math.PI / 2, def.speed * B.v * dt, 0.15, CERCO) === null) { B.lado = -B.lado; }
     } else if (B.fase === 'anda') {
       var q = a + B.lado * 0.8, tx = p.x + Math.sin(q) * B.r, tz = p.z + Math.cos(q) * B.r, dd = dist(e.x, e.z, tx, tz);
       if (dd > 0.05 && this.passo(e, Math.atan2(tx - e.x, tz - e.z), Math.min(def.speed * B.v * dt, dd), 0.15, CERCO) === null) { B.lado = -B.lado; }
@@ -1068,7 +1067,12 @@
     e.face = Math.atan2(p.x - e.x, p.z - e.z); // sempre de olho no jogador
   };
   // terminou o ataque: recua um pouco, meio de lado
-  Sim.prototype.recua = function (st, e) { e.baile = { fase: 'recua', t: 0.6, desvio: (rnd(st) - 0.5) * 0.9 }; };
+  // isca (monsters.*.isca): chance de, entre 1 e 3 s depois, se afastar e ficar rondando longe até o próximo ataque
+  Sim.prototype.recua = function (st, e) {
+    e.baile = { fase: 'recua', t: 0.6, desvio: (rnd(st) - 0.5) * 0.9 };
+    var def = this.w.game.monsters[e.kind];
+    e.afasta = def && def.isca && rnd(st) < def.isca ? 1 + rnd(st) * 2 : 0;
+  };
   Sim.prototype.stopMacro = function (st, reason) {
     var m = st.player.macro;
     if (st.player.mode === 'macro') { st.player.mode = 'manual'; }
@@ -1506,7 +1510,7 @@
         var A = def.arrancada;
         if (typeof m.arr !== 'number' || (m.gastou && m.atkCd <= 0)) { m.arr = A.sec; m.desiste = A.desiste; m.gastou = false; } // começo da luta ou ataque recarregado: nova arrancada
         if (dist(m.x, m.z, p.x, p.z) <= def.reach + 0.5) { m.desiste = A.desiste; } // encostado: a perseguição recomeça
-        else if (!p.anda) { /* parado por perto: segue a luta, os tempos não correm */ }
+        else if (!p.anda || m.longe) { /* parado por perto, ou o troll rondando longe por conta própria: os tempos não correm */ }
         else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else { m.desiste -= dt; } // só correm com o jogador fugindo
         if (m.desiste <= 0 || w.naZonaSegura(p.x, p.z)) {
           m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; m.arr = null; m.baile = null; return;
@@ -1515,7 +1519,7 @@
       this.chase(st, m, def, dt, false);
       return;
     }
-    m.arr = null; m.gastou = false; // fora da luta: a próxima começa com a arrancada inteira
+    m.arr = null; m.gastou = false; m.longe = false; m.afasta = 0; // fora da luta: a próxima começa com a arrancada inteira
     // passeio
     if (m.wait > 0) { m.wait -= dt; return; }
     d = dist(m.x, m.z, m.wx, m.wz);
