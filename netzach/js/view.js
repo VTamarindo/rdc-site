@@ -2050,6 +2050,12 @@
     machado: { T: 0.52, corte: [0.27, 0.37], keys: [
       [0.00, 0.00, 0.00, 0.00], [0.15, 0.10, 0.30, -0.72], [0.23, 0.11, 0.32, -0.78], [0.29, -0.30, 0.04, 0.60],
       [0.34, -0.50, -0.16, 1.15], [0.42, -0.46, -0.18, 1.08], [0.52, 0.00, 0.00, 0.00]] },
+    martelo: { T: 0.6, corte: [0.33, 0.43], keys: [ // ergue ainda mais alto que o machado, segura e desce com todo o peso
+      [0.00, 0.00, 0.00, 0.00], [0.18, 0.12, 0.34, -0.85], [0.28, 0.13, 0.36, -0.90], [0.35, -0.30, 0.02, 0.62],
+      [0.40, -0.52, -0.20, 1.20], [0.50, -0.48, -0.22, 1.12], [0.60, 0.00, 0.00, 0.00]] },
+    cetro: { T: 0.32, corte: [0.10, 0.23], keys: [ // golpe curto de pulso
+      [0.00, 0.00, 0.00, 0.00], [0.07, 0.05, 0.18, -0.40], [0.13, -0.22, 0.10, 0.36], [0.18, -0.46, -0.04, 0.86],
+      [0.23, -0.42, -0.06, 0.78], [0.32, 0.00, 0.00, 0.00]] },
     arco: { T: 0.6, tenso: [0.1, 0.34], keys: [
       [0.00, 0.00, 0.00, 0.00], [0.12, 0.03, -0.03, 0.04], [0.32, 0.05, -0.05, 0.06], [0.35, -0.05, 0.04, -0.07],
       [0.42, -0.03, 0.02, -0.03], [0.60, 0.00, 0.00, 0.00]] }
@@ -2221,7 +2227,7 @@
   // carrega art/atlas.json + walls.png + sprites.png. Paredes: quadros quadrados de atlas.size lado a lado.
   // Figuras: cada uma com o seu quadro {name, x, y, w, h}; guarda a máscara de alfa (w*h) para o clique.
   NZ.loadArt = function (base, ver) {
-    var q = ver ? '?v=' + ver : '', iq = '?a=13' + (ver ? '-' + ver : '');
+    var q = ver ? '?v=' + ver : '', iq = '?a=14' + (ver ? '-' + ver : '');
     function img(src) { return new Promise(function (ok, bad) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { bad(new Error(src)); }; i.src = src; }); }
     return fetch(base + 'atlas.json' + q, { cache: 'no-cache' }).then(function (r) { if (!r.ok) { throw new Error(base + 'atlas.json'); } return r.json(); }).then(function (atlas) {
       return Promise.all([img(base + 'walls.png' + iq), img(base + 'sprites.png' + iq)]).then(function (ims) {

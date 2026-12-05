@@ -455,6 +455,7 @@
   // tudo o que o personagem é em combate e fora dele sai daqui: atributos + itens vestidos + arma.
   // O perfil de ataque e defesa (min, max, interval, reach, crit, critMult, def) é o mesmo dos bichos (mobStats),
   // então o mesmo golpe (Sim.strike) serve para os dois lados.
+  var MULT_ITEM = { magiaDano: true, milagre: true }; // bônus de item que multiplicam, como no atributo (o resto soma)
   function stats(w, p) {
     var G = w.game, P = G.player, I = G.items, A = G.attributes, b = {}, gby = {}, k, id;
     function add(key, v) { b[key] = (b[key] || 0) + v; }
@@ -468,7 +469,7 @@
     for (var s in p.equip) {
       var it = p.equip[s] && I[p.equip[s]]; if (!it || it.quebrada) { continue; } // quebrada: vestida, mas não protege nem dá bônus
       if (it.def) { add('def', it.def); }
-      for (k in (it.bonus || {})) { add(k, it.bonus[k]); }
+      for (k in (it.bonus || {})) { if (MULT_ITEM[k]) { mu[k] = (mu[k] || 1) * it.bonus[k]; } else { add(k, it.bonus[k]); } } // magiaDano e milagre multiplicam (1.15 = +15%)
       for (k in (it.gather || {})) { gby[k] = (gby[k] || 0) + it.gather[k]; }
     }
     keys(A).forEach(function (a) { for (var c in (A[a].cap || {})) { if (b[c] > A[a].cap[c]) { b[c] = A[a].cap[c]; } } });
@@ -561,6 +562,14 @@
     return rest.every(function (k) { return vis[k]; });
   }
   function linDevolve(w, p, id) { if (!linPodeDevolver(w, p, id)) { return false; } delete p.lin[id]; return true; }
+  // milagre liberado pela linhagem: algum nó com milagre = id comprado (milagre sem nó na árvore fica sempre liberado)
+  // o mesmo para as magias (nó com magia = id)
+  function noDe(w, campo, id) { var L = linD(w); if (!L) { return null; } for (var k in L.nos) { if (L.nos[k][campo] === id) { return k; } } return null; }
+  function sabeNo(w, p, campo, id) { var k = noDe(w, campo, id); return !k || !!(p.lin && p.lin[k] !== undefined); }
+  function noDoMilagre(w, id) { return noDe(w, 'milagre', id); }
+  function sabeMilagre(w, p, id) { return sabeNo(w, p, 'milagre', id); }
+  function noDaMagia(w, id) { return noDe(w, 'magia', id); }
+  function sabeMagia(w, p, id) { return sabeNo(w, p, 'magia', id); }
   function linZera(p) { for (var k in (p.lin || {})) { delete p.lin[k]; } }
   function linBonus(w, p) {
     var L = linD(w), b = {}; if (!L) { return b; }
@@ -1109,6 +1118,7 @@
   Sim.prototype.impedeMagia = function (st, id) {
     var w = this.w, p = st.player, M = w.game.magias, d = M.lista[id], S = st.magias;
     if (!d || !S || !S.on) { return 'As magias ainda não existem neste mundo.'; }
+    if (!sabeMagia(w, p, id)) { return d.name + ': você ainda não aprendeu esta magia. Ela está na Linhagem, na janela Personagem.'; }
     if (S.limite !== 'mana' && p.magCd[id] > 0) { return d.name + ': espere ' + fmtLeft(p.magCd[id]) + '.'; }
     if (S.limite !== 'espera' && (typeof p.mana === 'number' ? p.mana : manaMax(w, p)) < d.mana) { return 'Mana insuficiente.'; }
     return '';
@@ -1180,6 +1190,7 @@
   Sim.prototype.impedeMilagre = function (st, id) {
     var p = st.player, M = this.w.game.milagres, d = M && M.lista[id];
     if (!d || !st.magias || !st.magias.on) { return 'Os milagres ainda não existem neste mundo.'; }
+    if (!sabeMilagre(this.w, p, id)) { return d.name + ': você ainda não aprendeu este milagre. Ele está na Linhagem, na janela Personagem.'; }
     if (p.milCd[id] > 0) { return d.name + ': você ainda está esgotado. Espere ' + fmtLeft(p.milCd[id]) + '.'; }
     return '';
   };
@@ -2071,6 +2082,6 @@
   NZ.newState = newState;
   NZ.calc = { maxHp: maxHp, stats: stats, mobStats: mobStats, armorCut: armorCut, bagCount: bagCount, bagCap: bagCap, buyPrice: buyPrice, sellPrice: sellPrice,
     perseguido: perseguido, potionHeal: potionHeal, gatherSec: gatherSec, ehPeca: ehPeca, variante: variante, varId: varId, registraVariantes: registraVariantes,
-    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, nivelBicho: nivelBicho, fatorNivel: fatorNivel, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
+    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, sabeMilagre: sabeMilagre, noDoMilagre: noDoMilagre, sabeMagia: sabeMagia, noDaMagia: noDaMagia, nivelBicho: nivelBicho, fatorNivel: fatorNivel, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
     linhagem: { pontos: linPontos, custo: linCusto, pode: linPode, compra: linCompra, podeDevolver: linPodeDevolver, devolve: linDevolve, zera: linZera, bonus: linBonus, inicio: linInicio, afinidade: linAfinidade, tem: linTem } };
 })(window.NZ = window.NZ || {});

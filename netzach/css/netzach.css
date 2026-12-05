@@ -504,6 +504,75 @@ body.pad .pad-dica { display: inline-block; }
 .sell-cell .n.price { color: #6b4a08; }
 .sell-cell .lot { position: absolute; left: 3px; top: 1px; font-size: 11px; font-weight: bold; color: var(--ink2); text-shadow: 0 0 2px #f8efd8; }
 #fx span.crit { color: #ffd34a; font-size: 22px; }
+/* animações dos milagres (js/ui.js, animaMilagre): presas ao chão do ponto; --u = pixels de 1 m ali */
+#fx .anima { position: absolute; width: 0; height: 0; --u: 60px; }
+#fx .anima i, #fx .anima b { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+#fx .anima-bencao .coluna { width: calc(var(--u) * 0.9); height: calc(var(--u) * 3.2); margin-left: calc(var(--u) * -0.45); margin-top: calc(var(--u) * -3.2);
+  background: linear-gradient(to top, rgba(255, 236, 160, .95), rgba(255, 214, 110, .55) 45%, rgba(255, 240, 200, 0)); border-radius: 45% 45% 10% 10%;
+  filter: blur(calc(var(--u) * .06)); mix-blend-mode: screen; transform-origin: 50% 100%; animation: ben-coluna 1.7s ease-out forwards; }
+#fx .anima-bencao .anel { width: calc(var(--u) * 1.6); height: calc(var(--u) * .5); margin: calc(var(--u) * -.25) 0 0 calc(var(--u) * -.8); border-radius: 50%;
+  border: calc(var(--u) * .06) solid rgba(255, 226, 130, .9); box-shadow: 0 0 calc(var(--u) * .3) rgba(255, 210, 90, .8); animation: ben-anel 1.7s ease-out forwards; }
+#fx .anima-bencao b { width: calc(var(--u) * .1); height: calc(var(--u) * .1); border-radius: 50%; background: #fff6cf; box-shadow: 0 0 calc(var(--u) * .15) #ffd96a;
+  opacity: 0; animation: ben-faisca 1.3s ease-out var(--d) forwards; }
+@keyframes ben-coluna { 0% { opacity: 0; transform: scaleX(.2) scaleY(.3); } 18% { opacity: 1; transform: scaleX(1) scaleY(1); } 70% { opacity: .85; } 100% { opacity: 0; transform: scaleX(.6) scaleY(1.15); } }
+@keyframes ben-anel { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ben-faisca { 0% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) rotate(calc(-1 * var(--a))) translateY(0); }
+  15% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) rotate(calc(-1 * var(--a))) translateY(calc(var(--u) * -2.6)); } }
+/* bênção em você: brilho dourado vindo de cima e faíscas subindo pela tela */
+#fx .anima-tela { left: 50%; top: 100%; }
+#fx .anima-tela.anima-bencao::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(255, 228, 140, .55), rgba(255, 210, 100, .18) 45%, rgba(255, 200, 80, 0) 75%);
+  mix-blend-mode: screen; animation: ben-tela 1.7s ease-out forwards; }
+#fx .anima-tela.anima-bencao .coluna, #fx .anima-tela.anima-bencao .anel { display: none; }
+#fx .anima-tela.anima-bencao b { width: 9px; height: 9px; }
+@keyframes ben-tela { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+#fx .anima-apagar .clarao { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); margin: calc(var(--u) * -1.7) 0 0 calc(var(--u) * -1.2); border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, .85) 25%, rgba(220, 230, 255, .3) 55%, rgba(200, 210, 255, 0) 70%); mix-blend-mode: screen; animation: apa-clarao 1.3s ease-out forwards; }
+#fx .anima-apagar .anel { width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); margin: calc(var(--u) * -1.6) 0 0 calc(var(--u) * -1.1); border-radius: 50%;
+  border: calc(var(--u) * .12) solid rgba(20, 10, 30, .85); box-shadow: 0 0 calc(var(--u) * .25) rgba(0, 0, 0, .7), inset 0 0 calc(var(--u) * .25) rgba(0, 0, 0, .7); animation: apa-anel 1.3s cubic-bezier(.5, 0, .9, .4) forwards; }
+#fx .anima-apagar .cruz { width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); margin: calc(var(--u) * -1.4) 0 0 calc(var(--u) * -.9);
+  background: linear-gradient(transparent 47%, #fff 49%, #fff 51%, transparent 53%), linear-gradient(90deg, transparent 47%, #fff 49%, #fff 51%, transparent 53%);
+  filter: drop-shadow(0 0 calc(var(--u) * .1) #cfe0ff); opacity: 0; animation: apa-cruz 1.3s ease-out forwards; }
+#fx .anima-apagar b { width: calc(var(--u) * .08); height: calc(var(--u) * .08); margin-top: calc(var(--u) * -.5); border-radius: 50%; background: #1a0f24; box-shadow: 0 0 calc(var(--u) * .12) #6a4c8a;
+  animation: apa-faisca .8s ease-in var(--d) forwards; }
+@keyframes apa-clarao { 0% { opacity: 0; transform: scale(.2); } 10% { opacity: 1; transform: scale(1); } 45% { opacity: .5; } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes apa-anel { 0% { opacity: 0; transform: scale(1.2); } 15% { opacity: 1; } 75% { opacity: 1; transform: scale(.05); } 100% { opacity: 0; transform: scale(0); } }
+@keyframes apa-cruz { 0%, 70% { opacity: 0; transform: scale(.2) rotate(0); } 80% { opacity: 1; transform: scale(1) rotate(20deg); } 100% { opacity: 0; transform: scale(.3) rotate(45deg); } }
+@keyframes apa-faisca { 0% { opacity: 1; transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(0); } }
+#fx .anima-nada .anel { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); margin: calc(var(--u) * -1.2) 0 0 calc(var(--u) * -.7); border-radius: 50%;
+  border: 2px solid rgba(200, 195, 185, .7); animation: nada-anel .9s ease-out forwards; }
+#fx .anima-tela.anima-nada .anel { position: fixed; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; }
+@keyframes nada-anel { 0% { opacity: .8; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.4); } }
+/* magias: bola de fogo (voa e explode) e revitalizar (verde) */
+#fx .anima-bola .bola { width: calc(var(--u) * .45); height: calc(var(--u) * .45); margin: calc(var(--u) * -.225) 0 0 calc(var(--u) * -.225); border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fffbe0 0%, #ffd34a 25%, #ff7a1a 55%, rgba(220, 60, 10, .6) 75%, rgba(200, 40, 0, 0) 100%);
+  box-shadow: 0 0 calc(var(--u) * .35) rgba(255, 140, 30, .9); animation: bola-brasa .12s linear infinite alternate; }
+#fx .anima-bola .rastro { width: calc(var(--u) * .3); height: calc(var(--u) * .3); margin: calc(var(--u) * -.15) 0 0 calc(var(--u) * -.15); border-radius: 50%;
+  box-shadow: 0 0 calc(var(--u) * .5) calc(var(--u) * .2) rgba(255, 110, 20, .45); filter: blur(calc(var(--u) * .05)); }
+@keyframes bola-brasa { from { transform: scale(.92) rotate(0); } to { transform: scale(1.08) rotate(40deg); } }
+#fx .anima-fogo .clarao { width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); margin: calc(var(--u) * -1.1) 0 0 calc(var(--u) * -.8); border-radius: 50%;
+  background: radial-gradient(circle, #fff3c0 0%, #ffb02e 30%, rgba(240, 80, 10, .7) 55%, rgba(200, 40, 0, 0) 72%); mix-blend-mode: screen; animation: fogo-clarao .75s ease-out forwards; }
+#fx .anima-fogo .fumaca, #fx .anima-fumaca .fumaca { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); margin: calc(var(--u) * -1.1) 0 0 calc(var(--u) * -.6); border-radius: 50%;
+  background: radial-gradient(circle, rgba(70, 60, 55, .55), rgba(60, 50, 45, 0) 70%); animation: fogo-fumaca .8s ease-out forwards; }
+#fx .anima-fumaca .fumaca { background: radial-gradient(circle, rgba(150, 140, 130, .6), rgba(120, 110, 100, 0) 70%); }
+#fx .anima-fogo b { width: calc(var(--u) * .1); height: calc(var(--u) * .1); margin-top: calc(var(--u) * -.5); border-radius: 50%; background: #ffd34a; box-shadow: 0 0 calc(var(--u) * .12) #ff7a1a;
+  animation: fogo-brasa .7s ease-out var(--d) forwards; }
+@keyframes fogo-clarao { 0% { opacity: 0; transform: scale(.2); } 12% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes fogo-fumaca { 0% { opacity: 0; transform: scale(.4) translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4) translateY(calc(var(--u) * -.6)); } }
+@keyframes fogo-brasa { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) translateY(calc(var(--u) * .4)); } }
+#fx .anima-revit .anel { width: calc(var(--u) * 1.3); height: calc(var(--u) * .4); margin: calc(var(--u) * -.2) 0 0 calc(var(--u) * -.65); border-radius: 50%;
+  border: calc(var(--u) * .05) solid rgba(130, 230, 110, .9); box-shadow: 0 0 calc(var(--u) * .25) rgba(110, 220, 90, .8); animation: ben-anel 1.3s ease-out forwards; }
+#fx .anima-revit b { width: calc(var(--u) * .14); height: calc(var(--u) * .14); opacity: 0;
+  background: linear-gradient(transparent 38%, #b8ff9a 38%, #b8ff9a 62%, transparent 62%), linear-gradient(90deg, transparent 38%, #b8ff9a 38%, #b8ff9a 62%, transparent 62%);
+  filter: drop-shadow(0 0 calc(var(--u) * .06) #5fd04a); animation: revit-sobe 1.1s ease-out var(--d) forwards; }
+@keyframes revit-sobe { 0% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * var(--r))) rotate(calc(-1 * var(--a))) translateY(0); }
+  20% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--a) + 120deg)) translateX(calc(var(--u) * var(--r))) rotate(calc(-1 * var(--a) - 120deg)) translateY(calc(var(--u) * -2)); } }
+#fx .anima-tela.anima-revit::before { content: ''; position: fixed; inset: 0; box-shadow: inset 0 0 120px 30px rgba(110, 220, 90, .45); animation: ben-tela 1.3s ease-out forwards; }
+#fx .anima-tela.anima-revit .anel { display: none; }
+#fx .anima-tela.anima-fumaca, #fx .anima-tela.anima-fogo { display: none; }
+#magias button.bloq b { filter: grayscale(1); }
+#magias button.bloq::after { content: '🔒'; position: absolute; right: 2px; top: 1px; font-size: 11px; }
+.mst-bloq { color: var(--wax); }
+@media (prefers-reduced-motion: reduce) { #fx .anima, #fx .anima * { animation-duration: .01s !important; } }
 
 /* bolsa */
 #pn-bag .row { font-size: 15px; margin: 4px 0 4px; }

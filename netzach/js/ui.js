@@ -716,7 +716,7 @@
     } else { p.yaw = view.yaw; }
     var autoMoving = auto && prev && (Math.abs(p.x - prev.player.x) + Math.abs(p.z - prev.player.z) > 0.001);
     view.render(st, prev, Math.min(1, acc / DT), fdt, { interp: auto, moving: moving || autoMoving, now: now, clock: clockNow(), hora: campanha() ? horaFixa() : null, deitado: camp.deitado() });
-    hud(); marks();
+    hud(); marks(); animaQuadro();
     if (npcOpen && !nearOpen()) { hide(); }
   }
   // ---------- saque no chão ----------
@@ -797,11 +797,19 @@
       else if (e.type === 'esquiva') { floatScreen(0.5, 0.6, 'esquivou', 'errou'); }
       else if (e.type === 'magia') {
         var cura = e.cura === undefined ? e.alvo === null : e.cura, txt = e.falhou ? 'falhou' : (cura ? '+' : '-') + e.n + (e.fraca ? ' (fraca)' : '');
-        if (cura && e.alvo === null) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); }
-        else { if (!e.falhou && !cura) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : cura ? 'cura' : 'fogo'); }
+        if (cura && e.alvo === null) { floatScreen(0.5, 0.6, txt, e.falhou ? 'errou' : 'cura'); animaCura(e.falhou, e.fraca, null); }
+        else if (cura) { floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : 'cura'); animaCura(e.falhou, e.fraca, { x: e.x, z: e.z }); }
+        else {
+          (function (e, txt) { // bola de fogo: voa até o bicho; o número e o tranco saem na chegada
+            animaBola({ x: e.x, z: e.z }, e.falhou, e.fraca, function () {
+              if (!e.falhou) { view.hit(e.alvo); } floatAt(e.x, 0.9, e.z, txt, e.falhou ? 'errou' : 'fogo');
+            });
+          })(e, txt);
+        }
       }
       else if (e.type === 'milagre') {
         if (e.ok && e.alvo && G.milagres.lista[e.id].tipo === 'apagar') { view.hit(e.alvo); }
+        animaMilagre(G.milagres.lista[e.id].tipo, e.ok, e.alvo ? { x: e.x, z: e.z } : null);
         var bencao = G.milagres.lista[e.id].tipo === 'bencao';
         if (e.alvo) { floatAt(e.x, 0.9, e.z, e.ok ? (bencao ? 'bênção!' : 'apagado') : 'nada', e.ok ? (bencao ? 'cura' : 'crit') : 'errou'); } else { floatScreen(0.5, 0.6, e.ok ? 'bênção!' : 'nada', e.ok ? 'cura' : 'errou'); }
       }
@@ -810,6 +818,78 @@
       else if (e.type === 'quest') { toast('Missão concluída: ' + (G.quests[e.id] || G.daily.quests[e.id]).title + '.', 3); }
     });
     if (newLog) { renderLog(); }
+  }
+  // ---------- animações dos milagres ----------
+  // Ficam presas a um ponto do mundo (refeitas a cada quadro por view.project, então acompanham a câmera) e o tamanho segue a
+  // distância: 'u' é quantos pixels mede 1 m de altura ali. Bênção: coluna de luz dourada, anel no chão e faíscas subindo; em você,
+  // um brilho dourado na tela com faíscas. Apagar: clarão branco, anel escuro que se fecha e faíscas sugadas para o centro.
+  // Falha: um anel cinza que some.
+  var animas = [], ANIMA_SEG = { bencao: 1.7, apagar: 1.3, nada: 0.9 };
+  function animaMilagre(tipo, ok, onde) {
+    var nome = ok ? tipo : 'nada', el = document.createElement('div'), i, h = '';
+    el.className = 'anima anima-' + nome + (onde ? '' : ' anima-tela');
+    if (nome === 'bencao') { h = '<i class="coluna"></i><i class="anel"></i>'; for (i = 0; i < 12; i++) { h += '<b style="--a:' + (i * 30 + (i % 3) * 7) + 'deg;--d:' + (i * 0.07).toFixed(2) + 's;--r:' + (0.35 + (i % 4) * 0.12).toFixed(2) + '"></b>'; } }
+    else if (nome === 'apagar') { h = '<i class="clarao"></i><i class="anel"></i><i class="cruz"></i>'; for (i = 0; i < 14; i++) { h += '<b style="--a:' + (i * 360 / 14).toFixed(1) + 'deg;--d:' + (i % 4 * 0.04).toFixed(2) + 's;--r:' + (0.9 + (i % 3) * 0.25).toFixed(2) + '"></b>'; } }
+    else { h = '<i class="anel"></i>'; }
+    el.innerHTML = h; $('fx').appendChild(el);
+    var a = { el: el, onde: onde, fim: performance.now() + ANIMA_SEG[nome] * 1000 };
+    animas.push(a); posAnima(a);
+    if (!onde && nome === 'bencao') { el.style.setProperty('--u', Math.round(window.innerHeight * 0.4) + 'px'); }
+  }
+  // a.onde = { x, z, y? (acima do chão) }; a.voo = { de: [x, y, z] no mundo, ini, dur }: vai de 'de' até onde, e chama a.chega ao chegar
+  function posAnima(a) {
+    if (!a.onde) { return; }
+    var chao = view.chao ? view.chao(a.onde.x, a.onde.z) : 0, x = a.onde.x, y = chao + (a.onde.y || 0), z = a.onde.z;
+    if (a.voo) {
+      var t = Math.min(1, (performance.now() - a.voo.ini) / a.voo.dur), q = a.voo.de;
+      x = q[0] + (x - q[0]) * t; y = q[1] + (y - q[1]) * t + Math.sin(t * Math.PI) * 0.4; z = q[2] + (z - q[2]) * t;
+      if (t >= 1 && a.chega) { var f = a.chega; a.chega = null; f(); }
+    }
+    var p0 = view.project(x, y, z), p1 = view.project(x, y + 1, z);
+    if (!p0 || !p1) { a.el.style.display = 'none'; return; }
+    var u = Math.max(8, Math.min(400, Math.abs(p0.y - p1.y) * window.innerHeight)) * (a.escala || 1);
+    a.el.style.display = ''; a.el.style.left = (p0.x * 100) + '%'; a.el.style.top = (p0.y * 100) + '%'; a.el.style.setProperty('--u', u.toFixed(1) + 'px');
+  }
+  // Bola de fogo: sai da mão (um pouco abaixo e à direita do olho) e voa até o bicho; na chegada, explosão de fogo
+  // (menor se saiu fraca). Falhou: a bola se apaga no meio do caminho numa fumaça.
+  function animaBola(onde, falhou, fraca, chega) {
+    var cam = view.cam, eye = cam ? cam.eye : [st.player.x, 1.6, st.player.z], yw = cam ? cam.yaw : st.player.yaw;
+    var de = [eye[0] + Math.sin(yw) * 0.7 - Math.cos(yw) * 0.25, eye[1] - 0.35, eye[2] + Math.cos(yw) * 0.7 + Math.sin(yw) * 0.25];
+    var dist = Math.hypot(onde.x - de[0], onde.z - de[2]), fim = falhou ? { x: de[0] + (onde.x - de[0]) * 0.45, z: de[2] + (onde.z - de[2]) * 0.45, y: 1 } : { x: onde.x, z: onde.z, y: 0.6 };
+    var el = document.createElement('div'); el.className = 'anima anima-bola'; el.innerHTML = '<i class="rastro"></i><i class="bola"></i>'; $('fx').appendChild(el);
+    var dur = Math.max(180, Math.min(600, (falhou ? dist * 0.45 : dist) * 45));
+    var a = { el: el, onde: fim, voo: { de: de, ini: performance.now(), dur: dur }, fim: performance.now() + dur + 40 };
+    a.chega = function () {
+      a.fim = 0; // a bola some
+      animaEm(falhou ? 'fumaca' : 'fogo', { x: fim.x, z: fim.z, y: fim.y }, fraca ? 0.6 : 1);
+      if (chega) { chega(); }
+    };
+    animas.push(a); posAnima(a);
+  }
+  // Revitalizar: anel verde e faíscas verdes subindo em espiral; em você, um brilho verde nas bordas da tela. Falhou: anel cinza
+  function animaCura(falhou, fraca, onde) {
+    if (falhou) { animaEm('nada', onde, 1); return; }
+    animaEm('revit', onde, fraca ? 0.7 : 1);
+  }
+  // uma animação parada num ponto (ou na tela, sem ponto), feita do molde de cada nome
+  var ANIMA_MOLDE = {
+    fogo: { seg: 0.75, n: 12, h: '<i class="clarao"></i><i class="fumaca"></i>', b: function (i) { return '--a:' + (i * 30 + (i % 2) * 11) + 'deg;--d:' + (i % 3 * 0.03).toFixed(2) + 's;--r:' + (0.6 + (i % 4) * 0.2).toFixed(2); } },
+    fumaca: { seg: 0.8, n: 0, h: '<i class="fumaca"></i>' },
+    revit: { seg: 1.3, n: 10, h: '<i class="anel"></i>', b: function (i) { return '--a:' + (i * 36) + 'deg;--d:' + (i * 0.06).toFixed(2) + 's;--r:' + (0.3 + (i % 3) * 0.12).toFixed(2); } },
+    nada: { seg: 0.9, n: 0, h: '<i class="anel"></i>' }
+  };
+  function animaEm(nome, onde, escala) {
+    var M = ANIMA_MOLDE[nome], el = document.createElement('div'), h = M.h, i;
+    for (i = 0; i < M.n; i++) { h += '<b style="' + M.b(i) + '"></b>'; }
+    el.className = 'anima anima-' + nome + (onde ? '' : ' anima-tela'); el.innerHTML = h; $('fx').appendChild(el);
+    if (!onde) { el.style.setProperty('--u', Math.round(window.innerHeight * 0.3) + 'px'); }
+    var a = { el: el, onde: onde, escala: escala, fim: performance.now() + M.seg * 1000 };
+    animas.push(a); posAnima(a);
+  }
+  function animaQuadro() {
+    if (!animas.length) { return; }
+    var t = performance.now();
+    animas = animas.filter(function (a) { if (t >= a.fim) { a.el.remove(); return false; } posAnima(a); return true; });
   }
   function floatAt(x, y, z, text, cls) { var s = view.project(x, y, z); if (s) { floatScreen(s.x, s.y, text, cls); } }
   function floatScreen(nx, ny, text, cls) {
@@ -885,19 +965,22 @@
   // seguidos fazem o outro. Botão direito (ou segurar, no toque) no botão abre a configuração. No modo alvo, o clique na tela escolhe
   // o bicho e o clique no quadro de vida (canto) escolhe você; Esc ou o botão direito sem arrastar cancelam.
   var MAGIA_ICO = { bola_de_fogo: '🔥', revitalizar: '✚', apagar: '✕', bencao: '☼' }, magiaOn = null, magiaSig = '', magiaAlvo = null, cliqueT = null, cliqueId = null, DUPLO_MS = 300, cfgMagia = null;
+  function sabeAlgo(p, id) { return ehMilagre(id) ? calc.sabeMilagre(world, p, id) : calc.sabeMagia(world, p, id); } // nó da linhagem comprado
   function ehMilagre(id) { return !!(G.milagres && G.milagres.lista[id]); }
   function defMagia(id) { return G.magias.lista[id] || (G.milagres && G.milagres.lista[id]); }
   function ehCura(id) { var t = defMagia(id).tipo; return t === 'cura' || t === 'bencao'; } // positivas: dois acessos
   function cliquePadrao(id) { return st.magias.clique[id] === 'si' ? 'si' : 'alvo'; }
   function magiaHud(p) {
-    var on = !!(st.magias && st.magias.on), L = G.magias.lista, MI = (G.milagres || {}).lista || {}, ids = on ? st.magias.barra : [], lim = on && st.magias.limite, sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0);
+    var on = !!(st.magias && st.magias.on), L = G.magias.lista, MI = (G.milagres || {}).lista || {}, ids = on ? st.magias.barra : [], lim = on && st.magias.limite;
+    var sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0) + '|' + ids.map(function (k) { return sabeAlgo(p, k) ? 1 : 0; }).join('');
     if (on !== magiaOn || sig !== magiaSig) {
       magiaOn = on; magiaSig = sig; $('magias').hidden = !on;
       if (!on) { saiAlvo(); fechaCfgMagia(); }
       $('magias').innerHTML = on ? ids.map(function (id, i) {
         var d = defMagia(id), mil = ehMilagre(id);
         var dica = ehCura(id) ? (cliquePadrao(id) === 'alvo' ? ' Um clique: escolher em quem; dois cliques: em você.' : ' Um clique: em você; dois cliques: escolher em quem.') : '';
-        return '<button type="button"' + (mil ? ' class="milagre"' : '') + ' data-magia="' + id + '" title="' + esc(d.name + ' (' + (i + 1) + '): ' + d.desc + (mil ? ' Chance pela Fé.' : '') + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(d.name.split(' ')[0]) + '<i></i></button>';
+        var sabe = sabeAlgo(p, id), cls = (mil ? 'milagre' : '') + (sabe ? '' : ' bloq');
+        return '<button type="button"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + ' data-magia="' + id + '" title="' + esc(d.name + ' (' + (i + 1) + '): ' + d.desc + (mil && sabe ? ' Chance pela Fé.' : '') + (sabe ? '' : ' Ainda não aprendido: compre na Linhagem.') + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(d.name.split(' ')[0]) + '<i></i></button>';
       }).join('') + (ids.length ? '' : '<button type="button" data-magia-cfg title="A barra rápida está vazia: escolha as magias">+ Magias</button>') : '';
       marcaBarra();
     }
@@ -907,10 +990,10 @@
     $('mana-bar').style.width = Math.max(0, mana / mm * 100) + '%'; $('mana-t').textContent = Math.floor(mana) + ' / ' + mm + ' de mana';
     Array.prototype.forEach.call($('magias').children, function (b) {
       var id = b.dataset.magia; if (!id) { return; }
-      if (MI[id]) { var mc = p.milCd[id] || 0; b.querySelector('i').style.height = mc / MI[id].espera * 100 + '%'; b.classList.toggle('sem', mc > 0); return; }
+      if (MI[id]) { var mc = p.milCd[id] || 0; b.querySelector('i').style.height = mc / MI[id].espera * 100 + '%'; b.classList.toggle('sem', mc > 0 || !calc.sabeMilagre(world, p, id)); return; }
       var d = L[id], cd = lim !== 'mana' ? (p.magCd[id] || 0) : 0;
       b.querySelector('i').style.height = cd / d.espera * 100 + '%';
-      b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana));
+      b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana) || !calc.sabeMagia(world, p, id));
     });
   }
   function usaMagia(i) { if (st && st.magias.on) { aperta(st.magias.barra[i]); } }
@@ -1821,15 +1904,17 @@
           '<div class="bar"><i style="width:' + (m.falta ? Math.min(100, m.tem / (m.tem + m.falta) * 100) : 100) + '%"></i></div>' +
           '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' usos para o próximo nível' : 'Proficiência completa') + '</p>' +
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + (st.magias.barra.indexOf(id) >= 0) + '">' + (st.magias.barra.indexOf(id) >= 0 ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
+          (calc.sabeMagia(world, p, id) ? '' : '<p class="hint mst-bloq">Ainda não aprendida: compre o nó ' + esc(G.magias.lista[id].name) + ' na Linhagem.</p>') +
           '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
     } else if (tela.mil) { // milagre: sem maestria, só a Fé decide
       var chm = calc.chanceMilagre(world, p);
       body = [tela.mil].map(function (id) {
         var d = G.milagres.lista[id];
-        var naBarra = st.magias.barra.indexOf(id) >= 0;
+        var naBarra = st.magias.barra.indexOf(id) >= 0, sabe = calc.sabeMilagre(world, p, id);
         return '<div class="mst-mag"><p class="hint">' + esc(d.desc) + '</p>' +
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + naBarra + '">' + (naBarra ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
+          (sabe ? '' : '<p class="hint mst-bloq">Ainda não aprendido: compre o nó ' + esc(d.name) + ' na Linhagem.</p>') +
           '<ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo' + (d.tipo === 'apagar' ? ', vezes o multiplicador da criatura e a diferença de nível (mais abaixo de você, mais fácil):' : '')) + '</li>' +
           (d.tipo === 'apagar' ? chancesMilagre(p) : '') + '<li>' + esc('Cada tentativa esgota: espera de ' + d.espera + ' s') + '</li></ul></div>';
       }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">Os milagres ainda são de teste: ligue as magias no modo desenvolvedor.</p>');
@@ -1941,6 +2026,8 @@
       desc = '<b>' + esc(n.n || (n.ef ? Object.keys(n.ef).map(function (e) { return effText(e, n.ef[e]); })[0] : 'Nó')) + '</b>' +
         '<small>' + tipo + '</small>' + // a linhagem do nó não aparece: o jogador descobre pelo que compra
         (n.d ? '<p class="lin-hab">' + esc(n.d) + '</p>' : '') + // habilidade: só a descrição, o efeito vem depois
+        (n.milagre && G.milagres && G.milagres.lista[n.milagre] ? '<p class="hint">' + (bought ? 'Milagre aprendido: está na barra de magias.' : 'Comprar libera este milagre na barra de magias.') + '</p>' : '') +
+        (n.magia && G.magias.lista[n.magia] ? '<p class="hint">' + (bought ? 'Magia aprendida: está na barra de magias.' : 'Comprar libera esta magia na barra de magias.') + '</p>' : '') +
         (efs ? '<ul class="pop-lines">' + efs + '</ul>' : n.t === 'h' ? '' : '<p class="hint">' + (n.t === 's' ? 'Todo personagem começa aqui: compre para fora, encostando no que já tem.' : 'Sem efeito.') + '</p>') +
         (n.t === 's' ? '' : '<p class="hint">' + (bought ? 'Comprado (pagou ' + p.lin[linSel] + ').' : why || 'Custa ' + custo + (custo === 1 ? ' ponto.' : ' pontos.')) + '</p>');
       acao = n.t === 's' ? '' : (bought ? '<button type="button" data-lin="devolve"' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' disabled') + '>Devolver</button>' + (calc.linhagem.podeDevolver(world, p, linSel) ? '' : ' <span class="hint">Outros nós dependem dele.</span>') :
@@ -2548,6 +2635,21 @@
       '<path d="' + h + '" fill="' + head + '" ' + K + ' stroke-width="1.8" stroke-linejoin="round"/>' + (two ? '<path d="' + m + '" fill="' + head + '" ' + K + ' stroke-width="1.8" stroke-linejoin="round"/>' : '') +
       '<rect x="21.4" y="7" width="5.2" height="12" rx="1" fill="#6d655c" ' + K + ' stroke-width="1.4"/>' + (big ? '<path d="M24 7 L24 1.5" ' + K + ' stroke-width="3" stroke-linecap="round"/><path d="M24 6.5 L24 2" stroke="#b9b4aa" stroke-width="1.3" stroke-linecap="round"/>' : '') + '</g>';
   }
+  function iHammer() { // martelo de guerra: cabo de freixo, cabeça em bloco com bico e anel de latão
+    return '<g transform="rotate(35 24 24)"><rect x="22.4" y="6" width="3.2" height="39" rx="1.3" fill="#8a5428" ' + K + ' stroke-width="1.6"/>' +
+      '<path d="M23.2 30 V43" stroke="#c78d4e" stroke-width="0.9"/><path d="M22.4 21 H25.6 M22.4 24 H25.6 M22.4 27 H25.6" stroke="#2b1709" stroke-width="1.2"/>' +
+      '<path d="M25.6 9.5 H33 L40 12.5 L33 15.5 H25.6 Z" fill="#7e8389" ' + K + ' stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<rect x="9" y="5" width="13.4" height="15" rx="1.2" fill="#a2a7ab" ' + K + ' stroke-width="1.8"/>' +
+      '<path d="M12 5.5 V19.5 M15.5 5.5 V19.5" stroke="#5d6167" stroke-width="0.9"/>' +
+      '<rect x="21.4" y="5" width="5.2" height="15" rx="1" fill="#cfae58" ' + K + ' stroke-width="1.4"/></g>';
+  }
+  function iScepter() { // cetro de flanges: haste de ferro, punho de couro, flanges de aço e pomo de latão com um rubi
+    return '<g transform="rotate(35 24 24)"><rect x="22.6" y="12" width="2.8" height="31" rx="1.2" fill="#7e8389" ' + K + ' stroke-width="1.5"/>' +
+      '<rect x="22" y="32" width="4" height="9" rx="1" fill="#5a341a" ' + K + ' stroke-width="1.2"/><circle cx="24" cy="44" r="2.4" fill="#cfae58" ' + K + ' stroke-width="1.2"/>' +
+      '<path d="M22.6 8 L14 10 L14 19 L22.6 21 Z M25.4 8 L34 10 L34 19 L25.4 21 Z" fill="#bac1c6" ' + K + ' stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<rect x="21.6" y="7" width="4.8" height="15" rx="1" fill="#dfe4e6" ' + K + ' stroke-width="1.4"/>' +
+      '<circle cx="24" cy="4.4" r="3.4" fill="#cfae58" ' + K + ' stroke-width="1.4"/><circle cx="24" cy="4.4" r="1.6" fill="#c83a44"/></g>';
+  }
   function iBow(long) {
     var arc = long ? 'M15 3 C33 13 33 35 15 45' : 'M16 9 C29 13 31 21 27 24 C31 27 29 35 16 39';
     var top = long ? [15, 3] : [16, 9], bot = long ? [15, 45] : [16, 39];
@@ -2579,6 +2681,8 @@
   ITEM_ICONS.machado_trabalho = iAxe('#9a948a', false, false);
   ITEM_ICONS.machado_guerra = iAxe('#d6d1c4', false, true);
   ITEM_ICONS.machado_duas_faces = iAxe('#d6d1c4', true, true);
+  ITEM_ICONS.martelo_guerra = iHammer();
+  ITEM_ICONS.cetro = iScepter();
   ITEM_ICONS.arco_curto = iBow(false);
   ITEM_ICONS.arco_longo = iBow(true);
   ITEM_ICONS.flecha = [[-6, 0], [0, 0], [6, 0]].map(function (o) {

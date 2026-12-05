@@ -503,6 +503,10 @@
         var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], c0 = C.chanceMilagre(world, p);
         confere(/ainda não existem/.test(sim.milagre(st, 'apagar')), 'saiu desligado');
         st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id };
+        // os milagres vêm da linhagem: sem o nó comprado, não saem nem esgotam
+        confere(C.noDoMilagre(world, 'bencao') === 'h4_0' && C.noDoMilagre(world, 'apagar') === 'h4_6', 'nós: ' + [C.noDoMilagre(world, 'bencao'), C.noDoMilagre(world, 'apagar')]);
+        confere(/não aprendeu/.test(sim.milagre(st, 'apagar')) && !p.milCd.apagar && m.alive, 'saiu sem o nó');
+        p.lin.h4_0 = 1; p.lin.h4_6 = 1; confere(C.sabeMilagre(world, p, 'apagar') && C.sabeMilagre(world, p, 'bencao'), 'não aprendeu com o nó');
         confere(Math.abs(c0 - 0.05) < 1e-9, 'base ' + c0); p.attr.fe = 1; confere(Math.abs(C.chanceMilagre(world, p) - 0.0525) < 1e-9, 'fé 1: ' + C.chanceMilagre(world, p));
         p.attr.fe = 5; confere(Math.abs(C.chanceMilagre(world, p) - 0.05 * Math.pow(1.05, 5)) < 1e-9, 'fé 5: ' + C.chanceMilagre(world, p));
         p.attr.fe = 1000; confere(sim.milagre(st, 'apagar') === '' && !m.alive && p.milCd.apagar === 60, 'apagar');
@@ -516,6 +520,10 @@
         var st = novo(), p = st.player, m = st.mobs.filter(function (x) { return x.alive; })[0], M = world.game.magias;
         confere(/ainda não existem/.test(sim.lanca(st, 'bola_de_fogo')), 'saiu desligada');
         st.magias.on = true; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; m.hp = 1e6;
+        // as magias vêm da linhagem: sem o nó comprado, não saem nem gastam
+        confere(C.noDaMagia(world, 'revitalizar') === 'h2_0' && C.noDaMagia(world, 'bola_de_fogo') === 'h2_1', 'nós das magias');
+        confere(/não aprendeu/.test(sim.lanca(st, 'bola_de_fogo')) && !p.prof.bola_de_fogo, 'saiu sem o nó');
+        p.lin.h2_0 = 1; p.lin.h2_1 = 1;
         confere(st.magias.limite === 'mana', 'o limite de fábrica é ' + st.magias.limite);
         confere(sim.lanca(st, 'bola_de_fogo') === '' && p.mana === M.mana.base - 8 && p.prof.bola_de_fogo === 1, 'mana ' + p.mana);
         p.mana = 2; confere(/Mana/.test(sim.lanca(st, 'bola_de_fogo')) && p.prof.bola_de_fogo === 1, 'sem mana e saiu');
@@ -538,7 +546,7 @@
         confere(Math.abs(C.chanceMilagre(world, p, 'lobo') - antes * 2 * 10) < 1e-9, 'lobo 20 abaixo: ' + C.chanceMilagre(world, p, 'lobo')); p.lv = 1;
         confere(C.nivelBicho(G.monsters.coelho) === 1 && C.nivelBicho(G.monsters.lobo) === 2 && C.nivelBicho(G.monsters.troll) === 5, 'níveis');
         p.attr.fe = 2; confere(C.chanceMilagre(world, p, 'coelho') > 0.175, 'a Fé não somou'); p.attr.fe = 0;
-        st.magias.on = true;
+        st.magias.on = true; p.lin.h4_6 = 1;
         var m = st.mobs.filter(function (x) { return x.alive && x.kind === 'coelho'; })[0], vivos = 0, n = 2000;
         for (var i = 0; i < n; i++) { m.alive = true; m.hp = G.monsters.coelho.hp; p.x = m.x + 2; p.z = m.z; p.action = { type: 'attack', id: m.id }; p.milCd = {}; p.lv = 1; p.xp = 0; sim.milagre(st, 'apagar'); if (m.alive) { vivos++; confere(m.hp === G.monsters.coelho.hp, 'falhou e tirou vida'); } }
         confere(Math.abs(1 - vivos / n - 0.175) < 0.03, 'apagou ' + (1 - vivos / n));
@@ -546,7 +554,7 @@
       teste('cura com alvo escolhido: em si, num bicho ferido, recusa quem está cheio ou longe; barra rápida no save', function () {
         var st = novo(), p = st.player, G = world.game, m = st.mobs.filter(function (x) { return x.alive; })[0];
         confere(st.magias.barra.join() === Object.keys(G.magias.lista).concat(Object.keys(G.milagres.lista)).join() && typeof st.magias.clique === 'object', 'barra do jogo novo');
-        st.magias.on = true; p.prof.revitalizar = golpesAte(G.maestria.niveis); // nível alto: falha pouco
+        st.magias.on = true; p.lin.h4_0 = 1; p.lin.h4_6 = 1; p.lin.h2_0 = 1; p.lin.h2_1 = 1; p.prof.revitalizar = golpesAte(G.maestria.niveis); // nível alto: falha pouco
         confere(/cheia/.test(sim.lanca(st, 'revitalizar', 'si')), 'curou cheio');
         p.x = m.x + 2; p.z = m.z; m.hp = G.monsters[m.kind].hp;
         confere(/não precisa/.test(sim.lanca(st, 'revitalizar', m.id)), 'curou bicho cheio');

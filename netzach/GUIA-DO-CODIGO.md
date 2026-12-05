@@ -77,14 +77,17 @@ Supabase (painel → Table Editor → erros), com versão, aparelho e onde foi. 
 - **Jogador** (`player`): vida inicial e por nível (`hpBase`, `hpPerLv`), velocidade (`walkSpeed`), poção (`potionHeal`),
   XP por nível (`xpPerLevel`), pontos por nível (`pointsPerLevel`), itens e arma iniciais (`startItems`, `startEquip`).
 - **Itens** (`items`): nome, `price` (quanto o comerciante paga), `buy` (quanto a loja cobra). Armas: `dmg` [mínimo, máximo],
-  `reach` (alcance em metros). Roupas: `def` (defesa). `bonus` dá extras.
-- **Classes de arma** (`weaponClasses`): espada, machado, arco (arco usa flechas).
+  `reach` (alcance em metros). Roupas: `def` (defesa). `bonus` dá extras (`magiaDano` e `milagre` multiplicam: 1.15 = +15%;
+  os outros somam).
+- **Classes de arma** (`weaponClasses`): espada, machado, martelo, cetro, arco (arco usa flechas). Cada classe tem a sua maestria
+  e a sua carta no carrossel (`destino.categorias`, com o mesmo id). O cetro é a arma de quem conjura: dá `magiaDano` e `manaRegen`.
+  O golpe na tela de cada classe fica em `GOLPES`, em `js/view.js`.
 - **Qualidade e raridade** (`qualidade`, `raridade`, `maestria`): os nomes de cada nível (pelo gênero do item, `g` em `items`),
   a chance de a arma quebrar por golpe (`quebra`), a durabilidade da defesa (`dur`), o multiplicador dos modificadores
   (`mult`), o do preço (`preco`), a cor e os pesos do sorteio no saque. A maestria tem `niveis` por classe de arma (todos começam no 1; o 2 custa `golpes`, cada um
   `cresce` vezes o anterior; na macro o ataque vale `macro`); no último, tira `corte` da chance de quebrar e soma `critico` (`criticoMacro`
   com a macro) ao crítico. O ritmo de cada classe e o acerto do arco ficam em `weaponClasses`. Bicho com `prepara` para antes do golpe (a finta).
-- **Magias de teste** (`magias`): mana, espera, acerto e a lista; no milagre Apagar (`milagres`), a chance (base x Fé) vai vezes o multiplicador de milagres da criatura (`monsters.*.milagre`, 1 se faltar) e vezes a diferença entre o nível do jogador e o dela (`monsters.*.nivel`, `milagres.diferenca`; `chanceMilagre` e `fatorNivel`, em `js/sim.js`). Barra rápida (`st.magias.barra` e `clique`, em `js/ui.js`, perto de `magiaHud`): magias e milagres; um clique e dois cliques nos positivos (cura e bênção: modo alvo ou em si), botão direito configura; só com `st.magias.on` (Menu → Testes, no modo desenvolvedor). Contas em
+- **Magias de teste** (`magias`): mana, espera, acerto e a lista; no milagre Apagar (`milagres`), a chance (base x Fé) vai vezes o multiplicador de milagres da criatura (`monsters.*.milagre`, 1 se faltar) e vezes a diferença entre o nível do jogador e o dela (`monsters.*.nivel`, `milagres.diferenca`; `chanceMilagre` e `fatorNivel`, em `js/sim.js`). Magias e milagres saem só com o nó da Linhagem comprado (nó com `magia` ou `milagre`, `sabeMagia` e `sabeMilagre` em `js/sim.js`); as animações ficam em `animaMilagre`, `animaBola`, `animaCura` e `animaEm` (`js/ui.js`) e `#fx .anima` (`css/netzach.css`). Barra rápida (`st.magias.barra` e `clique`, em `js/ui.js`, perto de `magiaHud`): magias e milagres; um clique e dois cliques nos positivos (cura e bênção: modo alvo ou em si), botão direito configura; só com `st.magias.on` (Menu → Testes, no modo desenvolvedor). Contas em
   `js/sim.js`, `lanca`. A proficiência usa a escada da maestria. Um bicho deixa equipamento com `{ "equip": [itens], "chance" }` em `drops` (pode trazer pesos
   `qualidade` e `raridade`). Uma missão pode dar uma peça certa com `item~qualidade~raridade` em `reward.items`.
 - **Durabilidade e conserto** (`oficina`): o desgaste por golpe recebido, os tipos de casa cuja peça quebrada vai para a bolsa

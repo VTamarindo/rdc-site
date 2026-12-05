@@ -2272,6 +2272,7 @@ MAT.update({
     'teixo': ramp('2e140a', '4c2412', '6e381c', '8e5028', 'ad6a38', 'c8874e'),    # arco de teixo (cerne alaranjado)
     'corda_a': ramp('4a4436', '6e6650', '948a6e', 'b6ac8e', 'd2caae'),            # corda do arco, linho encerado
     'pena': ramp('3a3a36', '6a675e', '9a968a', 'c8c4b6', 'e6e2d6'),
+    'rubi': ramp('3a0a10', '6a1420', '9a2030', 'c83a44', 'f07a78'),               # a pedra do cetro
 })
 DITHER.update({'freixo': 0.4, 'teixo': 0.35})
 
@@ -2356,6 +2357,54 @@ def machado_duas_faces():
     f.crease([P(T + d * 9), P(T - d * 9)], .16)
     for t in range(68, 84, 4):                                 # tiras de couro enroladas sob a cabeça
         f.poly(box(hc + d * t, 1.6, 4.4), 'cinto', R=1.5, bias=.05 if t % 8 else -.08)
+    luva_no_cabo(f, hc, d, n)
+    return f
+
+
+def martelo_guerra():
+    """martelo de guerra: cabo de freixo com tiras de couro, cabeça de ferro em bloco com a face de bater
+    quadriculada (do lado -n, o que bate) e um bico curto do outro lado; anel de latão segurando a cabeça"""
+    f = Fig(160, 160, seed=94); d, n = ED, EN; H = np.array(EH); hc = H + d * 3
+    P, box = _cabo_machado(f, hc, 104, d, n, r=3.4)
+    T = hc + d * 96
+    _cabeca(f, T, d, n, [(10, 6), (10, -24), (12, -26), (12, -32), (-12, -32), (-12, -26), (-10, -24), (-10, 6)], 'ferro', .05, R=6)
+    _cabeca(f, T, d, n, [(9, 6), (5, 22), (1, 26), (-1, 26), (-5, 22), (-9, 6)], 'ferro', -.06, R=4)     # o bico
+    f.crease([P(T + d * 10 - n * 24), P(T - d * 10 - n * 24)], .16)                    # a face separada do corpo
+    for a in (-6, 0, 6):                                       # a face de bater, quadriculada
+        f.line([P(T + d * a - n * 25), P(T + d * a - n * 31.5)], 'ferro', .25)
+    for b in (-27, -30):
+        f.line([P(T + d * 11 + n * b), P(T - d * 11 + n * b)], 'ferro', .25)
+    f.line([P(T + d * 11 - n * 2), P(T + d * 11 - n * 20)], 'ferro', .9)               # brilho no alto do bloco
+    for a in (12, -12): f.poly(box(T + d * a, 1.6, 6), 'latao', R=1.5, bias=.05)       # o anel
+    for t in range(66, 86, 4):                                 # tiras de couro abaixo da cabeça
+        f.poly(box(hc + d * t, 1.6, 4.4), 'cinto', R=1.5, bias=.05 if t % 8 else -.08)
+    luva_no_cabo(f, hc, d, n)
+    return f
+
+
+def cetro():
+    """cetro de flanges: haste curta de ferro com punho de couro, cabeça de seis flanges de aço em volta de um miolo,
+    coroada por um pomo de latão com uma pedra vermelha; mais curto que o martelo"""
+    f = Fig(160, 160, seed=95); d, n = ED, EN; H = np.array(EH); hc = H + d * 3
+    P, box = _rot(d, n)
+    haste = f.m_cap(*P(hc - d * 16), *P(hc + d * 78), 3, 3)
+    f.soft(haste, .14); f.shape(haste, 'ferro', R=3, tex=.03, bias=.04)
+    f.line([P(hc + d * 20 + n * 1.5), P(hc + d * 74 + n * 1.5)], 'ferro', .85)          # brilho da haste
+    f.ell(*P(hc - d * 18), 5, 5, 'latao', R=4)                                         # pomo de baixo
+    for t in range(-12, 16, 3):                                # punho enrolado em couro
+        f.poly(box(hc + d * t, 1.3, 3.8), 'cinto', R=1.2, bias=.06 if t % 2 else -.06)
+    for t in (34, 52):                                         # anéis de latão na haste
+        f.poly(box(hc + d * t, 1.5, 4), 'latao', R=1.5, bias=.05)
+    T = hc + d * 90
+    f.poly(box(T, 13, 5), 'ferro', R=4, bias=-.04)                                     # o miolo
+    for s, k in ((1, .12), (-1, -.12)):                        # flanges: duas vistas de lado, uma de frente em cada metade
+        _cabeca(f, T, d, n, [(12, 4 * s), (9, 14 * s), (-3, 15 * s), (-13, 11 * s), (-13, 4 * s)], 'aco_af', k, R=3)
+        _fio(f, T, d, n, [(10, 13.5 * s), (-2, 14.6 * s), (-12, 11 * s)], 'aco_af', .95 if s > 0 else .7, larg=1)
+    _cabeca(f, T, d, n, [(13, 2), (13, -2), (-13, -2), (-13, 2)], 'aco_af', .2, R=2)    # a flange de frente
+    top = T + d * 17
+    f.ell(*P(top), 6, 6, 'latao', R=5, bias=.04)
+    f.ell(*P(top + d * 1 + n * 0.5), 3, 3, 'rubi', R=3, bias=.1)
+    f.px(*P(top + d * 2 + n * 2), 'latao', 1.0)
     luva_no_cabo(f, hc, d, n)
     return f
 
@@ -2800,6 +2849,7 @@ def SPRITES():
              ('espada', lambda: espada('aco')), ('espada_afiada', lambda: espada('aco_af')),
              ('espada_temperada', lambda: espada('aco_t')), ('espada_rastro', espada_rastro),
              ('machado_trabalho', machado_trabalho), ('machado_guerra', machado_guerra), ('machado_duas_faces', machado_duas_faces),
+             ('martelo_guerra', martelo_guerra), ('cetro', cetro),
              ('arco_curto', arco_curto), ('arco_curto_tenso', arco_curto_tenso), ('arco_longo', arco_longo), ('arco_longo_tenso', arco_longo_tenso),
              ('quadro_frente', quadro_frente), ('bau_frente', bau_frente), ('bau_tampa', bau_tampa), ('bau_couro', bau_couro), ('lenha_topo', lenha_topo),
              ('faz_velho', faz_velho), ('faz_forte', faz_forte), ('faz_gordo', faz_gordo), ('faz_jovem', faz_jovem), ('mulher_cesta', mulher_cesta),

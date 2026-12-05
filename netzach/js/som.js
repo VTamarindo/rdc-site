@@ -613,6 +613,8 @@
       estalo(t + 0.36, 1.2, 0.12, 'bandpass', 700, 1);
     }
   };
+  QUEBRA.martelo = QUEBRA.machado; // cabo de madeira e cabeça de ferro, como o machado
+  QUEBRA.cetro = QUEBRA.espada;    // todo de metal
   function quebra(tipo) { if (pronto()) { (QUEBRA[tipo] || QUEBRA.espada)(ctx.currentTime + 0.01); } }
   var focoT = 0;
   function foco() { var a = performance.now(); if (a - focoT < 45) { return; } focoT = a; toque([[1568, 0]], 'sine', 0.035, 0.07); }

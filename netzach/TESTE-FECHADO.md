@@ -68,6 +68,17 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   hoje só o veneno, e devolve a vida inteira). Sem meio-termo: ou acontece ou não.
 - **[decidido]** Falhar um milagre não tem efeito ruim: não conta como ataque, e o inimigo nem percebe.
 - **[decidido]** Milagres não têm maestria nem proficiência: só a Fé decide.
+- **[decidido]** (4/12) Os milagres vêm da Linhagem: a **Bênção divina** fica no começo da zona do Monge (no lugar do Punho Sagrado)
+  e o **Apagar** perto do fim (no lugar da Penitência). Sem o nó comprado, o milagre aparece com cadeado na barra e não sai.
+  (A escolha de quais habilidades do Monge sair é de Claude.)
+- **[decidido]** (4/12) No Apagar, a chance depende da diferença entre o nível do jogador e o da criatura: quase impossível
+  5 níveis acima, relativamente grande 20 abaixo. Números provisórios em `milagres.diferenca`.
+- **[decidido]** (4/12) As magias também vêm da Linhagem, as duas no começo da zona do Mago: **Revitalizar** no lugar do Dardo
+  Arcano e **Bola de fogo** no lugar da Lança de Fogo. Sem o nó comprado, a magia aparece com cadeado e não sai (nem a macro usa).
+  Animações: a Bola de fogo sai da mão, voa até o bicho e explode em brasas (se falha, se apaga numa fumaça no meio do caminho);
+  o Revitalizar, cruzes verdes subindo (em você, um brilho verde nas bordas da tela). (Desenho de Claude, provisório.)
+- **[decidido]** (4/12) Os dois milagres têm animação: a Bênção, coluna de luz dourada (em você, um brilho dourado na tela);
+  o Apagar, um clarão e um anel escuro que se fecha. (O desenho das animações é de Claude, provisório.)
 - **[decidido]** Cada tentativa, certa ou não, esgota e põe o milagre em espera (é um recurso extra, não algo com que se conte).
 - **[dúvida]** As esperas de 60 s (Apagar) e 120 s (Bênção) e o alcance de 10 do Apagar são **provisórios, de Claude**. Os ícones também (✕ e ☼).
 - Como testar: modo desenvolvedor → ligar as magias; teclas 1 e 2 são as magias, 3 e 4 os milagres. Os milagres aparecem na Maestria, na Fé.
