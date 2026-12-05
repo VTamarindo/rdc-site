@@ -2133,7 +2133,7 @@
       else if (DE_LADO[mb.kind]) { var fc = Math.sin(mb.face) * rx + Math.cos(mb.face) * rz; if (Math.abs(fc) > 0.05) { o.scale[0] = fc > 0 ? -1 : 1; } }
       o.scale[1] = mb.prep > 0 ? 0.86 : 1; // a finta: abaixa antes de dar o bote
       var f = self.flash[mb.id] || 0;
-      o.emissive = f > 0 ? [0.7, 0.05, 0.02] : [0, 0, 0];
+      o.emissive = f > 0 ? [0.7, 0.05, 0.02] : mb.prep > 0 ? [0.6, 0, 0] : [0, 0, 0]; // na finta, fica vermelho (aviso do bote)
       if (f > 0) { self.flash[mb.id] = f - dt; }
     });
     // a marca só aparece com a macro trabalhando ou como padrão; ao só caminhar ela some, e a área fica guardada

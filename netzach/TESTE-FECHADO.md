@@ -88,6 +88,10 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - Código: `data/game.json` (`attributes.magia`, `attributes.fe`, `milagres`), `js/sim.js` (`stats()` com `mult`, `chanceMilagre`, `milagre`)
   e `js/ui.js` (barra de magias, `renderMaestria`).
 
+### Finta e alcance do troll (ditos pelo autor em 5/12/2026)
+- **[decidido]** Na finta (o tempo em que o bicho arma o bote, `prepara`), ele fica vermelho, além de abaixar.
+- **[decidido]** O troll chega 20% mais perto para atacar: alcance de 2,1 para 1,68.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
