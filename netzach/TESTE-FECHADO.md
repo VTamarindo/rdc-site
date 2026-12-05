@@ -126,6 +126,9 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** O jogador só ataca quem está num cone à frente dele (`combat.cone`): bicho às costas ou do lado não leva golpe.
 - **[dúvida]** Números de Claude: o cone tem 60° para cada lado (120° no total); o tremor dura 0,3 s, com até 7 cm para cada lado.
 
+- **[decidido]** Alcance do golpe do troll aumentado de 2,1 para 2,5 m (5/12); ele continua chegando 20% mais perto (2 m) antes da finta.
+  **[dúvida]** O valor 2,5 (+20%) foi escolha de Claude: o usuário pediu para aumentar sem dizer quanto.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
