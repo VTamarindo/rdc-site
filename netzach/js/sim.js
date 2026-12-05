@@ -1036,13 +1036,19 @@
     var B = e.baile;
     if (!B || (B.t -= dt) < 1e-6) {
       // depois de andar ou recuar, para; depois de parar, anda
-      if (!B || B.fase === 'para') {
+      if (B && B.fase === 'para' && def.isca && rnd(st) < def.isca) {
+        B = { fase: 'isca', t: 1.4, d0: d }; // isca: afasta-se devagar, de olho no jogador
+      } else if (!B || B.fase === 'para') {
         B = { fase: 'anda', t: (rnd(st) < 0.5 ? 2 : 3) * 0.2, lado: rnd(st) < 0.5 ? -1 : 1, r: def.reach + 0.8 + rnd(st) * 1.6, v: 0.5 + rnd(st) * 0.3 };
       } else { B = { fase: 'para', t: 0.4 + Math.floor(rnd(st) * 3) * 0.2 }; }
       e.baile = B;
     }
     var a = Math.atan2(e.x - p.x, e.z - p.z);
-    if (B.fase === 'recua') {
+    if (B.fase === 'isca') {
+      // o bicho recua, então a distância só cai se o jogador vier atrás: aí ele volta de surpresa, sem esperar a recarga
+      if (d < B.d0 - 0.5) { e.atkCd = 0; e.baile = null; e.face = Math.atan2(p.x - e.x, p.z - e.z); return; }
+      this.passo(e, a, def.speed * 0.45 * dt, 0.15, CERCO);
+    } else if (B.fase === 'recua') {
       this.passo(e, a + B.desvio, def.speed * 0.8 * dt, 0.15, CERCO);
     } else if (B.fase === 'anda') {
       var q = a + B.lado * 0.8, tx = p.x + Math.sin(q) * B.r, tz = p.z + Math.cos(q) * B.r, dd = dist(e.x, e.z, tx, tz);

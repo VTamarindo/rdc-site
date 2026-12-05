@@ -93,6 +93,11 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** O troll chega 20% mais perto antes de atacar, mas o alcance continua 2,1 (`chega` 0,8 em `fauna.troll`).
   Esses 20% são a **janela de esquiva**: durante a finta, quem sair do alcance escapa do golpe.
   Para dar tempo de reagir, a finta do troll passou de 0,18 s para 0,4 s (`prepara`).
+- **[decidido]** Troll: +15% de dano (8–12 para 9,2–13,8) e +30% na recarga do ataque (3 s para 3,9 s).
+- **[decidido]** Troll errático: entre um golpe e outro, às vezes se afasta devagar de propósito; se o jogador vier atrás, ele volta de
+  surpresa sem esperar a recarga (a finta vermelha continua, então ainda dá para esquivar). `isca` em `monsters.troll`.
+- **[dúvida]** Números da isca, de Claude: 35% de chance a cada pausa, recua por 1,4 s a 45% da velocidade, e o bote vem quando o jogador
+  encurta 0,5 da distância.
 
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.

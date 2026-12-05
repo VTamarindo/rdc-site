@@ -444,14 +444,14 @@
           conta(c[0]).forEach(function (x, i) { confere(Math.abs(x - c[1][i]) < 0.03, 'nível ' + c[0] + ': ' + x + ' em vez de ' + c[1][i]); });
         });
       });
-      teste('bichos bravos: um golpe a cada 3 s, parado na finta, e quem sai do alcance escapa', function () {
+      teste('bichos bravos: um golpe a cada interval, parado na finta, e quem sai do alcance escapa', function () {
         ['lobo', 'escorpiao', 'serpente', 'troll'].forEach(function (k) {
           function novoBicho() { var st = novo(), m = st.mobs.filter(function (x) { return x.kind === k; })[0]; st.mobs = [m]; st.player.x = m.x + 0.9; st.player.inv.pocao = 0; st.player.z = m.z; st.player.hp = 1e6; m.fight = true; return { st: st, m: m, p: st.player }; }
           var L = novoBicho(), t = [], em = sim.emit, i;
           sim.emit = function (s, e) { if (e.type === 'hit' && e.who === 'player') { t.push(s.t); } };
           sim.tick(L.st); confere(L.m.atkCd > 2.5 && L.p.atkCd > 3.5, k + ' começou com a barra cheia: ' + L.m.atkCd + ', ' + L.p.atkCd);
           try { for (i = 0; i < 200; i++) { L.p.hp = 1e6; L.p.poison = null; sim.tick(L.st); } } finally { sim.emit = em; }
-          confere(t.length >= 11 && t.length <= 14, k + ': golpes em 40 s: ' + t.length);
+          var esp = 40 / world.game.monsters[k].interval; confere(t.length >= esp * 0.75 && t.length <= esp * 1.05, k + ': golpes em 40 s: ' + t.length); // o troll também recua de isca
           L = novoBicho(); for (i = 0; i < 100 && !(L.m.prep > 0); i++) { sim.tick(L.st); }
           confere(L.m.prep > 0, k + ' não armou o golpe');
           L.p.poison = null; var x = L.m.x, hp = L.p.hp, esq = 0; L.p.x = L.m.x + 5; sim.emit = function (s, e) { if (e.type === 'esquiva') { esq++; } };
