@@ -121,6 +121,11 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 ### Ícone de ataque no lugar da barra (5/12/2026)
 - **[decidido]** Saiu a barra de combate do meio da tela. No lugar, um ícone circular embaixo, no centro, com uma espada de ponta, riscos de movimento saindo da lâmina: enche em preenchimento radial (como um relógio) até o próximo ataque; carregado, fica dourado, dá um lampejo e brilha pulsando.
 
+### Dano sem cor e cone de ataque (5/12/2026)
+- **[decidido]** Quem leva dano não pisca mais em vermelho: treme de um lado para o outro (0,3 s). O vermelho fica só para a finta, para não confundir quando os dois ataques saem juntos.
+- **[decidido]** O jogador só ataca quem está num cone à frente dele (`combat.cone`): bicho às costas ou do lado não leva golpe.
+- **[dúvida]** Números de Claude: o cone tem 60° para cada lado (120° no total); o tremor dura 0,3 s, com até 7 cm para cada lado.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.

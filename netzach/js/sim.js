@@ -1484,7 +1484,9 @@
       if (!m || !m.alive) { p.action = null; return; }
       var d = dist(p.x, p.z, m.x, m.z), s = stats(w, p);
       if (d > Math.max(14, s.reach + 4)) { p.action = null; return; }
-      if (d <= s.reach && p.atkCd <= 0 && (!s.ranged || w.los(p.x, p.z, m.x, m.z))) { this.swing(st, m); }
+      // cone (combat.cone, graus para cada lado): só ataca quem está à frente do personagem, não às costas nem do lado
+      var cone = w.game.combat.cone, naFrente = !cone || d < 0.3 || Math.cos(Math.atan2(m.x - p.x, m.z - p.z) - p.yaw) >= Math.cos(cone * Math.PI / 180);
+      if (d <= s.reach && p.atkCd <= 0 && naFrente && (!s.ranged || w.los(p.x, p.z, m.x, m.z))) { this.swing(st, m); }
     } else {
       p.action = null; // descanso/espera/viagem só existem dentro da macro
     }

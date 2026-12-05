@@ -463,6 +463,17 @@
         for (i = 0; i < N; i++) { p.hp = 1000; p.anda = true; p.x = m.x; p.z = m.z + 1; p.yaw = 0; sim.hitPlayer(st, m, D); if (p.hp < 1000) { acerta++; } }
         confere(Math.abs(acerta / N - D.costas) < 0.08, 'de costas acertou ' + acerta / N);
       });
+      teste('jogador: só ataca quem está no cone à frente dele', function () {
+        var st = novo(), m = st.mobs.filter(function (x) { return x.kind === 'troll'; })[0], p = st.player, cone = world.game.combat.cone, golpes = 0, em = sim.emit;
+        st.mobs = [m]; m.calm = 1e9; m.wait = 1e9; p.hp = 1e6;
+        sim.emit = function (q, e) { if (e.type === 'hit' && e.who !== 'player') { golpes++; } };
+        try {
+          [[0, true], [cone - 15, true], [cone + 20, false], [180, false]].forEach(function (c) {
+            golpes = 0; p.x = m.x; p.z = m.z - 1.2; p.yaw = c[0] * Math.PI / 180; p.atkCd = 0; p.luta = true; m.hp = 1e6; p.action = { type: 'attack', id: m.id };
+            sim.tick(st); confere((golpes > 0) === c[1], 'virado ' + c[0] + '°: golpes ' + golpes);
+          });
+        } finally { sim.emit = em; }
+      });
       teste('bichos bravos: um golpe a cada interval, parado na finta, e quem sai do alcance escapa', function () {
         ['lobo', 'escorpiao', 'serpente', 'troll'].forEach(function (k) {
           function novoBicho() { var st = novo(), m = st.mobs.filter(function (x) { return x.kind === k; })[0]; st.mobs = [m]; st.player.x = m.x + 0.9; st.player.inv.pocao = 0; st.player.z = m.z; st.player.hp = 1e6; m.fight = true; return { st: st, m: m, p: st.player }; }

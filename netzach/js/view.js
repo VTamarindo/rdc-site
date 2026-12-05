@@ -1913,11 +1913,16 @@
   View.prototype.walkerPos = function () {
     var o = {}; this.walkers.forEach(function (w) { o[w.d.id] = [w.o.pos[0], w.o.pos[2]]; }); return o;
   };
-  function piscar(self, o, id, dt) {
-    var f = self.flash[id] || 0;
-    o.emissive = f > 0 ? [0.7, 0.05, 0.02] : [0, 0, 0];
-    if (f > 0) { self.flash[id] = f - dt; }
+  // levou dano: treme de um lado para o outro (na horizontal da tela) por TREME s, cada vez menos. Sem mudar de cor, para não
+  // confundir com a finta, que deixa o bicho vermelho
+  var TREME = 0.3;
+  function tremer(self, o, id, dt) {
+    var f = self.flash[id] || 0; if (!(f > 0)) { return; }
+    self.flash[id] = f - dt;
+    var k = Math.sin((TREME - f) * 75) * 0.07 * f / TREME;
+    o.pos = [o.pos[0] - Math.cos(self.yaw) * k, o.pos[1], o.pos[2] + Math.sin(self.yaw) * k];
   }
+  function piscar(self, o, id, dt) { o.emissive = [0, 0, 0]; tremer(self, o, id, dt); }
   // quem anda segue a trilha; quem tem posto fica nele
   View.prototype.ambient = function (ms, st, prev, alpha, dt) {
     var self = this, seg = ms / 1000, rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw);
@@ -1927,11 +1932,11 @@
       // o tempo segurado não conta para a trilha: ao soltar, ele segue do mesmo ponto
       if (w.last !== null && self.held === d.id) { w.off += seg - w.last; }
       w.last = seg;
-      piscar(self, w.o, d.id, dt || 0);
       var s = (seg - w.off) * d.speed + d.phase * w.T.len, p = passoEm(w.T, s, d.side), ph = s * Math.PI / w.passo;
       var sway = Math.sin(ph) * 0.014;                         // o corpo pende para o lado do pé de apoio
       w.o.at(p[0] + rx * sway, Math.abs(Math.sin(ph)) * 0.035, p[1] + rz * sway);
       if (self.held === d.id) { self.paraDeFrente(w.o, dt); } else { self.animaPos(w.o, p[0], p[1], dt); } // parou para conversar: de frente
+      piscar(self, w.o, d.id, dt || 0);
     });
     Object.keys(this.npcO).forEach(function (id) {
       var o = self.npcO[id];
@@ -2033,7 +2038,7 @@
     this.aspect = wpx / hpx;
   };
   View.prototype.hit = function (id) {
-    this.flash[id] = 0.18;
+    this.flash[id] = TREME;
     var G = this.golpe || GOLPES.espada;
     if (!(this.swing >= 0) || this.swing > G.T * 0.6) { this.swing = 0; } // golpe (não reinicia no meio do movimento)
   };
@@ -2132,9 +2137,8 @@
       if (self.art.anims && self.art.anims[o.userData.img]) { self.anima(o, mb.face, moving, dt); } // desenhado no Aseprite
       else if (DE_LADO[mb.kind]) { var fc = Math.sin(mb.face) * rx + Math.cos(mb.face) * rz; if (Math.abs(fc) > 0.05) { o.scale[0] = fc > 0 ? -1 : 1; } }
       o.scale[1] = mb.prep > 0 ? 0.86 : 1; // a finta: abaixa antes de dar o bote
-      var f = self.flash[mb.id] || 0;
-      o.emissive = f > 0 ? [0.7, 0.05, 0.02] : mb.prep > 0 ? [0.6, 0, 0] : [0, 0, 0]; // na finta, fica vermelho (aviso do bote)
-      if (f > 0) { self.flash[mb.id] = f - dt; }
+      o.emissive = mb.prep > 0 ? [0.6, 0, 0] : [0, 0, 0]; // na finta, fica vermelho (aviso do bote)
+      tremer(self, o, mb.id, dt);
     });
     // a marca só aparece com a macro trabalhando ou como padrão; ao só caminhar ela some, e a área fica guardada
     var a = (p.mode === 'macro' && p.macro.on) || p.mapNav === 'macro' ? p.macro.area : null;

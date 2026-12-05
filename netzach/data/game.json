@@ -219,9 +219,9 @@
     "fe": { "name": "Fé", "desc": "Os milagres acontecem mais vezes: cada ponto soma 5% à chance que você já tem.", "mult": { "milagre": 1.05 } }
   },
   "combat": {
-    "_nota": "Todo combatente (jogador, bicho e, depois, aldeão hostil) usa o mesmo golpe: dano sorteado entre dmg[0] e dmg[1], vezes a postura de quem bate e a de quem apanha, vezes critMult se for crítico, e a armadura tira a fração def / (def + armorK). Mínimo de 1. investida: quando o bicho corre até o jogador para dar o golpe (a aproximação e a volta para o bote depois do baile), anda a speed dele vezes este número (1,15 = 15% mais rápido); o passeio, a fuga e o recuo depois do golpe ficam na velocidade de sempre.",
+    "_nota": "Todo combatente (jogador, bicho e, depois, aldeão hostil) usa o mesmo golpe: dano sorteado entre dmg[0] e dmg[1], vezes a postura de quem bate e a de quem apanha, vezes critMult se for crítico, e a armadura tira a fração def / (def + armorK). Mínimo de 1. investida: quando o bicho corre até o jogador para dar o golpe (a aproximação e a volta para o bote depois do baile), anda a speed dele vezes este número (1,15 = 15% mais rápido); o passeio, a fuga e o recuo depois do golpe ficam na velocidade de sempre. cone = o jogador só ataca quem está à frente dele, até cone graus para cada lado (60 = um cone de 120°).",
     "armorK": 20,
-    "investida": 1.15
+    "investida": 1.15, "cone": 60
   },
   "legacyWeapons": ["espada_ferro", "espada_aco", "espada_ostanita"],
   "qualidade": {
