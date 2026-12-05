@@ -98,6 +98,7 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** Troll errático (refeito em 5/12): depois de tentar um golpe, há 30% de chance de, entre 1 e 3 s depois, ele se
   afastar e ficar rondando longe, de um lado para o outro, e só voltar a engajar quando o ataque recarrega. Não é armadilha: ir atrás
   dele não dispara nada; a ideia é a imprevisibilidade e obrigar o jogador a ir atrás dele, baixando a guarda. `isca` em `monsters.troll`.
+- **[decidido]** Ao rondar, o troll fica parado no mínimo 2 s entre um movimento e outro (`pausa`; de 2 a 2,4 s).
 - **[dúvida]** Números de Claude: afasta-se por 1,2 a 2 s a 70% da velocidade dele; enquanto ronda longe, a perseguição não conta para desistir.
 - **[decidido]** Troll, arrancada: ao partir para cima do jogador, corre 20% mais rápido que ele por 3 s (era 10%); depois persegue mais 5 s e desiste.
   Depois de tentar um golpe (acertando ou não), o troll desacelera e só ganha nova arrancada quando o ataque recarrega.

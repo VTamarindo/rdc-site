@@ -1052,7 +1052,7 @@
       // depois de andar ou recuar, para; depois de parar, anda
       if (!B || B.fase === 'para') {
         B = { fase: 'anda', t: (rnd(st) < 0.5 ? 2 : 3) * 0.2, lado: rnd(st) < 0.5 ? -1 : 1, r: def.reach + 0.8 + rnd(st) * 1.6, v: 0.5 + rnd(st) * 0.3 };
-      } else { B = { fase: 'para', t: 0.4 + Math.floor(rnd(st) * 3) * 0.2 }; }
+      } else { B = { fase: 'para', t: (def.pausa || 0.4) + Math.floor(rnd(st) * 3) * 0.2 }; } // pausa: o mínimo parado entre um movimento e outro
       e.baile = B;
     }
     var a = Math.atan2(e.x - p.x, e.z - p.z);
