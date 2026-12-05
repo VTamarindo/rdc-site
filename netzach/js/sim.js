@@ -421,7 +421,7 @@
       player: {
         name: '', x: sp.x, z: sp.z, yaw: Math.PI, hp: G.player.hpBase, lv: 1, xp: 0, rep: 0,
         inv: JSON.parse(JSON.stringify(G.player.startItems)), stance: 'ofensiva',
-        equip: newEquip(G, G.player.startEquip), attr: newAttr(G), pts: 0, lin: {}, linExtra: 0, maestria: {}, prof: {}, mana: null, magCd: {}, milCd: {}, afiada: null, // prof: tentativas por magia; mana null = cheia; afiada: a pedra de amolar na arma da mão { arma, n golpes, mult } // pts: pontos de atributo ainda por gastar
+        equip: newEquip(G, G.player.startEquip), attr: newAttr(G), pts: 0, lin: {}, linExtra: 0, maestria: {}, prof: {}, mana: null, milCd: {}, afiada: null, // prof: tentativas por magia; mana null = cheia; afiada: a pedra de amolar na arma da mão { arma, n golpes, mult } // pts: pontos de atributo ainda por gastar
         potCd: 0, atkCd: 0, combatT: 99, action: null, goto: null,
         mode: 'manual', mapNav: 'caminhada', // mapNav: o que o clique no mapa faz por padrão ('caminhada' ou 'macro')
         macro: { area: null, on: false, phase: 'idle', stop: '', path: null, goal: null, repath: 0 }
@@ -430,7 +430,7 @@
       nodes: {}, mobs: [], farm: {},
       stats: { kills: 0, items: {}, potions: 0, xp: 0, retreats: 0, faints: 0 },
       quests: {}, qkills: {}, flags: {}, daily: { day: '', q: {} },
-      magias: { on: false, limite: G.magias.limite, v: 3, barra: keys(G.magias.lista).concat(keys(G.milagres.lista)), clique: {} }, // magias de teste (modo desenvolvedor); barra rápida: ver migrateGear
+      magias: { v: 4, barra: keys(G.magias.lista).concat(keys(G.milagres.lista)), clique: {} }, // barra rápida das magias e milagres: ver migrateGear
       saque: [], saqueDeixa: {}, // saque no chão e o que a macro deixa de pegar (ver deixaSaque)
       nomes: {}, // nomes[id]: nome de quem substituiu a pessoa (só em saves da época em que dava para atacar a vila)
       log: []
@@ -570,6 +570,11 @@
   function sabeMilagre(w, p, id) { return sabeNo(w, p, 'milagre', id); }
   function noDaMagia(w, id) { return noDe(w, 'magia', id); }
   function sabeMagia(w, p, id) { return sabeNo(w, p, 'magia', id); }
+  // aprendeu ao menos uma magia ou milagre (a barra e a mana aparecem)
+  function temMagia(w, p) {
+    var k; for (k in w.game.magias.lista) { if (sabeMagia(w, p, k)) { return true; } }
+    for (k in (w.game.milagres || {}).lista || {}) { if (sabeMilagre(w, p, k)) { return true; } } return false;
+  }
   function linZera(p) { for (var k in (p.lin || {})) { delete p.lin[k]; } }
   function linBonus(w, p) {
     var L = linD(w), b = {}; if (!L) { return b; }
@@ -1113,14 +1118,13 @@
     }
   };
 
-  // ---------- magias (teste, só no modo desenvolvedor) ----------
+  // ---------- magias (gastam só mana; vêm da Linhagem) ----------
   // o que impede a magia agora ('' = nada). O alvo vem de alvoMagia
   Sim.prototype.impedeMagia = function (st, id) {
-    var w = this.w, p = st.player, M = w.game.magias, d = M.lista[id], S = st.magias;
-    if (!d || !S || !S.on) { return 'As magias ainda não existem neste mundo.'; }
+    var w = this.w, p = st.player, d = w.game.magias.lista[id];
+    if (!d) { return 'Essa magia não existe.'; }
     if (!sabeMagia(w, p, id)) { return d.name + ': você ainda não aprendeu esta magia. Ela está na Linhagem, na janela Personagem.'; }
-    if (S.limite !== 'mana' && p.magCd[id] > 0) { return d.name + ': espere ' + fmtLeft(p.magCd[id]) + '.'; }
-    if (S.limite !== 'espera' && (typeof p.mana === 'number' ? p.mana : manaMax(w, p)) < d.mana) { return 'Mana insuficiente.'; }
+    if ((typeof p.mana === 'number' ? p.mana : manaMax(w, p)) < d.mana) { return 'Mana insuficiente.'; }
     return '';
   };
   // quem recebe: na magia de dano, o bicho marcado; sem marca, o que está lutando mais perto ou o que está à frente
@@ -1167,8 +1171,7 @@
     if (quem !== undefined && quem !== null) { var esc = this.alvoEscolhido(st, id, quem); if (!esc.alvo) { return esc.motivo; } alvo = esc.alvo; }
     else { alvo = this.alvoMagia(st, id); if (!alvo) { return d.tipo === 'cura' ? 'Você já está com a vida cheia.' : 'Nenhum alvo à vista.'; } }
     if (typeof p.mana !== 'number') { p.mana = manaMax(w, p); }
-    if (st.magias.limite !== 'espera') { p.mana -= d.mana; }
-    if (st.magias.limite !== 'mana') { p.magCd[id] = d.espera; }
+    p.mana -= d.mana;
     var f = sorteAcerto(st, M.acerto, proficiencia(w, p, id), M.fraco), lv = nivelMagia(w, p, id).lv, v = d.dmg || d.cura, n = 0;
     p.prof[id] = (p.prof[id] || 0) + treino(w, p);
     if (f) { n = Math.max(1, Math.round(entre(v, rnd(st)) * f * (d.tipo === 'dano' ? 1 - armorCut(w, mobStats(G.monsters[alvo.kind]).def) : 1))); }
@@ -1189,7 +1192,7 @@
   // Falhar não tem efeito ruim: não conta como ataque, e o inimigo nem percebe.
   Sim.prototype.impedeMilagre = function (st, id) {
     var p = st.player, M = this.w.game.milagres, d = M && M.lista[id];
-    if (!d || !st.magias || !st.magias.on) { return 'Os milagres ainda não existem neste mundo.'; }
+    if (!d) { return 'Esse milagre não existe.'; }
     if (!sabeMilagre(this.w, p, id)) { return d.name + ': você ainda não aprendeu este milagre. Ele está na Linhagem, na janela Personagem.'; }
     if (p.milCd[id] > 0) { return d.name + ': você ainda está esgotado. Espere ' + fmtLeft(p.milCd[id]) + '.'; }
     return '';
@@ -1315,8 +1318,8 @@
           break;
         case 'hp_below': if (hpPct < r.val) { return { act: 'retreat_rest' }; } break;
         case 'bag_full': if (bagCount(w, p) >= bagCap(w, p)) { return { act: 'retreat_stop' }; } break;
-        case 'magia_cura': if (st.magias && st.magias.on && hpPct < r.val && !this.impedeMagia(st, def.magia)) { return { act: 'magia', id: def.magia }; } break;
-        case 'magia_ataque': if (st.magias && st.magias.on && !this.impedeMagia(st, def.magia) && this.alvoMagia(st, def.magia)) { return { act: 'magia', id: def.magia }; } break;
+        case 'magia_cura': if (hpPct < r.val && !this.impedeMagia(st, def.magia)) { return { act: 'magia', id: def.magia }; } break;
+        case 'magia_ataque': if (!this.impedeMagia(st, def.magia) && this.alvoMagia(st, def.magia)) { return { act: 'magia', id: def.magia }; } break;
         case 'mob_in_area': {
           var cur = p.action && p.action.type === 'attack' ? this.mobById(st, p.action.id) : null;
           var mob = (cur && cur.alive) ? cur : this.nearestMob(st);
@@ -1567,10 +1570,9 @@
     var luta = !!(p.action && p.action.type === 'attack') || st.mobs.some(function (m) { return m.alive && m.fight && !G.monsters[m.kind].flee && dist(m.x, m.z, p.x, p.z) < 16; });
     if (luta && !p.luta) { p.atkMax = stats(w, p).interval; p.atkCd = Math.max(p.atkCd, p.atkMax); }
     p.luta = luta;
-    if (st.magias && st.magias.on) {
+    if (temMagia(w, p)) { // mana e espera só correm para quem já aprendeu alguma magia ou milagre
       var mm = manaMax(w, p); p.mana = Math.min(mm, (typeof p.mana === 'number' ? p.mana : mm) + G.magias.mana.porSeg * stats(w, p).manaRegen * dt);
       for (var ml in p.milCd) { if (p.milCd[ml] > 0) { p.milCd[ml] = Math.max(0, p.milCd[ml] - dt); } }
-      for (var mg in p.magCd) { if (p.magCd[mg] > 0) { p.magCd[mg] = Math.max(0, p.magCd[mg] - dt); } }
     }
     if (p.poison) { // envenenado não se recupera sozinho
       p.hp -= p.poison.dps * dt; p.poison.t -= dt; p.combatT = 0;
@@ -1986,11 +1988,11 @@
     if (!p.maestria || typeof p.maestria !== 'object') { p.maestria = {}; } // maestria: usos por classe de arma
     if (p.afiada === undefined) { p.afiada = null; }
     if (!p.prof || typeof p.prof !== 'object') { p.prof = {}; } // tentativas por magia
-    if (!p.magCd || typeof p.magCd !== 'object') { p.magCd = {}; }
+    delete p.magCd; // as magias não têm mais espera
     if (!p.milCd || typeof p.milCd !== 'object') { p.milCd = {}; } // espera dos milagres
     if (p.mana === undefined) { p.mana = null; }
     if (!st.magias || typeof st.magias !== 'object') { st.magias = { on: false }; }
-    if (st.magias.v !== 3) { st.magias.v = 3; st.magias.limite = G.magias.limite; } // decidido: as magias gastam só mana
+    delete st.magias.on; delete st.magias.limite; st.magias.v = 4; // decidido: sem magias de teste; as magias gastam só mana e vêm da Linhagem
     // barra rápida: quais magias e milagres aparecem, em ordem (as teclas 1 a 9 seguem esta ordem), e o que o clique faz nos positivos ('alvo' ou 'si')
     if (!Array.isArray(st.magias.barra)) { st.magias.barra = keys(G.magias.lista).concat(keys(G.milagres.lista)); }
     st.magias.barra = st.magias.barra.filter(function (id, i, a) { return (G.magias.lista[id] || G.milagres.lista[id]) && a.indexOf(id) === i; });
@@ -2082,6 +2084,6 @@
   NZ.newState = newState;
   NZ.calc = { maxHp: maxHp, stats: stats, mobStats: mobStats, armorCut: armorCut, bagCount: bagCount, bagCap: bagCap, buyPrice: buyPrice, sellPrice: sellPrice,
     perseguido: perseguido, potionHeal: potionHeal, gatherSec: gatherSec, ehPeca: ehPeca, variante: variante, varId: varId, registraVariantes: registraVariantes,
-    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, sabeMilagre: sabeMilagre, noDoMilagre: noDoMilagre, sabeMagia: sabeMagia, noDaMagia: noDaMagia, nivelBicho: nivelBicho, fatorNivel: fatorNivel, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
+    novaPeca: novaPeca, maestria: maestria, nivelMaestria: nivelMaestria, custoMaestria: custoMaestria, efeitoMaestria: efeitoMaestria, critMaestria: critMaestria, ritmo: ritmo, chances: chances, nivelMagia: nivelMagia, proficiencia: proficiencia, chanceMilagre: chanceMilagre, sabeMilagre: sabeMilagre, noDoMilagre: noDoMilagre, sabeMagia: sabeMagia, noDaMagia: noDaMagia, temMagia: temMagia, nivelBicho: nivelBicho, fatorNivel: fatorNivel, manaMax: manaMax, chanceQuebra: chanceQuebra, ehDefesa: ehDefesa, durabilidade: durabilidade, custoConserto: custoConserto, inteira: inteira, pecaId: pecaId, keys: keys, dist: dist, nodePoint: nodePoint, nodeDist: nodeDist, fmtLeft: fmtLeft,
     linhagem: { pontos: linPontos, custo: linCusto, pode: linPode, compra: linCompra, podeDevolver: linPodeDevolver, devolve: linDevolve, zera: linZera, bonus: linBonus, inicio: linInicio, afinidade: linAfinidade, tem: linTem } };
 })(window.NZ = window.NZ || {});

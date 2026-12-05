@@ -959,7 +959,7 @@
     drawMap($('mini'), 150, false);
     if (openWin === 'w-map') { drawMap($('bigmap'), 560, true); mapUi(); }
   }
-  // ---------- magias de teste (modo desenvolvedor; js/sim.js, lanca) ----------
+  // ---------- magias e milagres (js/sim.js, lanca e milagre); aparecem ao comprar o nó na Linhagem ----------
   // barra rápida: st.magias.barra = quais magias e milagres aparecem e em que ordem (as teclas 1 a 9 seguem a ordem). Os positivos
   // (cura e bênção) têm dois acessos: um clique faz o padrão (st.magias.clique[id]: 'alvo' = modo alvo, 'si' = em si) e dois cliques
   // seguidos fazem o outro. Botão direito (ou segurar, no toque) no botão abre a configuração. No modo alvo, o clique na tela escolhe
@@ -971,35 +971,34 @@
   function ehCura(id) { var t = defMagia(id).tipo; return t === 'cura' || t === 'bencao'; } // positivas: dois acessos
   function cliquePadrao(id) { return st.magias.clique[id] === 'si' ? 'si' : 'alvo'; }
   function magiaHud(p) {
-    var on = !!(st.magias && st.magias.on), L = G.magias.lista, MI = (G.milagres || {}).lista || {}, ids = on ? st.magias.barra : [], lim = on && st.magias.limite;
-    var sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0) + '|' + ids.map(function (k) { return sabeAlgo(p, k) ? 1 : 0; }).join('');
+    // na barra, só o que já foi aprendido (e está na barra rápida); sem nada aprendido, a barra e a mana somem
+    var on = calc.temMagia(world, p), L = G.magias.lista, MI = (G.milagres || {}).lista || {};
+    var ids = on ? st.magias.barra.filter(function (k) { return sabeAlgo(p, k); }) : [], temMana = Object.keys(L).some(function (k) { return calc.sabeMagia(world, p, k); });
+    var sig = ids.join() + '|' + JSON.stringify(on ? st.magias.clique : 0);
     if (on !== magiaOn || sig !== magiaSig) {
       magiaOn = on; magiaSig = sig; $('magias').hidden = !on;
       if (!on) { saiAlvo(); fechaCfgMagia(); }
       $('magias').innerHTML = on ? ids.map(function (id, i) {
         var d = defMagia(id), mil = ehMilagre(id);
         var dica = ehCura(id) ? (cliquePadrao(id) === 'alvo' ? ' Um clique: escolher em quem; dois cliques: em você.' : ' Um clique: em você; dois cliques: escolher em quem.') : '';
-        var sabe = sabeAlgo(p, id), cls = (mil ? 'milagre' : '') + (sabe ? '' : ' bloq');
-        return '<button type="button"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + ' data-magia="' + id + '" title="' + esc(d.name + ' (' + (i + 1) + '): ' + d.desc + (mil && sabe ? ' Chance pela Fé.' : '') + (sabe ? '' : ' Ainda não aprendido: compre na Linhagem.') + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(d.name.split(' ')[0]) + '<i></i></button>';
+        return '<button type="button"' + (mil ? ' class="milagre"' : '') + ' data-magia="' + id + '" title="' + esc(d.name + ' (' + (i + 1) + '): ' + d.desc + (mil ? ' Chance pela Fé.' : '') + dica + ' Botão direito: configurar.') + '"><b>' + MAGIA_ICO[id] + '</b>' + (i + 1) + ' · ' + esc(d.name.split(' ')[0]) + '<i></i></button>';
       }).join('') + (ids.length ? '' : '<button type="button" data-magia-cfg title="A barra rápida está vazia: escolha as magias">+ Magias</button>') : '';
       marcaBarra();
     }
-    $('mana').hidden = !on || lim === 'espera';
+    $('mana').hidden = !temMana;
     if (!on) { return; }
     var mm = calc.manaMax(world, p), mana = typeof p.mana === 'number' ? p.mana : mm;
     $('mana-bar').style.width = Math.max(0, mana / mm * 100) + '%'; $('mana-t').textContent = Math.floor(mana) + ' / ' + mm + ' de mana';
     Array.prototype.forEach.call($('magias').children, function (b) {
       var id = b.dataset.magia; if (!id) { return; }
-      if (MI[id]) { var mc = p.milCd[id] || 0; b.querySelector('i').style.height = mc / MI[id].espera * 100 + '%'; b.classList.toggle('sem', mc > 0 || !calc.sabeMilagre(world, p, id)); return; }
-      var d = L[id], cd = lim !== 'mana' ? (p.magCd[id] || 0) : 0;
-      b.querySelector('i').style.height = cd / d.espera * 100 + '%';
-      b.classList.toggle('sem', cd > 0 || (lim !== 'espera' && mana < d.mana) || !calc.sabeMagia(world, p, id));
+      if (MI[id]) { var mc = p.milCd[id] || 0; b.querySelector('i').style.height = mc / MI[id].espera * 100 + '%'; b.classList.toggle('sem', mc > 0); return; }
+      b.classList.toggle('sem', mana < L[id].mana); // magia: só a mana
     });
   }
-  function usaMagia(i) { if (st && st.magias.on) { aperta(st.magias.barra[i]); } }
+  function usaMagia(i) { if (st) { aperta(st.magias.barra.filter(function (k) { return sabeAlgo(st.player, k); })[i]); } } // a tecla segue os botões visíveis
   // um aperto no botão (ou na tecla): nas de cura espera DUPLO_MS para ver se vem o segundo
   function aperta(id) {
-    if (!id || !st || !st.magias.on || !defMagia(id)) { return; }
+    if (!id || !st || !defMagia(id)) { return; }
     if (!ehCura(id)) { saiAlvo(); lancaMagia(id); return; }
     if (cliqueT && cliqueId === id) { clearTimeout(cliqueT); cliqueT = null; cliqueId = null; acaoMagia(id, cliquePadrao(id) === 'si' ? 'alvo' : 'si'); return; }
     clearTimeout(cliqueT); cliqueId = id;
@@ -1032,7 +1031,8 @@
         '<p class="mc-s">Dois cliques seguidos: ' + (pd === 'alvo' ? 'em si' : 'modo alvo') + '.</p>';
     } else if (id) { h += '<p class="mc-t">' + esc(L[id].name) + '</p><p class="mc-s">Vai no alvo à frente (ou no que você está atacando).</p>'; }
     h += '<p class="mc-t">Na barra rápida</p>' + Object.keys(L).map(function (k) {
-      return '<button type="button" role="menuitemcheckbox" data-mc-barra="' + k + '" aria-checked="' + (st.magias.barra.indexOf(k) >= 0) + '">' + MAGIA_ICO[k] + ' ' + esc(L[k].name) + '</button>';
+      var sabe = sabeAlgo(st.player, k);
+      return '<button type="button" role="menuitemcheckbox" data-mc-barra="' + k + '" aria-checked="' + (st.magias.barra.indexOf(k) >= 0) + '"' + (sabe ? '' : ' disabled title="Ainda não aprendido: compre na Linhagem"') + '>' + MAGIA_ICO[k] + ' ' + esc(L[k].name) + (sabe ? '' : ' 🔒') + '</button>';
     }).join('') + '<button type="button" data-mc-fecha>Fechar</button>';
     el.innerHTML = h; el.hidden = false;
     var r = (perto || $('magias')).getBoundingClientRect();
@@ -1049,11 +1049,6 @@
   function chancesMilagre(p) {
     return Object.keys(G.monsters).filter(function (k) { return G.monsters[k] && G.monsters[k].hp; }).map(function (k) { return { k: k, c: calc.chanceMilagre(world, p, k) }; })
       .sort(function (a, b) { return b.c - a.c; }).map(function (o) { return '<li>' + esc('Apagar ' + G.monsters[o.k].name.toLowerCase() + ' (nível ' + calc.nivelBicho(G.monsters[o.k]) + '): ' + pct(o.c)) + '</li>'; }).join('');
-  }
-  function limiteTxt() { return { mana: 'mana', espera: 'espera', ambos: 'mana e espera' }[st.magias.limite]; }
-  function devTxt() {
-    document.querySelector('[data-dbg=magias]').textContent = 'Magias de teste: ' + (st && st.magias.on ? 'ligadas' : 'desligadas');
-    document.querySelector('[data-dbg=limite]').textContent = 'Magia limitada por: ' + (st ? limiteTxt() : 'mana');
   }
   function macroText(p) {
     var a = p.action, ph = p.macro.phase;
@@ -1761,7 +1756,7 @@
       var ch = calc.chances(G.weaponClasses[s.cls].acerto, calc.maestria(world, p, s.cls));
       rows.splice(3, 0, ['Acerto', pct(ch.cheio) + ' em cheio · ' + pct(ch.raspao) + ' de raspão (' + pct(G.weaponClasses[s.cls].fraco) + ' do dano) · ' + pct(ch.erra) + ' erra']);
     }
-    if (st.magias && st.magias.on) {
+    if (calc.temMagia(world, p)) {
       rows.push(['Proficiência', Object.keys(G.magias.lista).map(function (id) {
         var m = calc.nivelMagia(world, p, id), c = calc.chances(G.magias.acerto, calc.proficiencia(world, p, id));
         return G.magias.lista[id].name + ' nível ' + m.lv + ' (' + Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ', falha ' + pct(c.erra) + ')';
@@ -1895,6 +1890,14 @@
     });
     return T;
   }
+  // modo desenvolvedor: em cada carta, subir 1 nível daquela classe de arma ou magia (para sentir a progressão)
+  function botaoSobe(tipo, id, falta) { return devOn && falta ? '<button type="button" class="mst-dev" data-mst-sobe="' + tipo + ':' + id + '">+1 nível (teste)</button>' : ''; }
+  function sobeMaestria(chave) {
+    var q = chave.split(':'), p = st.player, m;
+    if (q[0] === 'arma') { m = calc.nivelMaestria(world, p, q[1]); p.maestria[q[1]] = (p.maestria[q[1]] || 0) + m.falta; toast(G.weaponClasses[q[1]].name + ': nível ' + calc.nivelMaestria(world, p, q[1]).lv, 1.6); }
+    else { m = calc.nivelMagia(world, p, q[1]); p.prof[q[1]] = (p.prof[q[1]] || 0) + m.falta; toast(G.magias.lista[q[1]].name + ': nível ' + calc.nivelMagia(world, p, q[1]).lv, 1.6); }
+    charSig = ''; renderChar();
+  }
   function mestCorpo(tela) {
     var p = st.player, M = G.maestria, c = tela.c, body;
     if (c.magias) { // magias: a proficiência é de cada magia (p.prof), com a mesma escada da maestria
@@ -1905,8 +1908,9 @@
           '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' usos para o próximo nível' : 'Proficiência completa') + '</p>' +
           '<button type="button" class="mst-barra" data-barra="' + id + '" aria-pressed="' + (st.magias.barra.indexOf(id) >= 0) + '">' + (st.magias.barra.indexOf(id) >= 0 ? 'Na barra rápida ✓' : 'Pôr na barra rápida') + '</button>' +
           (calc.sabeMagia(world, p, id) ? '' : '<p class="hint mst-bloq">Ainda não aprendida: compre o nó ' + esc(G.magias.lista[id].name) + ' na Linhagem.</p>') +
-          '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul></div>';
-      }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">As magias ainda são de teste: ligue-as no modo desenvolvedor.</p>');
+          '<ul><li>' + esc('Acerto: ' + pct(ch.cheio) + ' inteira · ' + pct(ch.raspao) + ' fraca (' + pct(G.magias.fraco) + ' do efeito) · ' + pct(ch.erra) + ' falha') + '</li></ul>' +
+          botaoSobe('magia', id, m.falta) + '</div>';
+      }).join('');
     } else if (tela.mil) { // milagre: sem maestria, só a Fé decide
       var chm = calc.chanceMilagre(world, p);
       body = [tela.mil].map(function (id) {
@@ -1917,7 +1921,7 @@
           (sabe ? '' : '<p class="hint mst-bloq">Ainda não aprendido: compre o nó ' + esc(d.name) + ' na Linhagem.</p>') +
           '<ul><li>' + esc('Chance: ' + pct(chm) + ' (pela Fé) · sem meio-termo' + (d.tipo === 'apagar' ? ', vezes o multiplicador da criatura e a diferença de nível (mais abaixo de você, mais fácil):' : '')) + '</li>' +
           (d.tipo === 'apagar' ? chancesMilagre(p) : '') + '<li>' + esc('Cada tentativa esgota: espera de ' + d.espera + ' s') + '</li></ul></div>';
-      }).join('') + (st.magias && st.magias.on ? '' : '<p class="hint">Os milagres ainda são de teste: ligue as magias no modo desenvolvedor.</p>');
+      }).join('');
     } else if (c.breve || !G.weaponClasses[c.id]) {
       body = '<div class="breve" aria-hidden="true">?</div><p class="hint">Em breve</p>';
     } else {
@@ -1929,7 +1933,7 @@
       body = '<p class="lv">Nível <b>' + m.lv + '</b> de ' + M.niveis + '</p>' +
         '<div class="bar"><i style="width:' + (m.falta ? Math.min(100, m.tem / (m.tem + m.falta) * 100) : 100) + '%"></i></div>' +
         '<p class="hint">' + (m.falta ? Math.floor(m.tem).toLocaleString('pt-BR') + ' de ' + (m.tem + m.falta).toLocaleString('pt-BR') + ' ataques para o próximo nível' : 'Maestria completa') + '</p>' +
-        '<ul>' + L.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+        '<ul>' + L.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' + botaoSobe('arma', c.id, m.falta);
     }
     return '<h3>' + esc(tela.nome) + '</h3><div class="fam">' + (tela.mil ? 'Milagre · ' + esc(c.familia) : 'Família: ' + esc(c.familia)) + '</div>' + body;
   }
@@ -3003,7 +3007,7 @@
     if (c === 'map') { if (openWin === 'w-map') { hide(); } else { openMap(); } }
     else if ((c === 'macro' || c === 'rules') && semMacro()) { return; } // a macro ainda não existe nesta parte da campanha
     else if (c === 'rules') { toggle('w-rules', renderRules); }
-    else if (c === 'menu') { devTxt(); if (openWin !== 'w-menu') { menuVai('main'); } toggle('w-menu'); }
+    else if (c === 'menu') { if (openWin !== 'w-menu') { menuVai('main'); } toggle('w-menu'); }
     else if (c === 'fullscreen') { toggleFull(); }
     else if (c === 'inv') { openChar('equip'); }
     else if (c === 'bag') { openChar('bag'); }
@@ -3064,8 +3068,6 @@
       handleEvents(); save(); charSig = ''; toast('Nível ' + p0 + ' → ' + st.player.lv + '.'); return;
     }
     if (c === 'hurt') { st.player.hp = Math.max(1, st.player.hp - 15); hide(); return; }
-    if (c === 'magias') { st.magias.on = !st.magias.on; devTxt(); return; }
-    if (c === 'limite') { st.magias.limite = { mana: 'espera', espera: 'ambos', ambos: 'mana' }[st.magias.limite]; devTxt(); return; }
     if (c === 'maestria') {
       var cls = st.player.equip.arma && G.items[st.player.equip.arma].class; if (!cls) { toast('Sem arma na mão.'); return; }
       var nm = calc.nivelMaestria(world, st.player, cls); if (nm.falta) { st.player.maestria[cls] = (st.player.maestria[cls] || 0) + nm.falta; }
@@ -3110,7 +3112,7 @@
       if (ACAO_CMD[acao] && !e.repeat && openWin !== 'w-menu') { cmd(ACAO_CMD[acao]); e.preventDefault(); return; }
       if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && mestVisivel()) { mestIdx += e.code === 'ArrowLeft' ? -1 : 1; charSig = ''; renderChar(); e.preventDefault(); return; }
       if (openWin && openWin !== 'w-report') { return; }
-      if (/^magia\d$/.test(acao) && !e.repeat && st && st.magias.on) { usaMagia(+acao.slice(5) - 1); e.preventDefault(); return; }
+      if (/^magia\d$/.test(acao) && !e.repeat && st) { usaMagia(+acao.slice(5) - 1); e.preventDefault(); return; }
       if (acao === 'interagir' && !e.repeat) { interactFront(); e.preventDefault(); return; }
       if (ANDAR[acao]) { keys[e.code] = true; e.preventDefault(); if (openWin === 'w-report') { hide(); } }
     });
@@ -3308,6 +3310,7 @@
     document.addEventListener('pointerdown', function (e) { if (!$('magia-cfg').hidden && !e.target.closest('#magia-cfg, #magias')) { fechaCfgMagia(); } }, true);
     $('status').addEventListener('click', function () { if (magiaAlvo && lancaMagia(magiaAlvo, 'si')) { saiAlvo(); } });
     dm.addEventListener('click', function (e) { var b = e.target.closest('[data-barra]'); if (b) { trocaBarra(b.dataset.barra); charSig = ''; renderChar(); } });
+    dm.addEventListener('click', function (e) { var b = e.target.closest('[data-mst-sobe]'); if (b) { sobeMaestria(b.dataset.mstSobe); } });
     $('w-menu').addEventListener('click', devTap);
     Array.prototype.forEach.call(document.querySelectorAll('[data-mpag]'), function (b) { b.addEventListener('click', function () { menuVai(b.dataset.mpag); }); });
     $('menu-sair').addEventListener('click', function () { location.href = new URL('../', location.href).href; }); // Fechar: sai para o site (o jogo grava ao sair, no pagehide)

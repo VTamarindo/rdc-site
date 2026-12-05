@@ -81,7 +81,10 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   o Apagar, um clarão e um anel escuro que se fecha. (O desenho das animações é de Claude, provisório.)
 - **[decidido]** Cada tentativa, certa ou não, esgota e põe o milagre em espera (é um recurso extra, não algo com que se conte).
 - **[dúvida]** As esperas de 60 s (Apagar) e 120 s (Bênção) e o alcance de 10 do Apagar são **provisórios, de Claude**. Os ícones também (✕ e ☼).
-- Como testar: modo desenvolvedor → ligar as magias; teclas 1 e 2 são as magias, 3 e 4 os milagres. Os milagres aparecem na Maestria, na Fé.
+- Como testar: comprar os nós na Linhagem (no modo desenvolvedor, "Ganhar 10 pontos de linhagem" ajuda); as teclas 1 a 9 seguem a
+  barra rápida. Para sentir a progressão, no modo desenvolvedor cada carta da Maestria tem "+1 nível (teste)".
+- **[decidido]** (4/12) Não há mais "magias de teste" nem a escolha entre mana e espera: as magias gastam só mana e os milagres
+  só esperam; o que libera é o nó da Linhagem.
 - Código: `data/game.json` (`attributes.magia`, `attributes.fe`, `milagres`), `js/sim.js` (`stats()` com `mult`, `chanceMilagre`, `milagre`)
   e `js/ui.js` (barra de magias, `renderMaestria`).
 
