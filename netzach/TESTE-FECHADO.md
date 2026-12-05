@@ -100,7 +100,7 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   encurta 0,5 da distância.
 - **[decidido]** Troll, arrancada: ao partir para cima do jogador, corre 10% mais rápido que ele por 3 s; depois persegue mais 5 s e desiste.
   Encostar no jogador renova os dois tempos. O jogador numa zona segura faz o troll desistir na hora (`arrancada` em `monsters.troll`).
-- **[decidido]** Troll: o golpe no jogador que foge de costas (andando e de costas para ele) acerta só 30% das vezes (`costas`).
+- **[decidido]** Troll: o golpe no jogador que foge de costas (andando e de costas para ele) acerta só 30% das vezes (`costas`). Quando erra assim, nada aparece: o jogador não fica sabendo.
 - **[dúvida]** Escolhas de Claude: a zona segura é o círculo da praça (`plaza.r`), porque o jogo ainda não tinha zona segura; ao desistir,
   o troll volta para casa com a vida cheia e fica 6 s sem atacar, igual a quando passa da guia (`leash`); "encostar" é estar a até
   0,5 além do alcance.

@@ -934,7 +934,7 @@
     // de costas e fugindo (andando): o golpe só acerta com a chance 'costas' (monsters.*.costas)
     if (typeof def.costas === 'number' && p.anda) {
       var ang = Math.atan2(e.x - p.x, e.z - p.z) - p.yaw;
-      if (Math.cos(ang) < 0 && rnd(st) >= def.costas) { e.atkCd = def.interval; this.recua(st, e); this.emit(st, { type: 'esquiva', id: e.id }); return; }
+      if (Math.cos(ang) < 0 && rnd(st) >= def.costas) { e.atkCd = def.interval; this.recua(st, e); return; } // sem aviso: o jogador não fica sabendo
     }
     var h = this.strike(st, mobStats(def), stats(w, p), G.stances[p.stance].taken);
     p.hp -= h.n; p.combatT = 0; e.atkCd = def.interval; this.recua(st, e);
