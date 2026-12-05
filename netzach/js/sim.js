@@ -1008,7 +1008,8 @@
       return;
     }
     if (e.atkCd > 0 && !smart && d < def.reach + 3.2) { this.rodeia(e, p, def, dt, d, st); return; }
-    if (d <= def.reach) {
+    var perto = def.reach * (def.chega || 1); // chega: fração do alcance a que o bicho se aproxima antes do bote (o golpe ainda vale até reach)
+    if (d <= perto) {
       e.path = null;
       if (e.atkCd <= 0) { if (def.prepara) { e.prep = def.prepara; } else { this.hitPlayer(st, e, def); } }
       return;
@@ -1022,7 +1023,7 @@
     } else if (smart) { e.path = null; }
     // investida: indo dar o golpe, o bicho corre um pouco mais que a speed dele (combat.investida, 1 se faltar)
     var inv = w.game.combat.investida || 1;
-    var dd = dist(e.x, e.z, tx, tz), step = Math.min(def.speed * inv * dt, direct ? d - def.reach * 0.9 : dd);
+    var dd = dist(e.x, e.z, tx, tz), step = Math.min(def.speed * inv * dt, direct ? d - perto * 0.9 : dd);
     if (dd > 0.001 && step > 0) {
       if (smart) { this.nudge(e, (tx - e.x) / dd * step, (tz - e.z) / dd * step, 0.15); }
       else { this.passo(e, Math.atan2(tx - e.x, tz - e.z), step, 0.15, CERCO); } // bicho contorna árvore e pedra no caminho
