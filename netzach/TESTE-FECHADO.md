@@ -129,6 +129,9 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** Alcance do golpe do troll aumentado de 2,1 para 2,5 m (5/12); ele continua chegando 20% mais perto (2 m) antes da finta.
   **[dúvida]** O valor 2,5 (+20%) foi escolha de Claude: o usuário pediu para aumentar sem dizer quanto.
 
+- **[decidido]** Troll passivo (só rondando) apenas na primeira interação, até a primeira tentativa de golpe. Depois, enquanto o ataque recarrega, se o jogador se afasta ele acompanha no passo do jogador, sem passar (`acompanha`).
+  **[dúvida]** Escolha de Claude: ele acompanha até o anel em volta do jogador (alcance + 2,4 m); se ele mesmo tinha se afastado (isca), mantém a distância que escolheu; no meio do recuo e do afastamento, não acompanha.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.

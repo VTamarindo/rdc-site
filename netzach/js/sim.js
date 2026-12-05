@@ -1046,6 +1046,16 @@
   // qualquer em volta do jogador, para, anda de novo... Quando a barra enche, chase vem correndo e ataca
   Sim.prototype.rodeia = function (e, p, def, dt, d, st) {
     var B = e.baile;
+    // acompanha (monsters.*.acompanha): passivo só até a primeira tentativa de golpe; depois, se o jogador se afasta, vai junto
+    // no passo dele (sem passar), até o anel em volta do jogador ou, se ele se afastou por conta própria, até a distância escolhida
+    if (def.acompanha && e.atacou && p.anda && !(B && (B.fase === 'afasta' || B.fase === 'recua'))) {
+      var lim = (e.longe && e.dLonge ? e.dLonge : def.reach + 2.4) + 0.5;
+      if (d > lim) {
+        var vj = this.w.game.player.walkSpeed * stats(this.w, p).move;
+        this.passo(e, Math.atan2(p.x - e.x, p.z - e.z), Math.min(Math.max(def.speed, vj) * dt, d - lim), 0.15, CERCO);
+        e.face = Math.atan2(p.x - e.x, p.z - e.z); return;
+      }
+    }
     // afastar (isca): sorteado depois de um golpe; chegada a hora, sorteia onde parar (afasta.chances: perto do jogador, na
     // distância atual, bem mais longe, ou entre a atual e a mais longe) e fica rondando de um lado para o outro até o ataque
     // recarregar. Parando perto ou na distância atual, pode se afastar de novo; mais longe, não
@@ -1053,7 +1063,7 @@
       var AF = def.afasta || {}, ch = AF.chances || [0.2, 0.3, 0.3, 0.2], L = AF.longe || 3.5, r = rnd(st), k = 0;
       while (k < 3 && r >= ch[k]) { r -= ch[k]; k++; }
       var D = k === 0 ? def.reach + 0.8 + rnd(st) * 0.7 : k === 1 ? d : k === 2 ? d + L : d + rnd(st) * L;
-      e.longe = true;
+      e.longe = true; e.dLonge = D;
       B = e.baile = { fase: 'afasta', t: 3, D: D, de: k < 2, desvio: (rnd(st) - 0.5) * 0.6 };
     }
     if (B && B.fase === 'afasta' && Math.abs(d - B.D) < 0.15) { B.t = 0; }
@@ -1081,7 +1091,7 @@
   // terminou o ataque: recua um pouco, meio de lado
   // isca (monsters.*.isca): chance de, entre 1 e 3 s depois, se afastar e ficar rondando longe até o próximo ataque
   Sim.prototype.recua = function (st, e) {
-    e.baile = { fase: 'recua', t: 0.6, desvio: (rnd(st) - 0.5) * 0.9 };
+    e.baile = { fase: 'recua', t: 0.6, desvio: (rnd(st) - 0.5) * 0.9 }; e.atacou = true; // já houve a primeira tentativa
     var def = this.w.game.monsters[e.kind];
     e.afasta = def && def.isca && rnd(st) < def.isca ? 1 + rnd(st) * 2 : 0;
   };
@@ -1534,7 +1544,7 @@
       this.chase(st, m, def, dt, false);
       return;
     }
-    m.arr = null; m.gastou = false; m.longe = false; m.afasta = 0; // fora da luta: a próxima começa com a arrancada inteira
+    m.arr = null; m.gastou = false; m.longe = false; m.afasta = 0; m.atacou = false; // fora da luta: a próxima começa com a arrancada inteira
     // passeio
     if (m.wait > 0) { m.wait -= dt; return; }
     d = dist(m.x, m.z, m.wx, m.wz);
