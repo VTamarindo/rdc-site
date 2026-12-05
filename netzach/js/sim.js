@@ -409,6 +409,8 @@
   };
 
   // a praça mais próxima: hoje só há uma (plaza); um mapa com mais de uma lista todas em vila.pracas
+  // zona segura: dentro do raio de uma praça (o bicho que persegue desiste na hora)
+  World.prototype.naZonaSegura = function (x, z) { var c = this.pracaPerto(x, z); return dist(x, z, c.x, c.z) <= (c.r || 0); };
   World.prototype.pracaPerto = function (x, z) {
     return (this.vila.pracas || [this.plaza]).reduce(function (a, b) { return dist(x, z, b.x, b.z) < dist(x, z, a.x, a.z) ? b : a; });
   };
@@ -929,6 +931,11 @@
   // o golpe do bicho que persegue o jogador
   Sim.prototype.hitPlayer = function (st, e, def) {
     var w = this.w, G = w.game, p = st.player;
+    // de costas e fugindo (andando): o golpe só acerta com a chance 'costas' (monsters.*.costas)
+    if (typeof def.costas === 'number' && p.anda) {
+      var ang = Math.atan2(e.x - p.x, e.z - p.z) - p.yaw;
+      if (Math.cos(ang) < 0 && rnd(st) >= def.costas) { e.atkCd = def.interval; this.recua(st, e); this.emit(st, { type: 'esquiva', id: e.id }); return; }
+    }
     var h = this.strike(st, mobStats(def), stats(w, p), G.stances[p.stance].taken);
     p.hp -= h.n; p.combatT = 0; e.atkCd = def.interval; this.recua(st, e);
     this.gastaDefesa(st); // a defesa vestida se gasta a cada golpe recebido
@@ -1023,7 +1030,9 @@
     } else if (smart) { e.path = null; }
     // investida: indo dar o golpe, o bicho corre um pouco mais que a speed dele (combat.investida, 1 se faltar)
     var inv = w.game.combat.investida || 1;
-    var dd = dist(e.x, e.z, tx, tz), step = Math.min(def.speed * inv * dt, direct ? d - perto * 0.9 : dd);
+    var vel = def.speed * inv;
+    if (def.arrancada && e.arr > 0) { vel = Math.max(vel, w.game.player.walkSpeed * stats(w, p).move * def.arrancada.mult); } // arrancada: mais rápido que o jogador
+    var dd = dist(e.x, e.z, tx, tz), step = Math.min(vel * dt, direct ? d - perto * 0.9 : dd);
     if (dd > 0.001 && step > 0) {
       if (smart) { this.nudge(e, (tx - e.x) / dd * step, (tz - e.z) / dd * step, 0.15); }
       else { this.passo(e, Math.atan2(tx - e.x, tz - e.z), step, 0.15, CERCO); } // bicho contorna árvore e pedra no caminho
@@ -1487,11 +1496,22 @@
     if (!m.fight && def.aggro && !(m.calm > 0) && dist(m.x, m.z, p.x, p.z) <= def.aggro && dist(p.x, p.z, sp.x, sp.z) <= def.leash) { m.fight = m.luta = true; m.wait = 0; m.atkCd = def.interval; m.baile = null; }
     if (m.fight) {
       if (dist(m.x, m.z, sp.x, sp.z) > def.leash || dist(m.x, m.z, p.x, p.z) > def.leash) {
-        m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; return;
+        m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; m.arr = null; return;
+      }
+      // arrancada (monsters.*.arrancada): longe do jogador, corre mais que ele por 'sec' s; depois persegue 'desiste' s e desiste.
+      // Encostar no jogador renova os dois tempos; o jogador numa zona segura (praça) faz o bicho desistir na hora
+      if (def.arrancada) {
+        var A = def.arrancada;
+        if (typeof m.arr !== 'number' || dist(m.x, m.z, p.x, p.z) <= def.reach + 0.5) { m.arr = A.sec; m.desiste = A.desiste; }
+        else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else { m.desiste -= dt; }
+        if (m.desiste <= 0 || w.naZonaSegura(p.x, p.z)) {
+          m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; m.arr = null; m.baile = null; return;
+        }
       }
       this.chase(st, m, def, dt, false);
       return;
     }
+    m.arr = null; // fora da luta: a próxima começa com a arrancada inteira
     // passeio
     if (m.wait > 0) { m.wait -= dt; return; }
     d = dist(m.x, m.z, m.wx, m.wz);
@@ -1570,6 +1590,8 @@
   Sim.prototype.tick = function (st) {
     var w = this.w, G = w.game, dt = G.settings.tickSec, p = st.player;
     st.t += dt;
+    // andando: o jogador mudou de lugar desde o último passo da simulação (a caminhada manual vem da interface)
+    p.anda = typeof p.ax === 'number' && dist(p.x, p.z, p.ax, p.az) > 1e-3; p.ax = p.x; p.az = p.z;
     p.potCd = Math.max(0, p.potCd - dt);
     p.atkCd = Math.max(0, p.atkCd - dt);
     p.combatT += dt;

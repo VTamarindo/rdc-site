@@ -98,6 +98,12 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   surpresa sem esperar a recarga (a finta vermelha continua, então ainda dá para esquivar). `isca` em `monsters.troll`.
 - **[dúvida]** Números da isca, de Claude: 35% de chance a cada pausa, recua por 1,4 s a 45% da velocidade, e o bote vem quando o jogador
   encurta 0,5 da distância.
+- **[decidido]** Troll, arrancada: ao partir para cima do jogador, corre 10% mais rápido que ele por 3 s; depois persegue mais 5 s e desiste.
+  Encostar no jogador renova os dois tempos. O jogador numa zona segura faz o troll desistir na hora (`arrancada` em `monsters.troll`).
+- **[decidido]** Troll: o golpe no jogador que foge de costas (andando e de costas para ele) acerta só 30% das vezes (`costas`).
+- **[dúvida]** Escolhas de Claude: a zona segura é o círculo da praça (`plaza.r`), porque o jogo ainda não tinha zona segura; ao desistir,
+  o troll volta para casa com a vida cheia e fica 6 s sem atacar, igual a quando passa da guia (`leash`); "encostar" é estar a até
+  0,5 além do alcance.
 
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
