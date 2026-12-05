@@ -1010,6 +1010,7 @@
       e.prep -= dt; e.face = Math.atan2(p.x - e.x, p.z - e.z);
       if (e.prep > 1e-6) { return; }
       var sobra = e.prep; e.prep = 0;
+      if (def.arrancada) { e.arr = 0; e.gastou = true; } // tentou o golpe (acertando ou não): desacelera até o próximo recarregar
       if (d <= def.reach) { this.hitPlayer(st, e, def); if (e.fight) { e.atkCd = def.interval - def.prepara + sobra; } }
       else { e.atkCd = def.interval - def.prepara + sobra; this.recua(st, e); this.emit(st, { type: 'esquiva', id: e.id }); }
       return;
@@ -1019,7 +1020,7 @@
     var perto = def.reach * (def.chega || 1); // chega: fração do alcance a que o bicho se aproxima antes do bote (o golpe ainda vale até reach)
     if (d <= perto) {
       e.path = null;
-      if (e.atkCd <= 0) { if (def.prepara) { e.prep = def.prepara; } else { this.hitPlayer(st, e, def); } }
+      if (e.atkCd <= 0) { if (def.prepara) { e.prep = def.prepara; } else { if (def.arrancada) { e.arr = 0; e.gastou = true; } this.hitPlayer(st, e, def); } }
       return;
     }
     var tx = p.x, tz = p.z, direct = true;
@@ -1503,7 +1504,8 @@
       // Encostar no jogador renova os dois tempos; o jogador numa zona segura (praça) faz o bicho desistir na hora
       if (def.arrancada) {
         var A = def.arrancada;
-        if (typeof m.arr !== 'number' || dist(m.x, m.z, p.x, p.z) <= def.reach + 0.5) { m.arr = A.sec; m.desiste = A.desiste; }
+        if (typeof m.arr !== 'number' || (m.gastou && m.atkCd <= 0)) { m.arr = A.sec; m.desiste = A.desiste; m.gastou = false; } // começo da luta ou ataque recarregado: nova arrancada
+        if (dist(m.x, m.z, p.x, p.z) <= def.reach + 0.5) { m.desiste = A.desiste; } // encostado: a perseguição recomeça
         else if (!p.anda) { /* parado por perto: segue a luta, os tempos não correm */ }
         else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else { m.desiste -= dt; } // só correm com o jogador fugindo
         if (m.desiste <= 0 || w.naZonaSegura(p.x, p.z)) {
@@ -1513,7 +1515,7 @@
       this.chase(st, m, def, dt, false);
       return;
     }
-    m.arr = null; // fora da luta: a próxima começa com a arrancada inteira
+    m.arr = null; m.gastou = false; // fora da luta: a próxima começa com a arrancada inteira
     // passeio
     if (m.wait > 0) { m.wait -= dt; return; }
     d = dist(m.x, m.z, m.wx, m.wz);
