@@ -92,7 +92,7 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** Na finta (o tempo em que o bicho arma o bote, `prepara`), ele fica vermelho, além de abaixar.
 - **[decidido]** O troll chega 20% mais perto antes de atacar, mas o alcance continua 2,1 (`chega` 0,8 em `fauna.troll`).
   Esses 20% são a **janela de esquiva**: durante a finta, quem sair do alcance escapa do golpe.
-  Para dar tempo de reagir, a finta do troll passou de 0,18 s para 0,4 s (`prepara`). Depois, em 5/12, para 0,25 s: 0,4 s deixava fugir fácil demais.
+  Para dar tempo de reagir, a finta do troll passou de 0,18 s para 0,4 s (`prepara`). Depois, em 5/12, para 0,25 s: 0,4 s deixava fugir fácil demais. E de novo para 0,18 s (5/12).
 - **[decidido]** Troll: +15% de dano (8–12 para 9,2–13,8) e +30% na recarga do ataque (3 s para 3,9 s).
   Depois, a recarga foi para **8 s**: com 3,9 s, quem fugia um pouco já levava o próximo golpe recarregado.
 - **[decidido]** Troll errático (refeito em 5/12): depois de tentar um golpe, há 30% de chance de, entre 1 e 3 s depois, ele se
@@ -100,10 +100,9 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   dele não dispara nada; a ideia é a imprevisibilidade e obrigar o jogador a ir atrás dele, baixando a guarda. `isca` em `monsters.troll`.
 - **[decidido]** Ao rondar, o troll fica parado no mínimo 2 s entre um movimento e outro (`pausa`; de 2 a 2,4 s).
 - **[dúvida]** Números de Claude: afasta-se por 1,2 a 2 s a 70% da velocidade dele; enquanto ronda longe, a perseguição não conta para desistir.
-- **[decidido]** Troll, arrancada: ao partir para cima do jogador, corre 20% mais rápido que ele por 3 s (era 10%); depois persegue mais 5 s e desiste.
-  Depois de tentar um golpe (acertando ou não), o troll desacelera e só ganha nova arrancada quando o ataque recarrega.
-  Os tempos só correm com o jogador fugindo (andando e fora do alcance); fugindo na arrancada, o troll vai direto atrás, sem rodear.
-  Encostar no jogador renova os dois tempos. O jogador numa zona segura faz o troll desistir na hora (`arrancada` em `monsters.troll`).
+- **[decidido]** Troll, arrancada (revisto em 5/12): só quando o ataque fica pronto (o engajamento). Nos 3 primeiros segundos ele corre 30% mais rápido que o jogador, até a tentativa de golpe (acertando ou não), e aí desacelera; enquanto o ataque recarrega, só ronda.
+  Sem alcançar nos 3 s, persegue mais 5 s (contados só com o jogador fugindo) e desiste.
+  Encostar no jogador renova a perseguição. O jogador numa zona segura faz o troll desistir na hora (`arrancada` em `monsters.troll`).
 - **[decidido]** Troll: o golpe no jogador que foge de costas (andando e de costas para ele) acerta só 30% das vezes (`costas`). Quando erra assim, nada aparece: o jogador não fica sabendo.
 - **[dúvida]** Escolhas de Claude: a zona segura é o círculo da praça (`plaza.r`), porque o jogo ainda não tinha zona segura; ao desistir,
   o troll volta para casa com a vida cheia e fica 6 s sem atacar, igual a quando passa da guia (`leash`); "encostar" é estar a até
@@ -115,7 +114,7 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
   O mapa antigo está no histórico do git, se precisar voltar.
 
 ### Rondar ao agrar e onde o troll para ao se afastar (5/12/2026)
-- **[decidido]** Qualquer bicho bravo, ao agrar, não vem mais correndo para parar do nada a uma distância: começa a rondar de onde está até o primeiro ataque (a arrancada do troll atrás de quem foge continua).
+- **[decidido]** Qualquer bicho bravo, ao agrar, não vem mais correndo para parar do nada a uma distância: começa a rondar de onde está até o primeiro ataque.
 - **[decidido]** Ao se afastar depois de um golpe (isca, 30%), o troll para: perto do jogador 20%, na distância atual 30%, mais longe 30%, entre a atual e a mais longe 20%. Parando perto ou na atual, pode se afastar de novo; mais longe (ou no meio), não.
 - **[dúvida]** Números provisórios meus: "mais longe" = distância atual + 3,5 m; "perto" = 0,8 a 1,5 m além do alcance; a nova chance de se afastar usa a mesma isca (30%, 1 a 3 s depois); a parada intermediária também não se afasta de novo.
 

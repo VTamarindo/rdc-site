@@ -446,14 +446,14 @@
       });
       teste('troll: arrancada mais rápida que o jogador por 3 s, desiste 5 s depois, a praça faz desistir e de costas acerta 30%', function () {
         var D = world.game.monsters.troll, A = D.arrancada, st = novo(), m = st.mobs.filter(function (x) { return x.kind === 'troll'; })[0], p = st.player, i, dt = world.game.settings.tickSec;
-        st.mobs = [m]; p.hp = 1e6; m.fight = true; p.x = m.x + 6; p.z = m.z;
-        var v = []; for (i = 0; i < 4; i++) { var x0 = m.x, z0 = m.z; p.x = m.x + 6; p.z = m.z; sim.tick(st); v.push(Math.hypot(m.x - x0, m.z - z0) / dt); }
-        confere(Math.max.apply(null, v) > world.game.player.walkSpeed * 1.05, 'arrancada: ' + v.join(', ') + ' arr ' + m.arr + ' cd ' + m.atkCd);
-        var cx = m.x, cz = m.z; m.arr = null; // o troll fica perto de casa (sem a guia do leash) e o jogador sempre fora de alcance
+        st.mobs = [m]; p.hp = 1e6; m.fight = m.luta = true; m.atkCd = 0; p.x = m.x + 6; p.z = m.z;
+        var v = []; for (i = 0; i < 4; i++) { m.atkCd = 0; var x0 = m.x, z0 = m.z; p.x = m.x + 6; p.z = m.z; sim.tick(st); v.push(Math.hypot(m.x - x0, m.z - z0) / dt); }
+        confere(Math.max.apply(null, v) > world.game.player.walkSpeed * (A.mult - 0.05), 'arrancada: ' + v.join(', ') + ' arr ' + m.arr + ' cd ' + m.atkCd);
+        var cx = m.x, cz = m.z; m.arr = null; m.atkCd = 0; m.prep = 0; // o troll fica perto de casa (sem a guia do leash) e o jogador sempre fora de alcance
         for (i = 0; i < (A.sec + A.desiste) / dt + 5 && m.fight; i++) { m.x = cx; m.z = cz; p.x = cx + 6 + (i % 2) * 0.1; p.z = cz; sim.tick(st); } // o jogador andando
         confere(!m.fight && Math.abs(i * dt - (A.sec + A.desiste)) < 0.5, 'desistiu em ' + i * dt + ' s');
         st = novo(); m = st.mobs.filter(function (x) { return x.kind === 'troll'; })[0]; p = st.player; st.mobs = [m]; p.hp = 1e6;
-        p.x = m.x + 3; p.z = m.z; sim.tick(st); m.fight = true; sim.tick(st); var d0 = Math.hypot(p.x - m.x, p.z - m.z), vp = world.game.player.walkSpeed * dt, menor = d0;
+        p.x = m.x + 3; p.z = m.z; sim.tick(st); m.fight = m.luta = true; m.atkCd = 0; sim.tick(st); var d0 = Math.hypot(p.x - m.x, p.z - m.z), vp = world.game.player.walkSpeed * dt, menor = d0;
         for (i = 0; i < A.sec / dt; i++) { var ux = (p.x - m.x), uz = (p.z - m.z), ul = Math.hypot(ux, uz) || 1; p.x += ux / ul * vp; p.z += uz / ul * vp; sim.tick(st); menor = Math.min(menor, Math.hypot(p.x - m.x, p.z - m.z)); }
         confere(menor <= D.reach + 0.6, 'fugindo, o troll não alcançou: de ' + d0 + ' a ' + menor);
         st = novo(); m = st.mobs.filter(function (x) { return x.kind === 'troll'; })[0]; st.mobs = [m]; m.fight = true; m.calm = 0;

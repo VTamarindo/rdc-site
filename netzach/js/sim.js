@@ -1015,10 +1015,9 @@
       else { e.atkCd = def.interval - def.prepara + sobra; this.recua(st, e); this.emit(st, { type: 'esquiva', id: e.id }); }
       return;
     }
-    var foge = def.arrancada && e.arr > 0 && p.anda && d > def.reach + 0.5; // jogador fugindo na arrancada: vai atrás, sem rodear
     if (e.atkCd <= 0) { e.longe = false; e.afasta = 0; } // recarregou: volta a engajar
     // barra enchendo: ronda, de qualquer distância (ao agrar, chega rondando em vez de vir correndo e parar do nada)
-    if (e.atkCd > 0 && !smart && !foge) { this.rodeia(e, p, def, dt, d, st); return; }
+    if (e.atkCd > 0 && !smart) { this.rodeia(e, p, def, dt, d, st); return; }
     var perto = def.reach * (def.chega || 1); // chega: fração do alcance a que o bicho se aproxima antes do bote (o golpe ainda vale até reach)
     if (d <= perto) {
       e.path = null;
@@ -1035,7 +1034,7 @@
     // investida: indo dar o golpe, o bicho corre um pouco mais que a speed dele (combat.investida, 1 se faltar)
     var inv = w.game.combat.investida || 1;
     var vel = def.speed * inv;
-    if (def.arrancada && e.arr > 0) { vel = Math.max(vel, w.game.player.walkSpeed * stats(w, p).move * def.arrancada.mult); } // arrancada: mais rápido que o jogador
+    if (def.arrancada && e.arr > 0 && e.atkCd <= 0) { vel = Math.max(vel, w.game.player.walkSpeed * stats(w, p).move * def.arrancada.mult); } // arrancada: mais rápido que o jogador
     var dd = dist(e.x, e.z, tx, tz), step = Math.min(vel * dt, direct ? d - perto * 0.9 : dd);
     if (dd > 0.001 && step > 0) {
       if (smart) { this.nudge(e, (tx - e.x) / dd * step, (tz - e.z) / dd * step, 0.15); }
@@ -1517,14 +1516,15 @@
       if (dist(m.x, m.z, sp.x, sp.z) > def.leash || dist(m.x, m.z, p.x, p.z) > def.leash) {
         m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; m.arr = null; return;
       }
-      // arrancada (monsters.*.arrancada): longe do jogador, corre mais que ele por 'sec' s; depois persegue 'desiste' s e desiste.
-      // Encostar no jogador renova os dois tempos; o jogador numa zona segura (praça) faz o bicho desistir na hora
+      // arrancada (monsters.*.arrancada): com o ataque pronto, corre mult x o passo do jogador pelos primeiros 'sec' s, até a
+      // tentativa; sem alcançar, persegue mais 'desiste' s (com o jogador andando) e desiste. Encostar renova; rondando, os tempos
+      // não correm; o jogador numa zona segura (praça) faz o bicho desistir na hora
       if (def.arrancada) {
         var A = def.arrancada;
         if (typeof m.arr !== 'number' || (m.gastou && m.atkCd <= 0)) { m.arr = A.sec; m.desiste = A.desiste; m.gastou = false; } // começo da luta ou ataque recarregado: nova arrancada
         if (dist(m.x, m.z, p.x, p.z) <= def.reach + 0.5) { m.desiste = A.desiste; } // encostado: a perseguição recomeça
-        else if (!p.anda || m.longe) { /* parado por perto, ou o troll rondando longe por conta própria: os tempos não correm */ }
-        else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else { m.desiste -= dt; } // só correm com o jogador fugindo
+        else if (m.atkCd > 0 || m.prep > 0) { /* rondando ou armando o golpe: os tempos não correm */ }
+        else if (m.arr > 0) { m.arr = Math.max(0, m.arr - dt); } else if (p.anda) { m.desiste -= dt; } // a desistência só corre com o jogador fugindo
         if (m.desiste <= 0 || w.naZonaSegura(p.x, p.z)) {
           m.fight = false; m.prep = 0; m.hp = def.hp; m.wx = sp.x; m.wz = sp.z; m.calm = 6; m.arr = null; m.baile = null; return;
         }
