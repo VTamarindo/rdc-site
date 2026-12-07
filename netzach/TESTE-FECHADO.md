@@ -132,6 +132,10 @@ Nada aqui foi inventado por Claude: só entra o que o autor decidiu. Marcas como
 - **[decidido]** Troll passivo (só rondando) apenas na primeira interação, até a primeira tentativa de golpe. Depois, enquanto o ataque recarrega, se o jogador se afasta ele acompanha no passo do jogador, sem passar (`acompanha`).
   **[dúvida]** Escolha de Claude: ele acompanha até o anel em volta do jogador (alcance + 2,4 m); se ele mesmo tinha se afastado (isca), mantém a distância que escolheu; no meio do recuo e do afastamento, não acompanha.
 
+### Painel de ajuste no mapa de teste (7/12/2026)
+- **[decidido]** No mapa de teste há um botão "Ajustes": barras para mexer, com o jogo rodando, nos números do troll (velocidade, alcance, finta, recarga, dano, arrancada, costas, isca, onde para ao se afastar, pausa, agrar, vida), na velocidade do jogador e no cone de ataque. Os valores ficam guardados no aparelho até "Restaurar"; "Copiar valores" copia o que mudou para colar no chat e ir para o game.json. "Renascer o troll" o põe de volta em casa com a vida cheia.
+- **[decidido]** No mesmo painel, qualquer equipamento com um clique: põe na bolsa e veste (arco já vem com 50 flechas). Só existe no mapa de teste.
+
 ## Em estudo (ainda não decidido)
 - **[dúvida]** Profissão (fundição para consertar armas sem o ferreiro, com kits de reparo escassos): ainda pensando, não é determinante.
 - **[dúvida]** Em vez de a arma quebrar de repente, a durabilidade cair muito rápido (por exemplo, 2% depois de 14 ataques) para dar tempo de reparar.
